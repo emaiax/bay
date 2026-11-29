@@ -1,0 +1,87 @@
+name: "orbit-feat-y"
+services:
+  "archive":
+    ports: !override
+      - {"target":9000,"published":"19030","protocol":"tcp"}
+      - {"target":9001,"published":"19031","protocol":"tcp"}
+  "barnard":
+    ports: !override
+      - {"target":5432,"published":"15464","protocol":"tcp"}
+  "barnard-outpost":
+    ports: !override
+      - {"target":3000,"published":"13032","protocol":"tcp"}
+  "blueprints-bridge":
+    ports: !override
+      - {"target":6007,"published":"16037","protocol":"tcp"}
+  "blueprints-portal":
+    ports: !override
+      - {"target":6006,"published":"16036","protocol":"tcp"}
+  "bridge":
+    ports: !override
+      - {"target":8081,"published":"18111","protocol":"tcp"}
+  "cartographer":
+    ports: !override
+      - {"target":8089,"published":"18119","protocol":"tcp"}
+  "comms":
+    ports: !override
+      - {"target":1025,"published":"11055","protocol":"tcp"}
+      - {"target":1080,"published":"11110","protocol":"tcp"}
+  "courier-monitor":
+    ports: !override
+      - {"target":8088,"published":"18118","protocol":"tcp"}
+  "customs":
+    ports: !override
+      - {"target":8085,"published":"18115","protocol":"tcp"}
+  "fleet-monitor":
+    ports: !override
+      - {"target":8087,"published":"18117","protocol":"tcp"}
+  "gliese":
+    ports: !override
+      - {"target":5432,"published":"15466","protocol":"tcp"}
+  "gliese-outpost":
+    ports: !override
+      - {"target":3000,"published":"13034","protocol":"tcp"}
+  "hangar":
+    ports: !override
+      - {"target":2222,"published":"12252","protocol":"tcp"}
+  "launchpad":
+    ports: !override
+      - {"target":6379,"published":"16409","protocol":"tcp"}
+  "portal":
+    ports: !override
+      - {"target":8080,"published":"18110","protocol":"tcp"}
+  "proxima":
+    ports: !override
+      - {"target":5432,"published":"15463","protocol":"tcp"}
+  "proxima-outpost":
+    ports: !override
+      - {"target":3000,"published":"13031","protocol":"tcp"}
+  "relay":
+    ports: !override
+      - {"target":4000,"published":"14030","protocol":"tcp"}
+  "sirius":
+    ports: !override
+      - {"target":5432,"published":"15465","protocol":"tcp"}
+  "sirius-outpost":
+    ports: !override
+      - {"target":3000,"published":"13033","protocol":"tcp"}
+  "sol":
+    ports: !override
+      - {"target":3000,"published":"13030","protocol":"tcp"}
+  "survey-north":
+    ports: !override
+      - {"target":7000,"published":"17030","protocol":"tcp"}
+      - {"target":7100,"published":"17130","protocol":"tcp"}
+  "survey-south":
+    ports: !override
+      - {"target":7001,"published":"17031","protocol":"tcp"}
+      - {"target":7101,"published":"17131","protocol":"tcp"}
+  "terra":
+    ports: !override
+      - {"target":5432,"published":"15462","protocol":"tcp"}
+  "trappist":
+    ports: !override
+      - {"target":5432,"published":"15467","protocol":"tcp"}
+  "trappist-outpost":
+    ports: !override
+      - {"target":3000,"published":"13035","protocol":"tcp"}

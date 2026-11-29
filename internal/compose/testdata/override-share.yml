@@ -1,0 +1,120 @@
+name: "orbit-feat-x"
+services:
+  "archive":
+    ports: !override
+      - {"target":9000,"published":"27524","protocol":"tcp"}
+      - {"target":9001,"published":"27525","protocol":"tcp"}
+    networks: ["default","bay"]
+  "barnard":
+    ports: !override
+      - {"target":5432,"published":"23958","protocol":"tcp"}
+    networks: ["default","bay"]
+  "barnard-outpost":
+    ports: !override
+      - {"target":3000,"published":"21526","protocol":"tcp"}
+    networks: ["default","bay"]
+  "blueprints-bridge":
+    ports: !override
+      - {"target":6007,"published":"24531","protocol":"tcp"}
+    networks: ["default","bay"]
+  "blueprints-portal":
+    ports: !override
+      - {"target":6006,"published":"24530","protocol":"tcp"}
+    networks: ["default","bay"]
+  "bridge":
+    ports: !override
+      - {"target":8081,"published":"26605","protocol":"tcp"}
+    networks: ["default","bay"]
+  "cartographer":
+    ports: !override
+      - {"target":8089,"published":"26613","protocol":"tcp"}
+    networks: ["default","bay"]
+  "comms":
+    ports: !override
+      - {"target":1025,"published":"19549","protocol":"tcp"}
+      - {"target":1080,"published":"19604","protocol":"tcp"}
+    networks: ["default","bay"]
+  "courier":
+    networks: ["default","bay"]
+  "courier-monitor":
+    ports: !override
+      - {"target":8088,"published":"26612","protocol":"tcp"}
+    networks: ["default","bay"]
+  "customs":
+    scale: 0
+    deploy: {"replicas": 0}
+  "fleet":
+    networks: ["default","bay"]
+  "fleet-monitor":
+    scale: 0
+    deploy: {"replicas": 0}
+  "gliese":
+    ports: !override
+      - {"target":5432,"published":"23960","protocol":"tcp"}
+    networks: ["default","bay"]
+  "gliese-outpost":
+    ports: !override
+      - {"target":3000,"published":"21528","protocol":"tcp"}
+    networks: ["default","bay"]
+  "hangar":
+    ports: !override
+      - {"target":2222,"published":"20746","protocol":"tcp"}
+    networks: ["default","bay"]
+  "launchpad":
+    ports: !override
+      - {"target":6379,"published":"24903","protocol":"tcp"}
+    networks: ["default","bay"]
+  "portal":
+    ports: !override
+      - {"target":8080,"published":"26604","protocol":"tcp"}
+    networks: ["default","bay"]
+  "probe":
+    networks: ["default","bay"]
+  "proxima":
+    scale: 0
+    deploy: {"replicas": 0}
+  "proxima-outpost":
+    ports: !override
+      - {"target":3000,"published":"21525","protocol":"tcp"}
+    networks: ["default","bay"]
+  "relay":
+    ports: !override
+      - {"target":4000,"published":"22524","protocol":"tcp"}
+    networks: ["default","bay"]
+  "sirius":
+    ports: !override
+      - {"target":5432,"published":"23959","protocol":"tcp"}
+    networks: ["default","bay"]
+  "sirius-outpost":
+    ports: !override
+      - {"target":3000,"published":"21527","protocol":"tcp"}
+    networks: ["default","bay"]
+  "sol":
+    ports: !override
+      - {"target":3000,"published":"21524","protocol":"tcp"}
+    networks: ["default","bay"]
+  "survey-north":
+    ports: !override
+      - {"target":7000,"published":"25524","protocol":"tcp"}
+      - {"target":7100,"published":"25624","protocol":"tcp"}
+    networks: ["default","bay"]
+  "survey-south":
+    ports: !override
+      - {"target":7001,"published":"25525","protocol":"tcp"}
+      - {"target":7101,"published":"25625","protocol":"tcp"}
+    networks: ["default","bay"]
+  "terra":
+    scale: 0
+    deploy: {"replicas": 0}
+  "trappist":
+    ports: !override
+      - {"target":5432,"published":"23961","protocol":"tcp"}
+    networks: ["default","bay"]
+  "trappist-outpost":
+    ports: !override
+      - {"target":3000,"published":"21529","protocol":"tcp"}
+    networks: ["default","bay"]
+networks:
+  bay: {"external":true,"name":"orbit-feat-x_bay"}
+volumes:
+  "sol_bundle": !override {"external":true,"name":"orbit_sol_bundle"}
