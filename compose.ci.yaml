@@ -1,0 +1,6 @@
+# CI only, through COMPOSE_FILE=compose.yaml:compose.ci.yaml: the go volume becomes ./.cache/go, a dir that
+# actions/cache restores and saves, so the module, build and lint caches outlive the runner.
+services:
+  dev:
+    volumes:
+      - ./.cache/go:/go
