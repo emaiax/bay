@@ -1,0 +1,84 @@
+the project is orbit, not orbit-feat-x: a COMPOSE_PROJECT_NAME in .env, or a Compose that ignores name: in an override
+archive does not publish 27524
+archive publishes 19000, the port of main
+archive does not publish 27525
+archive publishes 19001, the port of main
+barnard does not publish 23958
+barnard publishes 15434, the port of main
+barnard-outpost does not publish 21526
+barnard-outpost publishes 13002, the port of main
+blueprints-bridge does not publish 24531
+blueprints-bridge publishes 16007, the port of main
+blueprints-portal does not publish 24530
+blueprints-portal publishes 16006, the port of main
+bridge does not publish 26605
+bridge publishes 18081, the port of main
+cartographer does not publish 26613
+cartographer publishes 18089, the port of main
+comms does not publish 19549
+comms publishes 11025, the port of main
+comms does not publish 19604
+comms publishes 11080, the port of main
+courier-monitor does not publish 26612
+courier-monitor publishes 18088, the port of main
+gliese does not publish 23960
+gliese publishes 15436, the port of main
+gliese-outpost does not publish 21528
+gliese-outpost publishes 13004, the port of main
+hangar does not publish 20746
+hangar publishes 12222, the port of main
+launchpad does not publish 24903
+launchpad publishes 16379, the port of main
+portal does not publish 26604
+portal publishes 18080, the port of main
+proxima-outpost does not publish 21525
+proxima-outpost publishes 13001, the port of main
+relay does not publish 22524
+relay publishes 14000, the port of main
+sirius does not publish 23959
+sirius publishes 15435, the port of main
+sirius-outpost does not publish 21527
+sirius-outpost publishes 13003, the port of main
+sol does not publish 21524
+sol publishes 13000, the port of main
+survey-north does not publish 25524
+survey-north publishes 17000, the port of main
+survey-north does not publish 25624
+survey-north publishes 17100, the port of main
+survey-south does not publish 25525
+survey-south publishes 17001, the port of main
+survey-south does not publish 25625
+survey-south publishes 17101, the port of main
+trappist does not publish 23961
+trappist publishes 15437, the port of main
+trappist-outpost does not publish 21529
+trappist-outpost publishes 13005, the port of main
+terra does not have scale 0
+proxima does not have scale 0
+customs does not have scale 0
+archive is not on the network orbit-feat-x_bay
+barnard is not on the network orbit-feat-x_bay
+barnard-outpost is not on the network orbit-feat-x_bay
+blueprints-bridge is not on the network orbit-feat-x_bay
+blueprints-portal is not on the network orbit-feat-x_bay
+bridge is not on the network orbit-feat-x_bay
+cartographer is not on the network orbit-feat-x_bay
+comms is not on the network orbit-feat-x_bay
+courier is not on the network orbit-feat-x_bay
+courier-monitor is not on the network orbit-feat-x_bay
+fleet is not on the network orbit-feat-x_bay
+gliese is not on the network orbit-feat-x_bay
+gliese-outpost is not on the network orbit-feat-x_bay
+hangar is not on the network orbit-feat-x_bay
+launchpad is not on the network orbit-feat-x_bay
+portal is not on the network orbit-feat-x_bay
+probe is not on the network orbit-feat-x_bay
+proxima-outpost is not on the network orbit-feat-x_bay
+relay is not on the network orbit-feat-x_bay
+sirius is not on the network orbit-feat-x_bay
+sirius-outpost is not on the network orbit-feat-x_bay
+sol is not on the network orbit-feat-x_bay
+survey-north is not on the network orbit-feat-x_bay
+survey-south is not on the network orbit-feat-x_bay
+trappist is not on the network orbit-feat-x_bay
+trappist-outpost is not on the network orbit-feat-x_bay
