@@ -14,7 +14,7 @@
       ];
       # The last release, which bay version prints: a flake does not see the tag of its commit. Bump it in the PR that
       # cuts a release: GoReleaser fails a tag that does not match it.
-      release = "0.1.0";
+      release = "0.1.1";
       # The commit of the build, which bay version prints after a +: dirty when the tree has uncommitted changes. Empty
       # with no git metadata, and bay version prints the release alone then.
       revision = self.shortRev or self.dirtyShortRev or "";
