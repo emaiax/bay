@@ -18,7 +18,7 @@ This agent brings the docs of bay in line with the code after a change. The code
 | `docs/cli/README.md`                           | The commands table, the orbit config, the schemas table                                                |
 | `docs/cli/<command>.md`                        | One command: its workflow, its steps, sample output                                                    |
 | `README.md`                                    | The pitch and one whole config                                                                         |
-| `docs/develop.md`                              | How to develop `bay` in its dev container: plain `docker compose -p bay` from the `just` recipes |
+| `docs/develop.md`                              | How to develop `bay` in its dev container: plain `docker compose -p bay` from the `just` recipes       |
 | `schema/v1/config.json`, `schema/v1/README.md` | The JSON Schema for editors, and its `description` fields                                              |
 | `.bay.yaml`                                    | The config of this repo, which the contract test also reads                                            |
 

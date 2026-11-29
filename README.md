@@ -126,7 +126,7 @@ just orbit-smoke   # run real-container tests against disposable scenario/orbit
 | Behavior specification                  | [`docs/spec/`](docs/spec/README.md)              |
 | Per-command reference (recorded output) | [`docs/cli/`](docs/cli/README.md)                |
 | Pipelines, steps, and packages          | [`docs/bay.md`](docs/bay.md)                     |
-| Developing `bay` in its container    | [`docs/develop.md`](docs/develop.md)             |
+| Developing `bay` in its container       | [`docs/develop.md`](docs/develop.md)             |
 | Install and build bay with Nix          | [`docs/develop-nix.md`](docs/develop-nix.md)     |
 | Go conventions                          | [`docs/go.md`](docs/go.md)                       |
 | Orbit sandbox and smoke tests           | [`tests/orbit/README.md`](tests/orbit/README.md) |
