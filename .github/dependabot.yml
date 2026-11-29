@@ -1,0 +1,22 @@
+# Weekly update PRs for the Go modules, the pinned actions and the images of the dev container. The orbit images are
+# test fixtures of a disposable sandbox, so they stay out. The flake pins its own toolchain and has no ecosystem here.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+  - package-ecosystem: docker
+    directory: /scenario/bay
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
