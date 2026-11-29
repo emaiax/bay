@@ -1,0 +1,24 @@
+# Runs nix build when go.mod, go.sum or the flake change: a bump of go.sum with no new vendorHash in flake.nix breaks
+# the build that home-manager and nix profile install, and no other workflow builds through Nix.
+name: nix
+
+on:
+  pull_request:
+    paths: [go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
+  push:
+    branches: [main]
+    paths: [go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      # A stale vendorHash fails here with the hash to put in flake.nix.
+      - run: nix build -L
+      - run: ./result/bin/bay version
