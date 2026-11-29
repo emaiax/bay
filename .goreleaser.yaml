@@ -1,0 +1,52 @@
+# Release of bay for a v* tag: .github/workflows/release.yml runs it.
+# Documentation: https://goreleaser.com/customization/
+version: 2
+
+project_name: bay
+
+before:
+  hooks:
+    # The flake cannot see the tag, so its release must already name it: v0.1.0 and v0.1.0-rc.1 both need 0.1.0.
+    # A snapshot has no tag to check.
+    - sh -c '[ "{{ .IsSnapshot }}" = true ] || grep -qE "^ *release = \"{{ .Major }}\.{{ .Minor }}\.{{ .Patch }}\";" flake.nix || { echo "flake.nix does not have release = \"{{ .Major }}.{{ .Minor }}.{{ .Patch }}\"" >&2; exit 1; }'
+
+builds:
+  - main: ./cmd/bay
+    binary: bay
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version=v{{ .Version }} -X main.revision={{ .ShortCommit }}
+
+archives:
+  - formats: [tar.gz]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  abbrev: 7
+  sort: asc
+  filters:
+    exclude:
+      - "^Merge pull request"
+  groups:
+    - title: Features
+      regexp: '^feat(\(.+\))?!?:'
+      order: 0
+    - title: Fixes
+      regexp: '^fix(\(.+\))?!?:'
+      order: 1
+    - title: Other
+      order: 999
+
+release:
+  github:
+    owner: emaiax
+    name: bay
+  # A tag such as v0.1.0-rc.1 publishes a pre-release.
+  prerelease: auto
