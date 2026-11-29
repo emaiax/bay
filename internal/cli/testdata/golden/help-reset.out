@@ -1,0 +1,16 @@
+Usage:
+  bay reset [BRANCH | DOCK]
+
+Options:
+  [--inherit=ID=MODE]                                           # The mode of an ask item
+  [--inherits=ID=MODE,...]                                      # The modes of ask items, split at commas
+  [--yes], [--no-yes], [--skip-yes]                             # Answer every question with its default
+  [--dry-run], [--no-dry-run], [--skip-dry-run]                 # Run the checks and print the plan, without creating anything
+  [--keep-volumes], [--no-keep-volumes], [--skip-keep-volumes]  # Keep the volumes: rewrite the files, override and state file from the current config
+  [--hooks], [--no-hooks], [--skip-hooks]                       # Run the before and after commands of the items, on by default: --skip-hooks runs none
+  [--force]                                                     # Reset with docks that share from it, a failed before.undock command, or a broken project
+  [--verbose], [--no-verbose], [--skip-verbose]                 # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]                       # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]                       # Log as --verbose with the level of each line, and write .bay.env
+
+Remove the Compose project of a worktree and make it again, asking every mode again

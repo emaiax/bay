@@ -1,0 +1,10 @@
+Usage:
+  bay ps [BRANCH | DOCK]
+
+Options:
+  [--share], [--no-share], [--skip-share]        # Add the containers of main that the checkout uses in mode share
+  [--verbose], [--no-verbose], [--skip-verbose]  # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
+
+List the containers of the checkout, running or not

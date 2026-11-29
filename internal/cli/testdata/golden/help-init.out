@@ -1,0 +1,11 @@
+Usage:
+  bay init
+
+Options:
+  [--global], [--no-global], [--skip-global]     # Write ~/.config/bay/<repo>.yaml instead of .bay.yaml
+  [--dry-run], [--no-dry-run], [--skip-dry-run]  # Print the draft instead of writing it
+  [--verbose], [--no-verbose], [--skip-verbose]  # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
+
+Write a draft config of the repo from docker compose config

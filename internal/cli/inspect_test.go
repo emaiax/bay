@@ -1,0 +1,376 @@
+package cli
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/emaiax/bay/internal/engine"
+	"github.com/emaiax/bay/internal/engine/enginetest"
+)
+
+const shopConfig = `{"name": "shop", "services": {
+	"web": {"ports": [{"target": 3000, "published": "13000", "protocol": "tcp"}]},
+	"db": {"ports": [{"target": 5432, "published": "15432", "protocol": "tcp"}]}}}`
+
+// shop is a repo with a .bay.yaml, a compose file and the worktree feat/x of bay at dock 1, offset 100.
+func shop(t *testing.T) (main, worktree string) {
+	t.Helper()
+	dir := t.TempDir()
+	main, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(path, body string) {
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(main, ".bay.yaml"), "version: 1\nproject: shop\n")
+	write(filepath.Join(main, "docker-compose.yml"), "services: {}\n")
+	worktree = filepath.Join(main, ".worktrees", "feat-x")
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "."}, {"commit", "-q", "-m", "first"},
+		{"worktree", "add", "-q", worktree, "-b", "feat/x"}} {
+		cmd := exec.Command("git", append([]string{"-C", main, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	write(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), `{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {}}`)
+	return main, worktree
+}
+
+func runShop(t *testing.T, cwd string, fake *enginetest.Fake, args ...string) (int, string, string) {
+	t.Helper()
+	d, out, errOut := deps(t)
+	d.Cwd, d.Engine = cwd, fake
+	d.Env["HOME"] = d.Home
+	code := Run(t.Context(), args, d)
+	return code, out.String(), errOut.String()
+}
+
+func shopFake() *enginetest.Fake {
+	return &enginetest.Fake{
+		Configs: map[string]string{"shop": shopConfig, "shop-feat-x": shopConfig},
+		States: map[string][]engine.ContainerState{"shop-feat-x": {{Service: "web", State: "running", Status: "Up 2 minutes"},
+			{Service: "db", State: "exited", Status: "Exited (137) 1 minute ago", OOM: true}}},
+		All: map[string][]engine.Container{"shop-feat-x": {{Service: "web", State: "running"}}},
+	}
+}
+
+func TestEnvOfAWorktree(t *testing.T) {
+	_, worktree := shop(t)
+	code, out, errOut := runShop(t, worktree, shopFake(), "env")
+	want := []string{"BAY_NAME=feat-x", "BAY_DOCK=1", "BAY_PROJECT=shop-feat-x", "COMPOSE_PROJECT_NAME=shop-feat-x",
+		"BAY_HOST=feat-x.shop.localhost", "BAY_PORT_WEB_3000=13100", "BAY_PORT_DB_5432=15532"}
+	for _, line := range want {
+		if !strings.Contains(out, line+"\n") {
+			t.Errorf("env lacks %s:\n%s", line, out)
+		}
+	}
+	if code != 0 || errOut != "" {
+		t.Errorf("code %d, err %q", code, errOut)
+	}
+}
+
+func TestEnvExportUnsetsStaleVariables(t *testing.T) {
+	main, _ := shop(t)
+	d, out, _ := deps(t)
+	d.Cwd, d.Engine = main, shopFake()
+	d.Env["BAY_NAME"] = "old"
+	if code := Run(t.Context(), []string{"env", "feat/x", "--export"}, d); code != 0 {
+		t.Fatalf("code %d", code)
+	}
+	if s := out.String(); !strings.HasPrefix(s, "export BAY_NAME=feat-x ") || strings.Count(s, "\n") != 1 {
+		t.Errorf("export = %q", s)
+	}
+	d.Cwd = main
+	out.Reset()
+	if code := Run(t.Context(), []string{"env", "main", "--export"}, d); code != 0 || !strings.HasPrefix(out.String(), "unset BAY_NAME; export BAY_DOCK=0 ") {
+		t.Errorf("export of main = %d, %q", code, out)
+	}
+}
+
+func TestPrintURLs(t *testing.T) {
+	main, _ := shop(t)
+	code, out, _ := runShop(t, main, shopFake(), "print-urls", "feat/x")
+	want := "feat/x, dock 1, feat-x.shop.localhost\n\n  web  :3000   http://feat-x.shop.localhost:13100\n" +
+		"  db   :5432   http://feat-x.shop.localhost:15532\n"
+	if code != 0 || out != want {
+		t.Errorf("code %d, out %q, want %q", code, out, want)
+	}
+	fake := shopFake()
+	fake.Configs["shop-feat-x"] = `{"services": {"web": {}}}`
+	if code, out, errOut := runShop(t, main, fake, "print-urls", "feat/x"); code != 0 || out != "shop-feat-x publishes no TCP port\n" || errOut != "" {
+		t.Errorf("no ports = %d, %q, %q", code, out, errOut)
+	}
+}
+
+func TestPs(t *testing.T) {
+	_, worktree := shop(t)
+	code, out, _ := runShop(t, worktree, shopFake(), "ps")
+	for _, s := range []string{"web", "running", "Up 2 minutes", "db", "Exited (137) 1 minute ago"} {
+		if !strings.Contains(out, s) {
+			t.Errorf("ps lacks %q:\n%s", s, out)
+		}
+	}
+	if code != 0 {
+		t.Errorf("code %d", code)
+	}
+	if code, out, _ := runShop(t, worktree, shopFake(), "ps", "main"); code != 0 || out != "shop has no container\n" {
+		t.Errorf("ps of main with no container = %d, %q", code, out)
+	}
+}
+
+func TestLs(t *testing.T) {
+	main, worktree := shop(t)
+	code, out, errOut := runShop(t, main, shopFake(), "ls")
+	if code != 0 || !strings.Contains(out, "feat/x") || !strings.Contains(out, "main") {
+		t.Errorf("code %d, out\n%s\nerr %s", code, out, errOut)
+	}
+	if code, out, _ := runShop(t, main, shopFake(), "ls", "--path"); code != 0 || !strings.Contains(out, ".worktrees/feat-x") {
+		t.Errorf("ls --path = %d\n%s", code, out)
+	}
+	// From a folder inside the worktree, its row is the one with *, and every other row starts with two spaces.
+	sub := filepath.Join(worktree, "app")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ = runShop(t, sub, shopFake(), "ls")
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if code != 0 || len(lines) != 3 || !strings.HasPrefix(lines[0], "  DOCK") || !strings.HasPrefix(lines[1], "  main") ||
+		!strings.HasPrefix(lines[2], "* 1 ") {
+		t.Errorf("ls from the worktree = %d\n%s", code, out)
+	}
+	// From main, only the row of main has *.
+	if code, out, _ := runShop(t, main, shopFake(), "ls", "--docked"); code != 0 || strings.Count(out, "* ") != 1 {
+		t.Errorf("ls from main marks one row = %d\n%s", code, out)
+	}
+	// A docked worktree on a detached HEAD keeps the branch bay docked it for, which the commands take.
+	if out, err := exec.Command("git", "-C", worktree, "checkout", "-q", "--detach").CombinedOutput(); err != nil {
+		t.Fatalf("checkout --detach: %v\n%s", err, out)
+	}
+	if code, out, _ := runShop(t, main, shopFake(), "ls"); code != 0 || !strings.Contains(out, "1     feat/x (detached ") {
+		t.Errorf("ls of a docked worktree on a detached HEAD = %d\n%s", code, out)
+	}
+}
+
+// bay ls lists a worktree bay has no state file for, after the docked ones, and --docked leaves it out.
+func TestLsUndocked(t *testing.T) {
+	main, _ := shop(t)
+	for _, args := range [][]string{{"worktree", "add", "-q", filepath.Join(main, ".worktrees", "plain"), "-b", "feat/plain"},
+		{"worktree", "add", "-q", "--detach", filepath.Join(main, ".worktrees", "loose")}} {
+		if out, err := exec.Command("git", append([]string{"-C", main}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	head, err := exec.Command("git", "-C", main, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The row of main starts with *, since bay runs from main. A detached worktree shows its commit and its folder, after
+	// the ones with a branch.
+	code, out, errOut := runShop(t, main, shopFake(), "ls", "--path", "--modes")
+	want := []string{
+		"DOCK  BRANCH        HOST                  CONTAINERS  MODES  PATH",
+		"* main  main (main)   shop.localhost        0/0                " + main,
+		"1     feat/x        feat-x.shop.localhost  1/1                " + filepath.Join(main, ".worktrees", "feat-x"),
+		"-     feat/plain    -                     -           -      " + filepath.Join(main, ".worktrees", "plain"),
+		"-     (detached " + string(head[:7]) + ") loose  -  -  -  " + filepath.Join(main, ".worktrees", "loose"),
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if code != 0 || len(lines) != len(want) || errOut != "" {
+		t.Fatalf("code %d, out\n%s\nerr %s", code, out, errOut)
+	}
+	for i, w := range want {
+		if strings.Join(strings.Fields(lines[i]), " ") != strings.Join(strings.Fields(w), " ") {
+			t.Errorf("line %d = %q, want %q", i, lines[i], w)
+		}
+	}
+	if code, out, _ := runShop(t, main, shopFake(), "ls", "--docked"); code != 0 || strings.Contains(out, "feat/plain") ||
+		strings.Contains(out, "(detached") || !strings.Contains(out, "feat/x") {
+		t.Errorf("ls --docked = %d\n%s", code, out)
+	}
+	fake := shopFake()
+	fake.All["shop-feat-plain"] = []engine.Container{{Service: "web", State: "running"}}
+	if code, _, errOut := runShop(t, main, fake, "ls"); code != 0 ||
+		errOut != "bay: feat/plain runs shop-feat-plain but has no state file. Run bay dock feat/plain to adopt it, or docker compose -p shop-feat-plain down -v to remove it\n" {
+		t.Errorf("ls with an orphan project = %d, err %q", code, errOut)
+	}
+	// The branch feat-x of git maps to shop-feat-x, which the docked feat/x owns: no warning.
+	for _, args := range [][]string{{"worktree", "add", "-q", filepath.Join(main, ".worktrees", "fx"), "-b", "feat-x"}} {
+		if out, err := exec.Command("git", append([]string{"-C", main}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	if code, _, errOut := runShop(t, main, shopFake(), "ls"); code != 0 || errOut != "" {
+		t.Errorf("ls with a project of a docked worktree = %d, err %q", code, errOut)
+	}
+}
+
+func TestOutsideARepo(t *testing.T) {
+	dir := t.TempDir()
+	code, _, errOut := runShop(t, dir, shopFake(), "ls")
+	if code != 1 || !strings.HasSuffix(errOut, "is not inside a git repo\n") {
+		t.Errorf("code %d, err %q", code, errOut)
+	}
+}
+
+// A dock number reaches the checkout on that dock, and one that is also a branch of a worktree exits 2, undock
+// --worktree included, which looks up the worktrees a bay undock released first.
+func TestDockNumber(t *testing.T) {
+	main, _ := shop(t)
+	if code, out, errOut := runShop(t, main, shopFake(), "env", "1"); code != 0 || !strings.Contains(out, "BAY_NAME=feat-x\n") {
+		t.Errorf("env 1 = %d\n%s%s", code, out, errOut)
+	}
+	if out, err := exec.Command("git", "-C", main, "worktree", "add", "-q", filepath.Join(main, ".worktrees", "one"), "-b", "1").CombinedOutput(); err != nil {
+		t.Fatalf("worktree add: %v\n%s", err, out)
+	}
+	want := "bay: 1 is a dock number and also a branch. Run the command from inside its worktree, with no argument\n"
+	for _, args := range [][]string{{"env", "1"}, {"undock", "1", "--worktree", "--dry-run"}} {
+		if code, _, errOut := runShop(t, main, shopFake(), args...); code != 2 || errOut != want {
+			t.Errorf("%v = %d, err %q", args, code, errOut)
+		}
+	}
+}
+
+// shopSharing is shop with db in the cargo, feat/x sharing db from feat/api, which runs it, and feat/m sharing it from
+// main.
+func shopSharing(t *testing.T) (main string, fake *enginetest.Fake) {
+	t.Helper()
+	main, _ = shop(t)
+	if err := os.WriteFile(filepath.Join(main, ".bay.yaml"), []byte("version: 1\nproject: shop\ncargo:\n  services:\n"+
+		"    db: {name: db, mode: share}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []struct{ branch, name, state string }{
+		{"feat/api", "feat-api", `{"branch": "feat/api", "dock": 2, "offset": 200, "modes": {"db": "fresh"}}`},
+		{"feat/m", "feat-m", `{"branch": "feat/m", "dock": 3, "offset": 300, "modes": {"db": "share"}}`},
+	} {
+		if out, err := exec.Command("git", "-C", main, "worktree", "add", "-q", filepath.Join(main, ".worktrees", w.name), "-b",
+			w.branch).CombinedOutput(); err != nil {
+			t.Fatalf("worktree add: %v\n%s", err, out)
+		}
+		if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", w.name, "bay"), []byte(w.state), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), []byte(`{"branch": "feat/x", "dock": 1,
+		"offset": 100, "modes": {"db": "share"}, "sources": {"db": {"from": "feat/api", "via": ["feat/m"]}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fake = shopFake()
+	fake.States["shop"] = []engine.ContainerState{{Service: "db", State: "running", Status: "Up 1 hour"}}
+	fake.States["shop-feat-api"] = []engine.ContainerState{{Service: "db", State: "running", Status: "Up 5 minutes"}}
+	return main, fake
+}
+
+// bay ls shows the sources once a dock shares from another: the item, the dock of its source and the docks its chain
+// went through, and how many docks share from a source. With no source, the columns are not there.
+func TestLsShowsTheSources(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(t *testing.T) (string, *enginetest.Fake)
+		want  []string
+	}{
+		{"a dock shares from another", shopSharing, []string{
+			"DOCK BRANCH HOST CONTAINERS SHARES FROM SHARED BY",
+			"* main main (main) shop.localhost 0/0 - -",
+			"1 feat/x feat-x.shop.localhost 1/1 db ← 2 via 3 -",
+			"2 feat/api feat-api.shop.localhost 0/0 - 1 dock",
+			"3 feat/m feat-m.shop.localhost 0/0 - -",
+		}},
+		{"no source", func(t *testing.T) (string, *enginetest.Fake) { main, _ := shop(t); return main, shopFake() }, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			main, fake := tc.setup(t)
+			code, out, errOut := runShop(t, main, fake, "ls")
+			if code != 0 || errOut != "" {
+				t.Fatalf("code %d, out\n%s\nerr %s", code, out, errOut)
+			}
+			if tc.want == nil {
+				if strings.Contains(out, "SHARES FROM") {
+					t.Errorf("ls with no source has the columns of sources:\n%s", out)
+				}
+				return
+			}
+			lines := strings.Split(strings.TrimSpace(out), "\n")
+			if len(lines) != len(tc.want) {
+				t.Fatalf("out\n%s", out)
+			}
+			for i, w := range tc.want {
+				if got := strings.Join(strings.Fields(lines[i]), " "); got != w {
+					t.Errorf("line %d = %q, want %q", i, got, w)
+				}
+			}
+		})
+	}
+}
+
+// bay ps --share lists the containers of an item shared from a dock in the project of that dock, and of one shared from
+// main in the project of main. A source that no longer runs the item gets a warning and no row.
+func TestPsShareListsTheSourceDock(t *testing.T) {
+	cases := []struct {
+		name, branch, apiState string
+		want                   []string
+		warn                   string
+	}{
+		{"from a dock", "feat/x", "", []string{"db shop-feat-api"}, ""},
+		{"from main", "feat/m", "", []string{"db shop"}, ""},
+		{"from a dock that no longer runs it fresh", "feat/x", `{"branch": "feat/api", "dock": 2, "offset": 200,
+			"modes": {"db": "share"}}`, nil,
+			"db shares from feat/api, which no longer runs it fresh. Run bay reset with another source for db"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			main, fake := shopSharing(t)
+			if tc.apiState != "" {
+				if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-api", "bay"), []byte(tc.apiState),
+					0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			code, out, errOut := runShop(t, main, fake, "ps", tc.branch, "--share")
+			if code != 0 {
+				t.Fatalf("ps %s --share = %d\n%s%s", tc.branch, code, out, errOut)
+			}
+			var rows []string
+			for _, line := range strings.Split(strings.TrimSpace(out), "\n")[1:] {
+				if f := strings.Fields(line); !strings.HasSuffix(f[1], strings.ReplaceAll(tc.branch, "/", "-")) {
+					rows = append(rows, f[0]+" "+f[1])
+				}
+			}
+			if !slices.Equal(rows, tc.want) || !strings.Contains(errOut, tc.warn) || (tc.warn == "" && errOut != "") {
+				t.Errorf("shares %v, want %v\nstderr %q, want %q", rows, tc.want, errOut, tc.warn)
+			}
+		})
+	}
+}
+
+// A state file with a dock past the last, and an offset that moves a port of main past 65535, end bay env <branch> and
+// bay print-urls <branch> with exit 1 and a message that names the file or the port.
+func TestEnvRefusesPortsOffTheHost(t *testing.T) {
+	cases := []struct{ name, state, want string }{
+		{"a slot past the last dock", `{"branch": "feat/x", "slot": 922337203685477580, "modes": {}}`, "feat-x/bay: "},
+		{"an offset that moves a port past 65535", `{"branch": "feat/x", "dock": 1, "offset": 60000, "modes": {}}`,
+			"web publishes 3000 on 73000, outside 1 to 65535"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			main, worktree := shop(t)
+			if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), []byte(tc.state), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for _, command := range []string{"env", "print-urls"} {
+				code, out, errOut := runShop(t, worktree, shopFake(), command, "feat/x")
+				if code != 1 || !strings.Contains(errOut, tc.want) || out != "" {
+					t.Errorf("%s: code %d, out %q, err %q, want %s", command, code, out, errOut, tc.want)
+				}
+			}
+		})
+	}
+}

@@ -1,0 +1,2 @@
+bay: ERROR: "bay print_urls" was called with arguments ["a", "b"]
+Usage: "bay print-urls [BRANCH | DOCK]"
