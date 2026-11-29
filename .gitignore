@@ -1,0 +1,6 @@
+.worktrees/
+scenario/orbit/apps/*/.env
+/bin/
+/result
+/dist/
+/.cache/
