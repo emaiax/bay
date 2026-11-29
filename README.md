@@ -130,3 +130,7 @@ just orbit-smoke   # run real-container tests against disposable scenario/orbit
 | Install and build bay with Nix          | [`docs/develop-nix.md`](docs/develop-nix.md)     |
 | Go conventions                          | [`docs/go.md`](docs/go.md)                       |
 | Orbit sandbox and smoke tests           | [`tests/orbit/README.md`](tests/orbit/README.md) |
+
+## License
+
+MIT, in [`LICENSE`](LICENSE).

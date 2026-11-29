@@ -57,6 +57,7 @@
           meta = {
             description = "Composable stacks for worktrees";
             homepage = "https://github.com/emaiax/bay";
+            license = lib.licenses.mit;
             mainProgram = "bay";
             platforms = systems;
           };
