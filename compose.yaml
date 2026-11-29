@@ -1,0 +1,17 @@
+# The dev stack of bay itself. docs/develop.md explains how to use it.
+# The justfile passes -p, so main runs as project bay and each worktree as bay-<directory>.
+
+services:
+  dev:
+    # One tag for main and every worktree, so removing a worktree leaves no image per branch. Run just build after a
+    # change to the Dockerfile.
+    image: bay-dev
+    build: scenario/bay
+    init: true
+    volumes:
+      - .:/bay
+      - go:/go
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  go:

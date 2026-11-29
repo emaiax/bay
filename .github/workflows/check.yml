@@ -1,0 +1,39 @@
+# Runs the gate of every PR in the dev container: just test and just lint, as two parallel jobs.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: [test, lint]
+    name: ${{ matrix.recipe }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The go volume of compose.yaml lives in ./.cache/go, which the cache step below keeps between runs.
+      COMPOSE_FILE: compose.yaml:compose.ci.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+      # A key per run always saves the cache this run built. The restore keys take the newest one of the same image and
+      # go.sum, then of the same image: go test caches results without tracking the docker binary its tests run, so a
+      # new image starts cold.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/go
+          key: go-${{ matrix.recipe }}-${{ hashFiles('scenario/bay/Dockerfile') }}-${{ hashFiles('go.sum') }}-${{ github.run_id }}
+          restore-keys: |
+            go-${{ matrix.recipe }}-${{ hashFiles('scenario/bay/Dockerfile') }}-${{ hashFiles('go.sum') }}-
+            go-${{ matrix.recipe }}-${{ hashFiles('scenario/bay/Dockerfile') }}-
+      - run: just setup && just ${{ matrix.recipe }}

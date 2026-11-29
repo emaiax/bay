@@ -1,0 +1,68 @@
+{
+  "ports": {
+    "13000": "13030",
+    "5432": "5462",
+    "8000": "8030"
+  },
+  "vars": {
+    "LOG_LEVEL": "debug",
+    "NEW_ONE": "x y"
+  },
+  "block": {
+    "COMPOSE_PROJECT_NAME": "shop-x",
+    "BAY_HOST": "x.shop.localhost",
+    "BAY_PORT_WEB_3000": "13030"
+  },
+  "cases": {
+    "plain": "API=http://localhost:13000/v1\nDB=postgres://127.0.0.1:5432/db\nOTHER=localhost:9999\n",
+    "export-and-comments": "# comment\n\n  export LOG_LEVEL=info\nHOSTS=a.shop.localhost:8000,0.0.0.0:13000\n",
+    "old-block": "A=1\n# bay:begin\nCOMPOSE_PROJECT_NAME=old\n# bay:end\nB=localhost:13000",
+    "crlf": "A=localhost:13000\r\nLOG_LEVEL=warn\r\n",
+    "empty": "",
+    "bad-line": "A=1\nthis is not\n",
+    "words": "URL=xlocalhost:13000 notlocalhost:5432 localhost:130001\n"
+  },
+  "want": {
+    "plain": {
+      "text": "API=http://localhost:13030/v1\nDB=postgres://127.0.0.1:5462/db\nOTHER=localhost:9999\nLOG_LEVEL=debug\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+        "localhost:13000 -> localhost:13030",
+        "127.0.0.1:5432 -> 127.0.0.1:5462"
+      ]
+    },
+    "export-and-comments": {
+      "text": "# comment\n\nLOG_LEVEL=debug\nHOSTS=a.shop.localhost:8030,0.0.0.0:13030\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+        "a.shop.localhost:8000 -> a.shop.localhost:8030",
+        "0.0.0.0:13000 -> 0.0.0.0:13030"
+      ]
+    },
+    "old-block": {
+      "text": "A=1\nB=localhost:13030\nLOG_LEVEL=debug\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+        "localhost:13000 -> localhost:13030"
+      ]
+    },
+    "crlf": {
+      "text": "A=localhost:13030\r\nLOG_LEVEL=debug\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+        "localhost:13000 -> localhost:13030"
+      ]
+    },
+    "empty": {
+      "text": "LOG_LEVEL=debug\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+
+      ]
+    },
+    "bad-line": {
+      "error": "apps/bad-line/.env:2 is not KEY=value: this is not"
+    },
+    "words": {
+      "text": "URL=xlocalhost:13000 notlocalhost:5432 localhost:130001\nLOG_LEVEL=debug\nNEW_ONE=x y\n# bay:begin\nCOMPOSE_PROJECT_NAME=shop-x\nBAY_HOST=x.shop.localhost\nBAY_PORT_WEB_3000=13030\n# bay:end\n",
+      "swaps": [
+
+      ]
+    }
+  }
+}
