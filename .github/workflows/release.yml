@@ -26,7 +26,7 @@ jobs:
       # A tag off main, or on a commit inside a merged branch, never passed review or just check as it is.
       - run: git rev-list --first-parent origin/main | grep -qx "$(git rev-parse HEAD)" || { echo "$GITHUB_REF_NAME is not on main" >&2; exit 1; }
       # The Go of smoke.yml, so the release ships what the smoke ran. The version is the one of scenario/bay/Dockerfile.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 1.27.4
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
