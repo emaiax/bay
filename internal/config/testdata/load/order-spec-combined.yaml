@@ -1,0 +1,8 @@
+version: 2
+project: orbit
+port: 1
+hooks: {x: y}
+cargo:
+  volumes:
+    a: {name: a}
+    b: {mode: copy, after: {fresh: x}}

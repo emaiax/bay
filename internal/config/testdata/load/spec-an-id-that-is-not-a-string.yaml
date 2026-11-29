@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    1: {name: a, mode: copy}

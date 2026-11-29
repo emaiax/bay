@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "volumes": {
+      "db": {
+        "name": "db"
+      }
+    }
+  }
+}

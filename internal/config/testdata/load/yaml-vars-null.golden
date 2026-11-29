@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: vars.A must be a string or an integer

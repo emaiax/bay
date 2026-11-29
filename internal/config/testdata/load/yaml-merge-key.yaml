@@ -1,0 +1,7 @@
+version: 1
+project: orbit
+x-a: &a {mode: copy}
+cargo:
+  volumes:
+    a:
+      <<: *a

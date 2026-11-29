@@ -1,0 +1,123 @@
+ok
+{
+  "version": 1,
+  "project": "orbit",
+  "base": "develop",
+  "engine": "podman",
+  "verbosity": "debug",
+  "port_offset": "step",
+  "port_step": 100,
+  "cargo": [
+    {
+      "list": "files",
+      "id": ".env",
+      "names": [
+        ".env"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+        [
+          "PORT",
+          "4001"
+        ],
+        [
+          "HOST",
+          "x"
+        ]
+      ],
+      "dotenv": true
+    },
+    {
+      "list": "files",
+      "id": "locales",
+      "names": [
+        "priv/**/*"
+      ],
+      "mode": "copy",
+      "ask": [
+        "copy",
+        "share"
+      ],
+      "before": [
+        [
+          "share",
+          [
+            "a"
+          ]
+        ]
+      ],
+      "after": [
+        [
+          "copy",
+          [
+            "b",
+            "c"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "volumes",
+      "id": "data",
+      "names": [
+        "data"
+      ],
+      "mode": "copy",
+      "ask": [
+        "copy",
+        "fresh",
+        "share"
+      ],
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "db",
+      "names": [
+        "terra",
+        "proxima"
+      ],
+      "mode": "share",
+      "ask": [
+        "share",
+        "fresh",
+        "skip"
+      ],
+      "before": [
+
+      ],
+      "after": [
+        [
+          "fresh",
+          [
+            "just migrate"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

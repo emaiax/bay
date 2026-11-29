@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    a: {dotenv: 1, zz: 1}

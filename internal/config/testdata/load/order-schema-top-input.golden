@@ -1,0 +1,8 @@
+error
+<path>: version must be an integer
+<path>: project must be a string
+<path>: base must be a string
+<path>: engine must be a string
+<path>: verbosity must be a string
+<path>: ports must be a map
+<path>: cargo must be a map

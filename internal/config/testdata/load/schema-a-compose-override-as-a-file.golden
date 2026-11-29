@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[compose.override.yaml]: name "compose.override.yaml" is the Compose override that bay writes

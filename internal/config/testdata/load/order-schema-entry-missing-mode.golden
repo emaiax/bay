@@ -1,0 +1,4 @@
+error
+<path>: cargo.files[a]: mode is required
+<path>: cargo.files[a]: dotenv must be true or false
+<path>: cargo.files[a]: zz is an unknown key

@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[db*]: name "db*" must match \A[a-zA-Z0-9._-]+\z

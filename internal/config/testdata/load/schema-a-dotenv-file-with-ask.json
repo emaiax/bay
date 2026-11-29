@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      ".env": {
+        "name": ".env",
+        "mode": "copy",
+        "ask": [
+          "copy",
+          "share"
+        ],
+        "dotenv": true
+      }
+    }
+  }
+}

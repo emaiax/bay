@@ -1,0 +1,4 @@
+error
+<path>: project "a\"b\\cé\t\u0001\u007F\#{x}" must match \A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z
+<path>: cargo.services[x
+y]: name "x\ny" must match \A[a-zA-Z0-9._-]+\z

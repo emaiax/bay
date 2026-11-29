@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[db]: name must be a string or must be a list

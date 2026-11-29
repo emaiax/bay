@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[a b]: name "a b" must match \A[a-zA-Z0-9._-]+\z

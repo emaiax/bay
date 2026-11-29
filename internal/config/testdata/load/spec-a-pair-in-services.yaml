@@ -1,0 +1,7 @@
+version: 1
+project: orbit
+cargo:
+  services:
+    db: {name: {source: db, target: db2}, mode: share}
+  volumes:
+    data: {names: [{source: a, target: b}], mode: copy}

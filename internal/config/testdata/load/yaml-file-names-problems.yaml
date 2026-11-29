@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    x: {names: [/a, b/, .git/x, ok], mode: copy}

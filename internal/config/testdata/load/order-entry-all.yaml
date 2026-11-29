@@ -1,0 +1,15 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    .env:
+      zzz: 1
+      names: [/abs, ../up, ok]
+      name: x
+      mode: copy
+      ask: [copy, share]
+      dotenv: true
+      before: {fresh: a, copy: ""}
+      after: {share: [], other: x}
+      vars: {BAY_X: 1, A-B: 2, C: [x], COMPOSE_PROJECT_NAME: y, OK: z}
+      aaa: 2

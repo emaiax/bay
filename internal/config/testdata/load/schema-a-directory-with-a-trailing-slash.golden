@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[priv/]: name "priv/" is a directory: name its files, such as priv/**/*

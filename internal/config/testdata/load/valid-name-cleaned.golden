@@ -1,0 +1,50 @@
+ok
+{
+  "version": 1,
+  "project": "orbit",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "files",
+      "id": "./a/b",
+      "names": [
+        "a/b"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "files",
+      "id": "a//c/./d",
+      "names": [
+        "a/c/d"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

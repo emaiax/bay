@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[db]: ask "copy" is unknown, use one of share, fresh, skip

@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[a]: vars is only for files with dotenv: true

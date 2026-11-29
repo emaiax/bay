@@ -1,0 +1,9 @@
+version: 1
+project: orbit
+cargo:
+  services:
+    idp:
+      mode: share
+      ask: [share, fresh]
+      before: {dock: a, undock: [b, c]}
+      after: {share: d, dock: e, undock: f}

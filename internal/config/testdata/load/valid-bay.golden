@@ -1,0 +1,36 @@
+ok
+{
+  "version": 1,
+  "project": "bay",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "volumes",
+      "id": "go",
+      "names": [
+        "go"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+        [
+          "share",
+          [
+            "docker compose run --rm dev go mod download"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

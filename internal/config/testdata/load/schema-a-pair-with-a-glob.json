@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      "web": {
+        "name": {"source": "apps/*/.env", "target": "apps/web/.env.local"},
+        "mode": "copy"
+      }
+    }
+  }
+}

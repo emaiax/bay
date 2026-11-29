@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[a]: mode must be a string

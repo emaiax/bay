@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    a: {mode: copy, ask: [copy, fresh], before: {1: x}}

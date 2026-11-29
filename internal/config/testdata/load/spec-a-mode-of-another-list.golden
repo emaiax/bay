@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[a]: mode "copy" is unknown, use one of share, fresh, skip

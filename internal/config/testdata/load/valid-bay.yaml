@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/emaiax/bay/main/schema/v1/config.json
+version: 1
+project: bay
+
+cargo:
+  volumes:
+    # every checkout shares the Go module and build caches of main, so a new worktree downloads only what its go.mod adds
+    go:
+      mode: share
+      after:
+        share: docker compose run --rm dev go mod download

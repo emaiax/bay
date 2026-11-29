@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    a: {zz: 1, mode: copy, ask: 1, after: {fresh: x}, vars: {A: 1}}

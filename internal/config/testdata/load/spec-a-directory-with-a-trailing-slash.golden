@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[priv/localize/]: name "priv/localize/" is a directory: name its files, such as priv/localize/**/*

@@ -1,0 +1,6 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    ./a/b: {mode: copy}
+    a//c/./d: {mode: share}

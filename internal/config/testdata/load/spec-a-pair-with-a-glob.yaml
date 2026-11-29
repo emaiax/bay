@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    a: {name: {source: apps/*/.env, target: apps/*/.env.local}, mode: copy}

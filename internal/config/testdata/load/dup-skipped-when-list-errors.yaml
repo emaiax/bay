@@ -1,0 +1,8 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    a: {mode: copy}
+    b: {name: a, mode: share}
+  services:
+    s: {mode: copy}

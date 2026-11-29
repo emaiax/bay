@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "volumes": {
+      "a": {
+        "name": [
+          "x",
+          "y"
+        ],
+        "mode": "copy"
+      }
+    }
+  }
+}

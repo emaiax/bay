@@ -1,0 +1,14 @@
+version: 1
+project: orbit
+base: develop
+engine: podman
+verbosity: debug
+ports: {offset: step, step: 100}
+cargo:
+  files:
+    .env: {mode: copy, dotenv: true, vars: {PORT: 4001, HOST: x}}
+    locales: {name: "priv/**/*", mode: copy, ask: [copy, share], before: {share: a}, after: {copy: [b, c]}}
+  volumes:
+    data: {mode: copy, ask: [copy, fresh, share]}
+  services:
+    db: {names: [terra, proxima], mode: share, ask: [share, fresh, skip], after: {fresh: just migrate}}

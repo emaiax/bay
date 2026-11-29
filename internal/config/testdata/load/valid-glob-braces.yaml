@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    e: {name: "{a,b}/.env", mode: copy, dotenv: true}

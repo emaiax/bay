@@ -1,0 +1,3 @@
+error
+<path>: cargo.files[a]: name.source "apps/*/.env" is a glob: a pair maps one file to one file
+<path>: cargo.files[a]: name.target "apps/*/.env.local" is a glob: a pair maps one file to one file

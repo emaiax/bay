@@ -1,0 +1,31 @@
+ok
+{
+  "version": 1,
+  "project": "orbit",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "services",
+      "id": "a",
+      "names": [
+        "a"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

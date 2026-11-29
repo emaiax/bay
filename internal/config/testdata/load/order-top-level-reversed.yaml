@@ -1,0 +1,21 @@
+cargo:
+  services:
+    s: {mode: copy}
+  volumes:
+    v: {mode: copy, after: {fresh: x}}
+  files:
+    /etc/hosts: {mode: link}
+  bogus: 1
+hooks: {}
+env_files: []
+services: {}
+volumes: {}
+files: {}
+ports: {foo: 1, step: 0, offset: x}
+verbosity: loud
+engine: rkt
+base: ""
+project: Orbit_X
+version: 2
+alpha: 2
+zeta: 1

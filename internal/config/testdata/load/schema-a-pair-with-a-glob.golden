@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[web]: name.source "apps/*/.env" is a glob: a pair maps one file to one file

@@ -1,0 +1,2 @@
+ok
+{"base":null,"cargo":[{"after":[],"ask":null,"before":[],"dotenv":true,"id":"web","list":"files","mode":"copy","names":[".tool-versions","web/.env.development.local"],"sources":[".tool-versions","web/.env.development"],"vars":[]}],"engine":"docker","port_offset":"hash","port_step":10,"project":"shop","verbosity":"info","version":1}

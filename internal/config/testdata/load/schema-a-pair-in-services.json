@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "services": {
+      "db": {
+        "name": {"source": "db", "target": "db2"},
+        "mode": "share"
+      }
+    }
+  }
+}

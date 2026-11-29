@@ -1,0 +1,7 @@
+error
+<path>: cargo.files[f2]: mode "nope" is unknown, use one of share, copy
+<path>: cargo.files[f1]: mode "nope" is unknown, use one of share, copy
+<path>: cargo.volumes[v2]: mode "nope" is unknown, use one of share, copy, fresh
+<path>: cargo.volumes[v1]: mode "nope" is unknown, use one of share, copy, fresh
+<path>: cargo.services[s2]: mode "nope" is unknown, use one of share, fresh, skip
+<path>: cargo.services[s1]: mode "nope" is unknown, use one of share, fresh, skip

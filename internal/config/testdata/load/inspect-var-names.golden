@@ -1,0 +1,6 @@
+error
+<path>: cargo.files[.env]: vars nil is not a variable name
+<path>: cargo.files[.env]: vars true is not a variable name
+<path>: cargo.files[.env]: vars 1.5 is not a variable name
+<path>: cargo.files[.env]: vars "" is not a variable name
+<path>: cargo.files[.env]: vars "a b" is not a variable name
