@@ -1,0 +1,29 @@
+{{ intro }}
+
+Main runs, `feat/warp-drive` exists on no remote, and `--yes` takes the mode of each item from the config:
+
+{{ example "bay dock feat/warp-drive --yes" }}
+
+{{ exitCode "bay dock feat/warp-drive --yes" }} git brings `idp-users.yaml`, so `bay` keeps it. Both `.tool-versions` get a link to the file of main, and each `apps/*/.env` the ports of dock 1 in place of those of main, then the `vars` of `.bay.yaml`. The services in mode `share` or `skip` get no URL: they run in main or not at all, so the worktree runs only `launchpad`, `relay`, `portal`, `bridge`, `sol` and the workers. The containers stay down: `bay start feat/warp-drive` starts them.
+
+The plan, with nothing created:
+
+{{ example "bay dock feat/warp-drive --dry-run --yes" }}
+
+{{ exitCode "bay dock feat/warp-drive --dry-run --yes" }} The override moves each published port by the offset of the worktree, 8524 here, scales the services of main in mode `share` or `skip` to 0, and points `sol_bundle` and `relay_bundle` at the volumes of main. `db_data` is in mode `skip` with no question: `db` shares the databases of main.
+
+A worktree that git has already, outside `.worktrees/`, made with `git worktree add -b feat/star-map ~/code/orbit-star-map`:
+
+{{ example "bay dock feat/star-map --yes" }}
+
+{{ exitCode "bay dock feat/star-map --yes" }} bay writes its files there and runs no `git worktree add`.
+
+Each check fails before the fetch and the questions:
+
+{{ example "bay dock . --yes" }}
+
+{{ example "bay dock develop --yes" }}
+
+{{ example "bay dock feat/warp-drive --yes" (nth 2) }}
+
+Exit code: 1 for each.

@@ -1,0 +1,5 @@
+# Files that each developer makes from the samples, as in the real repo. bay brings them to each worktree.
+.env
+.tool-versions
+# What bay writes from a sample that git tracks.
+.env.local

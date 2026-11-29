@@ -1,0 +1,25 @@
+{{ intro }}
+
+A worktree that runs:
+
+{{ example "bay ps feat/warp-drive" }}
+
+{{ exitCode "bay ps feat/warp-drive" }} `probe` is a job: it exited 0 and stays in the list, as a crashed service would.
+
+With `--share`, the containers of main that `feat/warp-drive` uses in mode `share` come after its own:
+
+{{ example "bay ps feat/warp-drive --share" }}
+
+{{ exitCode "bay ps feat/warp-drive --share" }} The six databases and the services of `infra` and `survey` are containers of main, in project `orbit`.
+
+After `bay stop feat/warp-drive`:
+
+{{ example "bay ps feat/warp-drive" (nth 2) }}
+
+Exit code: 0. A container the kernel killed for lack of memory shows `, out of memory` after its status, as in the summary of `bay start`.
+
+A checkout with no container, such as a worktree from `bay dock` before `bay start`:
+
+{{ example "bay ps feat/star-map" }}
+
+{{ exitCode "bay ps feat/star-map" }}

@@ -1,0 +1,293 @@
+# orbit: a fictional colonization program with the shape of a large real stack. docs/spec/examples.md shows its config
+# service. Host ports use a 1xxxx range so the stack can run next to other local projects.
+# terra holds the master registry of worlds, and each colony keeps a replica of it, with an outpost that reads it. sol
+# is the api, and the supporting services run around it: its workers, the front ends, the emulators it calls, two
+# survey nodes and the dashboards. depends_on and the volumes follow the real stack.
+
+x-web: &web
+  image: busybox:1.36
+  init: true
+
+x-db-env: &db-env
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: orbit
+  POSTGRES_DB: orbit
+
+x-db: &db
+  image: postgres:16-alpine
+  command: postgres -c wal_level=logical
+  environment: *db-env
+  healthcheck:
+    # TCP, not the socket: the init server of the entrypoint listens only on the socket.
+    test: pg_isready -h 127.0.0.1 -U postgres -d orbit
+    interval: 2s
+    retries: 30
+
+# Each colony replicates the worlds of its upstream, by its container name, as the real stack does: terra feeds
+# proxima, barnard and sirius, proxima feeds gliese, and gliese feeds trappist. A copy of their volumes in another
+# Compose project still points to the upstream of this project.
+x-colony: &colony
+  <<: *db
+
+services:
+  terra:
+    <<: *db
+    ports: ["15432:5432"]
+    volumes:
+      - terra_data:/var/lib/postgresql/data
+      - ./db/terra.sql:/docker-entrypoint-initdb.d/terra.sql:ro
+
+  proxima:
+    <<: *colony
+    environment:
+      <<: *db-env
+      COLONY: proxima
+      UPSTREAM: terra
+      UPSTREAM_HOST: ${COMPOSE_PROJECT_NAME}-terra-1
+    depends_on:
+      terra:
+        condition: service_healthy
+    ports: ["15433:5432"]
+    volumes:
+      - proxima_data:/var/lib/postgresql/data
+      - ./db/colony.sh:/docker-entrypoint-initdb.d/colony.sh:ro
+
+  barnard:
+    <<: *colony
+    environment:
+      <<: *db-env
+      COLONY: barnard
+      UPSTREAM: terra
+      UPSTREAM_HOST: ${COMPOSE_PROJECT_NAME}-terra-1
+    depends_on:
+      terra:
+        condition: service_healthy
+    ports: ["15434:5432"]
+    volumes:
+      - barnard_data:/var/lib/postgresql/data
+      - ./db/colony.sh:/docker-entrypoint-initdb.d/colony.sh:ro
+
+  sirius:
+    <<: *colony
+    environment:
+      <<: *db-env
+      COLONY: sirius
+      UPSTREAM: terra
+      UPSTREAM_HOST: ${COMPOSE_PROJECT_NAME}-terra-1
+    depends_on:
+      terra:
+        condition: service_healthy
+    ports: ["15435:5432"]
+    volumes:
+      - sirius_data:/var/lib/postgresql/data
+      - ./db/colony.sh:/docker-entrypoint-initdb.d/colony.sh:ro
+
+  gliese:
+    <<: *colony
+    environment:
+      <<: *db-env
+      COLONY: gliese
+      UPSTREAM: proxima
+      UPSTREAM_HOST: ${COMPOSE_PROJECT_NAME}-proxima-1
+    depends_on:
+      proxima:
+        condition: service_healthy
+    ports: ["15436:5432"]
+    volumes:
+      - gliese_data:/var/lib/postgresql/data
+      - ./db/colony.sh:/docker-entrypoint-initdb.d/colony.sh:ro
+
+  trappist:
+    <<: *colony
+    environment:
+      <<: *db-env
+      COLONY: trappist
+      UPSTREAM: gliese
+      UPSTREAM_HOST: ${COMPOSE_PROJECT_NAME}-gliese-1
+    depends_on:
+      gliese:
+        condition: service_healthy
+    ports: ["15437:5432"]
+    volumes:
+      - trappist_data:/var/lib/postgresql/data
+      - ./db/colony.sh:/docker-entrypoint-initdb.d/colony.sh:ro
+
+  # The outpost of each colony: the minimal service set of a colony, which reads its local replica.
+  proxima-outpost:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13001:3000"]
+    depends_on: [proxima]
+
+  barnard-outpost:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13002:3000"]
+    depends_on: [barnard]
+
+  sirius-outpost:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13003:3000"]
+    depends_on: [sirius]
+
+  gliese-outpost:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13004:3000"]
+    depends_on: [gliese]
+
+  trappist-outpost:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13005:3000"]
+    depends_on: [trappist]
+
+  # The api. It plans the missions from terra and the nearest colonies, through the launchpad, the emulators and its
+  # worker.
+  sol:
+    <<: *web
+    command: httpd -f -p 3000 -h /tmp
+    ports: ["13000:3000"]
+    volumes: [sol_bundle:/bundle]
+    depends_on: [terra, proxima, barnard, launchpad, customs, comms, archive, fleet]
+
+  # The relay station in front of sol, the gateway.
+  relay:
+    <<: *web
+    command: httpd -f -p 4000 -h /tmp
+    ports: ["14000:4000"]
+    volumes: [relay_bundle:/bundle]
+    depends_on: [sol]
+
+  # The workers of sol and relay. Each shares the bundle of its api.
+  fleet:
+    <<: *web
+    command: tail -f /dev/null
+    volumes: [sol_bundle:/bundle]
+    depends_on: [terra, proxima, barnard, launchpad, comms]
+
+  courier:
+    <<: *web
+    command: tail -f /dev/null
+    volumes: [relay_bundle:/bundle]
+    depends_on: [launchpad]
+
+  # Identity of the colonists. It reads its users from idp-users.yaml, which git tracks.
+  customs:
+    <<: *web
+    command: httpd -f -p 8085 -h /tmp
+    ports: ["18085:8085"]
+
+  # Maps the sectors for the front ends, then exits.
+  probe:
+    <<: *web
+    command: echo "sectors mapped"
+
+  # Two survey nodes, one per hemisphere. survey-north joins the cluster of survey-south.
+  survey-north:
+    <<: *web
+    command: sh -c "httpd -p 7000 -h /tmp && httpd -f -p 7100 -h /tmp"
+    ports: ["17000:7000", "17100:7100"]
+    volumes: [survey_north_data:/data]
+    depends_on: [survey-south]
+
+  survey-south:
+    <<: *web
+    command: sh -c "httpd -p 7001 -h /tmp && httpd -f -p 7101 -h /tmp"
+    ports: ["17001:7001", "17101:7101"]
+    volumes: [survey_south_data:/data]
+
+  # Transmissions: SMTP and its panel.
+  comms:
+    <<: *web
+    command: sh -c "httpd -p 1025 -h /tmp && httpd -f -p 1080 -h /tmp"
+    ports: ["11025:1025", "11080:1080"]
+
+  # The archive of the program: the object storage API and its console.
+  archive:
+    <<: *web
+    command: sh -c "httpd -p 9000 -h /tmp && httpd -f -p 9001 -h /tmp"
+    ports: ["19000:9000", "19001:9001"]
+    volumes: [archive_data:/data]
+
+  # The portal of the colonists and the console of the operators, both on sol.
+  portal:
+    <<: *web
+    command: httpd -f -p 8080 -h /tmp
+    ports: ["18080:8080"]
+    depends_on: [sol, probe]
+
+  bridge:
+    <<: *web
+    command: httpd -f -p 8081 -h /tmp
+    ports: ["18081:8081"]
+    depends_on: [sol, probe]
+
+  # The launch queue of the workers.
+  launchpad:
+    <<: *web
+    command: httpd -f -p 6379 -h /tmp
+    ports: ["16379:6379"]
+    volumes: [launchpad_data:/data]
+
+  # The file hangar, over SFTP.
+  hangar:
+    <<: *web
+    command: httpd -f -p 2222 -h /tmp
+    ports: ["12222:2222"]
+    volumes: [hangar_data:/data]
+
+  # The parts catalogs of the portal and the bridge. Nothing depends on them.
+  blueprints-portal:
+    <<: *web
+    command: httpd -f -p 6006 -h /tmp
+    ports: ["16006:6006"]
+    depends_on: [probe]
+
+  blueprints-bridge:
+    <<: *web
+    command: httpd -f -p 6007 -h /tmp
+    ports: ["16007:6007"]
+    depends_on: [probe]
+
+  # The queue panels of fleet and courier. Each reads the launchpad of the network it runs in.
+  fleet-monitor:
+    <<: *web
+    command: httpd -f -p 8087 -h /tmp
+    ports: ["18087:8087"]
+
+  courier-monitor:
+    <<: *web
+    command: httpd -f -p 8088 -h /tmp
+    ports: ["18088:8088"]
+
+  # Draws the star charts that sol hands out.
+  cartographer:
+    <<: *web
+    command: httpd -f -p 8089 -h /tmp
+    ports: ["18089:8089"]
+
+  # lua, the snapshot of terra_data and archive_data, which the real stack pulls from a registry. It never runs: its
+  # profile keeps it out of up and config, and just snapshot builds it once per machine, for every project.
+  lua:
+    profiles: [snapshot]
+    image: orbit-lua:v1
+    build:
+      context: ./db
+      dockerfile: snapshot/Dockerfile
+
+volumes:
+  terra_data:
+  proxima_data:
+  barnard_data:
+  sirius_data:
+  gliese_data:
+  trappist_data:
+  sol_bundle:
+  relay_bundle:
+  survey_north_data:
+  survey_south_data:
+  archive_data:
+  launchpad_data:
+  hangar_data:

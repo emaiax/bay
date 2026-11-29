@@ -1,0 +1,224 @@
+# bay undock
+
+`bay undock [<branch> | <dock>]` removes the Compose project of a checkout, its volumes, its network, its state file and its override. `--worktree` also removes the worktree and its branch. Behavior: `docs/spec/commands.md`, section `bay undock`.
+
+## Example with orbit
+
+The sandbox of `docs/cli/README.md`, section "The orbit examples".
+
+The worktree `feat/star-map` that `bay dock` adopted:
+
+```console
+$ bay undock feat/star-map
+  0.1s  cargo      run before undock  skip: no before command
+  0.1s  containers remove             orbit-feat-star-map
+time="2026-11-24T10:00:00-03:00" level=warning msg="Warning: No resource found to remove for project \"orbit-feat-star-map\"."
+  0.1s  docker     compose down       orbit-feat-star-map  50ms
+  0.1s  cargo      drop volumes       skip: no volume
+  0.1s  docker     network disconnect orbit-feat-star-map_bay ×13  50ms
+  0.1s  docker     network rm         orbit-feat-star-map_bay  50ms
+  0.1s  network    remove             orbit-feat-star-map_bay
+  0.1s  cargo      run after undock   skip: no after command
+  0.1s  worktree   release            ~/code/orbit-star-map: removed the state file and docker-compose.override.yml
+```
+
+Exit code: 0. `~/code/orbit-star-map` and the branch `feat/star-map` stay. `bay ls` no longer lists the worktree.
+
+The plan of the same command:
+
+```console
+$ bay undock feat/star-map --dry-run
+dry run: nothing removed
+[cargo run before undock] skip: no before command
+would run docker compose -p orbit-feat-star-map down --remove-orphans
+[cargo drop volumes] skip: no volume
+would disconnect orbit-archive-1 from orbit-feat-star-map_bay
+would disconnect orbit-barnard-1 from orbit-feat-star-map_bay
+would disconnect orbit-cartographer-1 from orbit-feat-star-map_bay
+would disconnect orbit-comms-1 from orbit-feat-star-map_bay
+would disconnect orbit-customs-1 from orbit-feat-star-map_bay
+would disconnect orbit-gliese-1 from orbit-feat-star-map_bay
+would disconnect orbit-hangar-1 from orbit-feat-star-map_bay
+would disconnect orbit-proxima-1 from orbit-feat-star-map_bay
+would disconnect orbit-sirius-1 from orbit-feat-star-map_bay
+would disconnect orbit-survey-north-1 from orbit-feat-star-map_bay
+would disconnect orbit-survey-south-1 from orbit-feat-star-map_bay
+would disconnect orbit-terra-1 from orbit-feat-star-map_bay
+would disconnect orbit-trappist-1 from orbit-feat-star-map_bay
+would remove network orbit-feat-star-map_bay if it exists
+[cargo run after undock] skip: no after command
+would remove the state file and docker-compose.override.yml of ~/code/orbit-star-map
+```
+
+Exit code: 0.
+
+With `--worktree`, on `feat/warp-drive`:
+
+```console
+$ bay undock feat/warp-drive --worktree
+  0.1s  cargo      run before undock  skip: no before command
+  0.1s  containers remove             orbit-feat-warp-drive
+ Container orbit-feat-warp-drive-relay-1 Stopping 
+ Container orbit-feat-warp-drive-courier-1 Stopping 
+ Container orbit-feat-warp-drive-portal-1 Stopping 
+ Container orbit-feat-warp-drive-bridge-1 Stopping 
+ Container orbit-feat-warp-drive-relay-1 Stopped 
+ Container orbit-feat-warp-drive-relay-1 Removing 
+ Container orbit-feat-warp-drive-portal-1 Stopped 
+ Container orbit-feat-warp-drive-portal-1 Removing 
+ Container orbit-feat-warp-drive-courier-1 Stopped 
+ Container orbit-feat-warp-drive-courier-1 Removing 
+ Container orbit-feat-warp-drive-bridge-1 Stopped 
+ Container orbit-feat-warp-drive-bridge-1 Removing 
+ Container orbit-feat-warp-drive-bridge-1 Removed 
+ Container orbit-feat-warp-drive-portal-1 Removed 
+ Container orbit-feat-warp-drive-probe-1 Stopping 
+ Container orbit-feat-warp-drive-probe-1 Stopped 
+ Container orbit-feat-warp-drive-probe-1 Removing 
+ Container orbit-feat-warp-drive-courier-1 Removed 
+ Container orbit-feat-warp-drive-relay-1 Removed 
+ Container orbit-feat-warp-drive-sol-1 Stopping 
+ Container orbit-feat-warp-drive-sol-1 Stopped 
+ Container orbit-feat-warp-drive-sol-1 Removing 
+ Container orbit-feat-warp-drive-probe-1 Removed 
+ Container orbit-feat-warp-drive-sol-1 Removed 
+ Container orbit-feat-warp-drive-fleet-1 Stopping 
+ Container orbit-feat-warp-drive-fleet-1 Stopped 
+ Container orbit-feat-warp-drive-fleet-1 Removing 
+ Container orbit-feat-warp-drive-fleet-1 Removed 
+ Container orbit-feat-warp-drive-launchpad-1 Stopping 
+ Container orbit-feat-warp-drive-launchpad-1 Stopped 
+ Container orbit-feat-warp-drive-launchpad-1 Removing 
+ Container orbit-feat-warp-drive-launchpad-1 Removed 
+ Network orbit-feat-warp-drive_default Removing 
+ Network orbit-feat-warp-drive_default Removed 
+  0.1s  docker     compose down       orbit-feat-warp-drive  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data, orbit-feat-warp-drive_barnard_data, orbit-feat-warp-drive_gliese_data +8  50ms
+  0.1s  cargo      drop volumes       11 volumes
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_archive_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_barnard_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_gliese_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_hangar_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_launchpad_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_proxima_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_sirius_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_north_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_south_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_terra_data
+  0.1s  cargo      drop volumes       orbit-feat-warp-drive_trappist_data
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay ×13  50ms
+  0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
+  0.1s  network    remove             orbit-feat-warp-drive_bay
+  0.1s  cargo      run after undock   skip: no after command
+  0.1s  worktree   release            ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive: removed the state file and docker-compose.override.yml
+  0.1s  worktree   remove             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+  0.1s  worktree   remove             Deleted branch feat/warp-drive (was 1a2b3c4).
+```
+
+Exit code: 0. Compose created the volumes of the project: `launchpad_data` for the `launchpad` of the worktree, and those of the services that the override scales to 0. bay removes them with the project.
+
+The plan of the same command:
+
+```console
+$ bay undock feat/warp-drive --worktree --dry-run
+dry run: nothing removed
+[cargo run before undock] skip: no before command
+would run docker compose -p orbit-feat-warp-drive down --remove-orphans
+would remove volume orbit-feat-warp-drive_archive_data
+would remove volume orbit-feat-warp-drive_barnard_data
+would remove volume orbit-feat-warp-drive_gliese_data
+would remove volume orbit-feat-warp-drive_hangar_data
+would remove volume orbit-feat-warp-drive_launchpad_data
+would remove volume orbit-feat-warp-drive_proxima_data
+would remove volume orbit-feat-warp-drive_sirius_data
+would remove volume orbit-feat-warp-drive_survey_north_data
+would remove volume orbit-feat-warp-drive_survey_south_data
+would remove volume orbit-feat-warp-drive_terra_data
+would remove volume orbit-feat-warp-drive_trappist_data
+would disconnect orbit-archive-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-barnard-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-cartographer-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-comms-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-customs-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-gliese-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-hangar-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-proxima-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-sirius-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-survey-north-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-survey-south-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-terra-1 from orbit-feat-warp-drive_bay
+would disconnect orbit-trappist-1 from orbit-feat-warp-drive_bay
+would remove network orbit-feat-warp-drive_bay if it exists
+[cargo run after undock] skip: no after command
+would remove the state file and docker-compose.override.yml of ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+would remove worktree ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+would delete branch feat/warp-drive with git branch -d
+```
+
+Exit code: 0. `-d` refuses a branch with commits on no remote. `--force` switches to `-D`.
+
+## Entry
+
+The Cobra command `undock` in `internal/cli` runs `runUndock` of `internal/cli/maintenance.go`. It builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysUndock` with a `*bay.State` that holds `Workspace`, `Stack`, `Worktree`, `Force` and `DryRun`. With `--worktree` and a branch that names a worktree an earlier `bay undock` left, `worktree.Checkouts.Released` finds its checkout, `bay.Workspace.StackFor` gives its Stack, and `runUndock` calls `workflow.BaysUndockReleased` instead: `step.WorktreeCheckSafe`, then `step.WorktreeRemove`, with nothing of Docker, since the stack is gone. `bay prune` calls the same workflow with `Worktree: true` and `Merged: true`, in `prune.md`.
+
+| Option                 | State      | Read by                                                                                                                                                          |
+| ---------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--worktree`           | `Worktree` | `step.WorktreeCheckSafe`, `step.WorktreeRemove`                                                                                                                  |
+| `--force`              | `Force`    | `step.WorktreeCheckConsumers`, `step.WorktreeCheckSafe`, `step.CargoRunBeforeUndock`, `step.CargoRunAfterUndock`, `step.ContainersRemove`, `step.WorktreeRemove` |
+| `--dry-run`            | `DryRun`   | `step.WorktreeCheckConsumers`, `step.WorktreeCheckSafe`, every step                                                                                              |
+| none, from `bay prune` | `Merged`   | `step.WorktreeCheckSafe`, `step.WorktreeRemove`                                                                                                                  |
+| none, from `bay prune` | `Pruning`  | `step.WorktreeCheckConsumers`                                                                                                                                    |
+
+## Workflows
+
+The reverse order of `bay dock`: containers, volumes, network, worktree, between the `before.undock` and the `after.undock` commands.
+
+`step.WorktreeCheckConsumers` and `step.WorktreeCheckSafe` decide whether anything goes. With `--dry-run`, `step.WorktreeCheckSafe` prints `dry run: nothing removed` and each step after it prints its `would` line.
+
+```mermaid
+flowchart LR
+  cli(["bay undock feat/warp-drive"]) --> src{"another dock shares<br/>an item from it?"}
+  src -->|"yes, without --force"| no0(["error: shares db from this dock"])
+  src -->|"no, or a warning with --force"| main{"main?"}
+  main -->|"yes"| no1(["error: bay undock never removes main"])
+  main -->|"no"| wt{"--worktree, without --force?"}
+  wt -->|"yes"| changes{"uncommitted changes?"}
+  changes -->|"yes"| no2(["error: has uncommitted changes"])
+  changes -->|"no"| pushed{"commits on no remote,<br/>and not merged from bay prune?"}
+  pushed -->|"yes"| no3(["error: has commits on no remote"])
+  pushed -->|"no"| remove
+  wt -->|"no"| remove
+  subgraph remove ["the reverse order of bay dock"]
+    direction LR
+    hook1["step.CargoRunBeforeUndock<br/>before.undock"] --> down["step.ContainersRemove<br/>docker compose down"] --> vols["step.CargoDropVolumes<br/>every volume of the project"]
+    vols --> net["step.NetworkRemove<br/>disconnect, then remove"]
+    net --> hook2["step.CargoRunAfterUndock<br/>after.undock"]
+    hook2 --> release["step.WorktreeRelease<br/>state file, override"]
+    release --> gone["step.WorktreeRemove<br/>with --worktree only: worktree, branch"]
+  end
+```
+
+
+## Steps in order
+
+| #   | Step                          | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                      | Writes               |
+| --- | ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| 1   | `step.WorktreeCheckConsumers` | `Run`    | Refuses a dock that other docks share an item from, one line per dock: `feat/mid shares db from this dock. Undock or reset it first, or pass --force`. A dock the chain only passed through is no source. With `--force`, warns `feat/mid loses db. Run bay link feat/mid once this dock runs it again, or bay reset feat/mid` and goes on. A dock `bay prune` removes too counts no more | nothing              |
+| 2   | `step.WorktreeCheckSafe`      | `Run`    | Refuses main: `bay undock never removes main`. With `--worktree` and without `--force`, refuses uncommitted changes (`<branch> has uncommitted changes:`), and commits on no remote unless `Merged` (`<branch> has commits on no remote:`). With `--dry-run`, then prints `dry run: nothing removed`                                                                                      | nothing              |
+| 3   | `step.CargoRunBeforeUndock`   | `DryRun` | The `before.undock` commands of each cargo, through `cargo.Shell`, before the containers are removed. A failure exits 1 before anything is removed. With `--force`, it is a warning and the command goes on. With none: `[cargo run before undock] skip: no before command`                                                                                                               | what the commands do |
+| 4   | `step.ContainersRemove`       | `DryRun` | `docker compose down --remove-orphans`. With `--force`, a Compose error falls back to `engine.Engine.RemoveProject`, by label                                                                                                                                                                                                                                                             | containers           |
+| 5   | `step.CargoDropVolumes`       | `DryRun` | Every volume of the project, by name prefix and by Compose label. With none: `[cargo drop volumes] skip: no volume`                                                                                                                                                                                                                                                                       | Docker volumes       |
+| 6   | `step.NetworkRemove`          | `DryRun` | Disconnects every container left on the network, of main or of the docks it shares from, which keep running, then removes it. Under `--dry-run`, leaves the containers of the worktree out of the list by their Compose label, since they are still up                                                                                                                                    | Docker network       |
+| 7   | `step.CargoRunAfterUndock`    | `DryRun` | The `after.undock` commands of each cargo, once the project, its volumes and its network are gone. A failure is a warning. With none: `[cargo run after undock] skip: no after command`                                                                                                                                                                                                   | what the commands do |
+| 8   | `step.WorktreeRelease`        | `DryRun` | Removes the state file and the override. The checkout leaves `bay ls`                                                                                                                                                                                                                                                                                                                     | state file, override |
+| 9   | `step.WorktreeRemove`         | `DryRun` | With `--worktree` only: `git worktree remove`, then `git branch -d`, or `-D` with `--force` or `Merged`. A `-d` refused for a pushed branch keeps it with a warning                                                                                                                                                                                                                       | worktree, branch     |
+
+A failure names the steps already done through `Done:`, in `README.md`.
+
+## Types
+
+| Type            | Used for                                                                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worktree.Git`  | `worktree.Repo.DeleteBranch` returns what `git branch -d` or `-D` printed, which `step.WorktreeRemove` reads                                         |
+| `bay.Stack`     | Project, network and path                                                                                                                            |
+| `engine.Engine` | `ComposeDown`, `RemoveProject`, `Volumes`, `ProjectVolumes`, `RemoveVolume`, `NetworkContainers`, `ProjectContainers`, `Disconnect`, `RemoveNetwork` |

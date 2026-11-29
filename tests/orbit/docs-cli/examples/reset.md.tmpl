@@ -1,0 +1,32 @@
+A fresh sandbox of `docs/cli/README.md`, section "The orbit examples": `bay dock feat/warp-drive --yes` with the item `dashboards` out of `.bay.yaml`, then `.bay.yaml` in main got it back in `cargo.services`, after `survey`:
+
+```yaml
+    dashboards:
+      names: [blueprints-portal, blueprints-bridge, fleet-monitor, courier-monitor]
+      ask: [skip, fresh]
+      mode: skip
+```
+
+With `--keep-volumes`, the new item takes its mode, and the others keep theirs:
+
+{{ example "bay reset feat/warp-drive --keep-volumes --yes" }}
+
+{{ exitCode "bay reset feat/warp-drive --keep-volumes --yes" }} `blueprints-portal`, `blueprints-bridge`, `fleet-monitor` and `courier-monitor` get `scale: 0` in the override, so the URLs leave them out.
+
+`--inherit` turns them on in this worktree:
+
+{{ example "bay reset feat/warp-drive --keep-volumes --inherit dashboards=fresh --yes" (firstLineAndServices "blueprints-portal" "blueprints-bridge" "fleet-monitor" "courier-monitor") }}
+
+{{ exitCode "bay reset feat/warp-drive --keep-volumes --inherit dashboards=fresh --yes" }} `bay start feat/warp-drive` then ran 11 containers, the four dashboards among them. After `bay reset feat/warp-drive --keep-volumes --inherit dashboards=skip --yes`, the next `bay start` ran 7 and removed the four.
+
+With `--keep-volumes`, a change that needs data stops before anything is written:
+
+{{ example "bay reset feat/warp-drive --keep-volumes --inherit bundle=copy --yes" }}
+
+{{ exitCode "bay reset feat/warp-drive --keep-volumes --inherit bundle=copy --yes" }}
+
+Without `--keep-volumes`, the same change passes: bay takes the stack down as `bay undock` does, keeping the checkout, then runs `bay dock` on it with the dock it had:
+
+{{ example "bay reset feat/warp-drive --inherit bundle=copy --yes" }}
+
+{{ exitCode "bay reset feat/warp-drive --inherit bundle=copy --yes" }}

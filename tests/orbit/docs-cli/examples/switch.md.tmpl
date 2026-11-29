@@ -1,0 +1,15 @@
+{{ intro }}
+
+By branch, after `bay dock feat/warp-drive`:
+
+{{ example "bay switch feat/warp-drive" }}
+
+{{ exitCode "bay switch feat/warp-drive" }} Dock `0` is main:
+
+{{ example "bay switch 0" }}
+
+{{ exitCode "bay switch 0" }} A worktree that git made, which bay has no state file for, by its branch:
+
+{{ example "bay switch feat/sketch" }}
+
+{{ exitCode "bay switch feat/sketch" }} Each line is only the path: the function of `bay shell-init` reads it and changes to it. The menu of `bay switch` with no argument needs a terminal, so the recorder does not run it.

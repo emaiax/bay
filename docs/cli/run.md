@@ -1,0 +1,190 @@
+# bay run
+
+`bay run <branch>` runs `bay dock`, then starts the containers. Behavior: `docs/spec/commands.md`, section `bay run`.
+
+## Example with orbit
+
+The sandbox of `docs/cli/README.md`, section "The orbit examples".
+
+With `db` in mode `fresh`, so the worktree runs its own six databases, and `db_data` in mode `copy`, so bay copies the databases of main into them. `--inherits` sets both in one flag, as two `--inherit` would:
+
+```console
+$ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
+  0.1s  cargo      resolve sources    skip: every share from main
+  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship from origin/develop
+  0.1s  cargo      run before         skip: no before command
+  0.1s  cargo      bring files        kept idp-users.yaml: already in the worktree
+  0.1s  cargo      bring files        linked .tool-versions
+  0.1s  cargo      bring files        linked apps/sol/.tool-versions
+  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:18406)
+  0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:17406)
+  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:22486, localhost:18081 -> localhost:22487, localhost:15432 -> localhost:19838)
+  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:17406)
+  0.1s  worktree   write override     docker-compose.override.yml
+  0.1s  docker     network create     orbit-feat-colony-ship_bay  50ms
+  0.1s  network    create             orbit-feat-colony-ship_bay
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay ×7  50ms
+  0.1s  cargo      connect services   connected 7 services to orbit-feat-colony-ship_bay
+  0.1s  cargo      connect services   customs
+  0.1s  cargo      connect services   comms
+  0.1s  cargo      connect services   hangar
+  0.1s  cargo      connect services   cartographer
+  0.1s  cargo      connect services   archive
+  0.1s  cargo      connect services   survey-north
+  0.1s  cargo      connect services   survey-south
+  0.1s  docker     stop               6 containers  50ms
+  0.1s  docker     volume create      orbit-feat-colony-ship_terra_data  50ms
+  0.1s  docker     volume copy        orbit_terra_data to orbit-feat-colony-ship_terra_data  50ms
+  0.1s  cargo      copy volumes       orbit_terra_data to orbit-feat-colony-ship_terra_data
+  0.1s  docker     volume create      orbit-feat-colony-ship_proxima_data  50ms
+  0.1s  docker     volume copy        orbit_proxima_data to orbit-feat-colony-ship_proxima_data  50ms
+  0.1s  cargo      copy volumes       orbit_proxima_data to orbit-feat-colony-ship_proxima_data
+  0.1s  docker     volume create      orbit-feat-colony-ship_barnard_data  50ms
+  0.1s  docker     volume copy        orbit_barnard_data to orbit-feat-colony-ship_barnard_data  50ms
+  0.1s  cargo      copy volumes       orbit_barnard_data to orbit-feat-colony-ship_barnard_data
+  0.1s  docker     volume create      orbit-feat-colony-ship_sirius_data  50ms
+  0.1s  docker     volume copy        orbit_sirius_data to orbit-feat-colony-ship_sirius_data  50ms
+  0.1s  cargo      copy volumes       orbit_sirius_data to orbit-feat-colony-ship_sirius_data
+  0.1s  docker     volume create      orbit-feat-colony-ship_gliese_data  50ms
+  0.1s  docker     volume copy        orbit_gliese_data to orbit-feat-colony-ship_gliese_data  50ms
+  0.1s  cargo      copy volumes       orbit_gliese_data to orbit-feat-colony-ship_gliese_data
+  0.1s  docker     volume create      orbit-feat-colony-ship_trappist_data  50ms
+  0.1s  docker     volume copy        orbit_trappist_data to orbit-feat-colony-ship_trappist_data  50ms
+  0.1s  cargo      copy volumes       orbit_trappist_data to orbit-feat-colony-ship_trappist_data
+  0.1s  docker     start              6 containers  50ms
+...
+ALTER SUBSCRIPTION
+ALTER SUBSCRIPTION
+ALTER SUBSCRIPTION
+ALTER SUBSCRIPTION
+ALTER SUBSCRIPTION
+...
+applied 001_add_outposts
+applied 002_add_missions
+applied 003_add_frontier_worlds
+  0.1s  containers start              docker compose up -d --wait, this can take minutes
+...
+  0.1s  docker     compose up         orbit-feat-colony-ship  50ms
+  0.1s  containers start              13 of 14 containers up in 10s. Exited: probe (0)
+
+feat/colony-ship, dock 2, feat-colony-ship.orbit.localhost
+
+  barnard    :5432   http://feat-colony-ship.orbit.localhost:19840
+  bridge     :8081   http://feat-colony-ship.orbit.localhost:22487
+  gliese     :5432   http://feat-colony-ship.orbit.localhost:19842
+  launchpad  :6379   http://feat-colony-ship.orbit.localhost:20785
+  portal     :8080   http://feat-colony-ship.orbit.localhost:22486
+  proxima    :5432   http://feat-colony-ship.orbit.localhost:19839
+  relay      :4000   http://feat-colony-ship.orbit.localhost:18406
+  sirius     :5432   http://feat-colony-ship.orbit.localhost:19841
+  sol        :3000   http://feat-colony-ship.orbit.localhost:17406
+  terra      :5432   http://feat-colony-ship.orbit.localhost:19838
+  trappist   :5432   http://feat-colony-ship.orbit.localhost:19843
+
+Variables: bay env feat/colony-ship
+```
+
+Exit code: 0. The `...` stand for the lines of `docker compose`. `db/uplink.sh`, the `after` of `db_data` in mode `copy`, starts the copied databases and points each colony at the upstream of this project: one `ALTER SUBSCRIPTION` per colony. The `after` of `db` in mode `fresh` then starts `terra` and runs `just migrate`. The URLs and the hint come after the start: the `report` of `internal/cli/lifecycle.go` prints them once the workflow returns. The databases have URLs here, since the worktree runs them.
+
+With `--dry-run`, the plan of `bay dock` comes first, as in `dock.md`. The last lines:
+
+```console
+$ bay run feat/x --dry-run --yes
+would create network orbit-feat-x_bay
+would connect terra, proxima, barnard, sirius, gliese, trappist, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-x_bay
+[cargo copy volumes] skip: no volume in mode copy
+[cargo run after] skip: no after command
+would run docker compose -p orbit-feat-x up -d --wait
+```
+
+Exit code: 0. The last line is the only one `bay dock --dry-run` does not print.
+
+## What runs where
+
+With the modes of the config, `bay run feat/warp-drive` ends with this. The worktree starts what main does not lend it, and reaches the services of main in mode `share` through its network, by their service names.
+
+```mermaid
+flowchart LR
+  subgraph main ["main, project orbit, main dock"]
+    db[("db: terra, its five colonies and their outposts")]
+    infra["infra: customs, comms, hangar, cartographer"]
+    archive["archive"]
+    survey["survey: survey-north, survey-south"]
+  end
+  net{{"network orbit-feat-warp-drive_bay"}}
+  subgraph wt ["feat/warp-drive, project orbit-feat-warp-drive, dock 1"]
+    apps["sol, relay, fleet, courier, launchpad, portal, bridge, probe<br/>ports of main moved by the offset"]
+    off["blueprints-portal, blueprints-bridge, fleet-monitor, courier-monitor<br/>scale 0, mode skip"]
+  end
+  db --- net
+  infra --- net
+  archive --- net
+  survey --- net
+  net --- apps
+```
+
+With `db=fresh`, as in the example above, `terra`, the five colonies and their outposts move into the worktree box and leave the network.
+
+## Entry
+
+The Cobra command `run` in `internal/cli` runs `runRun`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysRun` and the branch. Options and state are those of `bay dock`, in `dock.md`.
+
+## Workflows
+
+`workflow.BaysRun` includes `workflow.BaysCleanupHint`, runs `workflow.BaysDock`, every workflow and step of `dock.md`, then `step.ContainersStart`. Then the `report` method of `internal/cli/lifecycle.go` prints the URLs, as for `bay dock`.
+
+```mermaid
+flowchart LR
+  cli(["bay run feat/warp-drive"]) --> prep
+  subgraph docked ["workflow.BaysDock"]
+    prep["workflow.WorktreePrepare<br/>dock 1, offset, modes"] --> build["workflow.WorktreeBuild<br/>worktree, before commands, files, override"]
+    build --> network["workflow.NetworkUp<br/>network, services of main in share"]
+    network --> copy["workflow.CargoCopy<br/>volumes in copy, after commands"]
+  end
+  copy --> start["step.ContainersStart<br/>docker compose up -d --wait"]
+  start --> report["report of internal/cli<br/>the URLs, after the workflow"]
+  report --> done(["exit 0"])
+  build -. "error once the worktree exists" .-> hint["workflow.BaysCleanupHint<br/>keeps the worktree, prints bay undock"]
+```
+
+## Steps in order
+
+Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
+
+| #  | Step                   | Dry run  | Does                                                                              | Writes     |
+| -- | ---------------------- | -------- | --------------------------------------------------------------------------------- | ---------- |
+| 21 | `step.ContainersStart` | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp` | containers |
+
+`workflow.BaysDock` already docked the stack, so `workflow.NetworkUp` does not run again.
+
+## Errors and --dry-run
+
+- `workflow.BaysCleanupHint` wraps both `workflow.BaysRun` and `workflow.BaysDock`. Once `step.WorktreeCreate` made the worktree, any error keeps it, names the steps that finished, and adds the cleanup hint once: `bay undock feat/warp-drive --worktree --force`, or `bay undock feat/warp-drive` for an adopted worktree. Where `bay run` stops decides what is left:
+
+  ```mermaid
+  stateDiagram-v2
+    direction LR
+    state "workflow.WorktreePrepare done, nothing on disk yet" as planned
+    state "workflow.WorktreeBuild done: worktree, before commands, files, override" as built
+    state "workflow.NetworkUp done: network, services of main on it" as docked
+    state "workflow.CargoCopy done: volumes, after commands" as copied
+    state "step.ContainersStart done: containers up" as running
+    state "nothing to clean up" as nothing
+    state "worktree kept: bay undock feat/warp-drive --worktree --force" as kept
+    [*] --> planned
+    planned --> built
+    built --> docked
+    docked --> copied
+    copied --> running
+    running --> [*]
+    planned --> nothing: error
+    built --> kept: error
+    docked --> kept: error
+    copied --> kept: error
+  ```
+
+- With `--dry-run`, `step.ContainersStart` prints `would run docker compose -p <BAY_PROJECT> up -d --wait`.
+
+## Types
+
+Those of `bay dock`, in `dock.md`, plus `engine.Engine.ComposeUp`.

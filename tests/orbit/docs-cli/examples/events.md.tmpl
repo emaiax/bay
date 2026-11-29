@@ -1,0 +1,7 @@
+{{ intro }}
+
+The 30 seconds of a worktree up to right after `bay stop feat/warp-drive`. They start with the `docker stop` of `sol` that the script runs by hand just before, so a crashed service shows up the same way:
+
+{{ example "bay events feat/warp-drive --since 30s --until 0s" (keepLines 12 9999) }}
+
+{{ exitCode "bay events feat/warp-drive --since 30s --until 0s" }} The events of main in those 30 seconds are left out, and the order of events that Compose starts at once changes from run to run. Without `--until`, `bay events` waits for more until Ctrl-C. A worktree that `bay undock` took down has no dock, so `bay events` cannot name it: watch its events from before, or from main.

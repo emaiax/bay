@@ -1,0 +1,19 @@
+{{ intro }}
+
+A worktree, dock 1:
+
+{{ example "bay print-urls feat/warp-drive" }}
+
+{{ exitCode "bay print-urls feat/warp-drive" }} Each line is one TCP port: the port of the container, then the URL on `BAY_HOST`. The worktree lists only the services it runs: those in mode `share` or `skip` run in main or not at all. A service shared from another dock prints with the port and the host of that dock. The containers can be down: the URLs come from the Compose files and the dock.
+
+Main keeps the ports of the files, and lists every service, those that `feat/warp-drive` uses in mode `share` among them:
+
+{{ example "bay print-urls develop" }}
+
+{{ exitCode "bay print-urls develop" }} A service with two ports, such as `survey-north`, names itself on the first line only.
+
+The number of the dock names the same checkout as its branch, so `1` prints the URLs of `feat/warp-drive`:
+
+{{ example "bay print-urls 1" }}
+
+{{ exitCode "bay print-urls 1" }} Every command that takes a branch takes a dock too, and `0` is main.

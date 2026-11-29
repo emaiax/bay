@@ -1,0 +1,13 @@
+{{ intro }}
+
+After `feat/colony-ship` got a commit, was pushed with `git push -u` and merged into `develop`:
+
+{{ example "bay prune" }}
+
+{{ exitCode "bay prune" }} Without `--yes`, bay only lists the branches.
+
+With `--yes`:
+
+{{ example "bay prune --yes" }}
+
+{{ exitCode "bay prune --yes" }} It runs `bay undock --worktree` on each branch. `feat/colony-ship` ran `db` in mode `fresh`, so the volumes of its six databases go with it.

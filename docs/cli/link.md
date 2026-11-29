@@ -1,0 +1,69 @@
+# bay link
+
+`bay link [<branch> | <dock>] [--yes]` connects the containers of main in mode `share`, and those an item shares from another dock, to the network of a worktree again. Run it after main or the source dock recreates one of them. Behavior: `docs/spec/commands.md`, section `bay link`.
+
+## Example with orbit
+
+The sandbox of `docs/cli/README.md`, section "The orbit examples".
+
+After `bay start feat/warp-drive`, with every service of main still on the network:
+
+```console
+$ bay link feat/warp-drive
+  0.1s  network    create             orbit-feat-warp-drive_bay already exists
+  0.1s  cargo      connect services   13 services already on orbit-feat-warp-drive_bay
+  0.1s  cargo      connect services   terra
+  0.1s  cargo      connect services   proxima
+  0.1s  cargo      connect services   barnard
+  0.1s  cargo      connect services   sirius
+  0.1s  cargo      connect services   gliese
+  0.1s  cargo      connect services   trappist
+  0.1s  cargo      connect services   customs
+  0.1s  cargo      connect services   comms
+  0.1s  cargo      connect services   hangar
+  0.1s  cargo      connect services   cartographer
+  0.1s  cargo      connect services   archive
+  0.1s  cargo      connect services   survey-north
+  0.1s  cargo      connect services   survey-south
+```
+
+Exit code: 0. Run it after a `docker compose up` in main, or in the dock an item shares from, recreates a service in mode `share`, such as `terra`: the line then reads `connected terra to orbit-feat-warp-drive_bay`.
+
+## Entry
+
+The Cobra command `link` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysLink` with a `*bay.State` that holds `Workspace`, `Stack` and `Confirm`: `step.NetworkCheckLinkable`, then `workflow.NetworkUp`, as `bay start` runs it. `--yes` makes `Confirm` say yes without a question. No `--dry-run`.
+
+## What link connects
+
+```mermaid
+flowchart LR
+  cli(["bay link feat/warp-drive"]) --> main{"main?"}
+  main -->|"yes"| nomain(["step.NetworkCheckLinkable<br/>error: main has no service in mode share"])
+  main -->|"no"| any{"a service in mode share?"}
+  any -->|"no"| iso(["skip: isolated"])
+  any -->|"yes"| gone{"step.CargoCheckSharedServices<br/>a source dock that no longer<br/>docks or runs it fresh?"}
+  gone -->|"yes"| nosrc(["error: run bay reset with another source"])
+  gone -->|"no"| check{"every one running in main<br/>or in its source dock?"}
+  check -->|"no"| confirm{"confirm"}
+  confirm -->|"yes"| up["start them where they run"]
+  confirm -->|"no"| fail(["error, makes and connects nothing"])
+  check -->|"yes"| net["step.NetworkCreate<br/>orbit-feat-warp-drive_bay, if gone"]
+  up --> net
+  net --> connect["step.CargoConnectServices<br/>each container, the service name as alias"]
+```
+
+## Steps in order
+
+| # | Step                            | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Writes             |
+| - | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| 1 | `step.NetworkCheckLinkable`     | `Run`    | Refuses main: `main has no service in mode share`, exit 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | nothing            |
+| 2 | `step.CargoCheckSharedServices` | `Run`    | Checks, before anything is made, that every service in mode `share` runs in main or in the dock the state file names as its source, or starts it after `Confirm`. A source no longer docked, or no longer running the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`                                                                                                                                                                                    | nothing            |
+| 3 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay` if it is gone. With no service in mode `share`: `[network create] skip: isolated`                                                                                                                                                                                                                                                                                                                                                                                                                          | Docker network     |
+| 4 | `step.CargoConnectServices`     | `DryRun` | Checks every service runs in main, or in the dock the state file names as its source, before it connects any, through `providers` and `runningIn` of `internal/bay/step/main_services.go`, which offers to start those that are down. Then connects each container with the service name as alias. One line for the services it connected and one for those already on the network: `[cargo connect services] terra, proxima already on <network>`. With no service in mode `share`: `[cargo connect services] skip: isolated` | network membership |
+
+## Types
+
+| Type            | Used for                                     |
+| --------------- | -------------------------------------------- |
+| `bay.Stack`     | The network and the services in mode `share` |
+| `engine.Engine` | `CreateNetwork`, `Running`, `Connect`        |
