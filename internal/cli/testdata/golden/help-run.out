@@ -1,0 +1,13 @@
+Usage:
+  bay run BRANCH
+
+Options:
+  [--inherit=ID=MODE]                            # The mode of an ask item
+  [--inherits=ID=MODE,...]                       # The modes of ask items, split at commas
+  [--yes], [--no-yes], [--skip-yes]              # Answer every question with its default
+  [--dry-run], [--no-dry-run], [--skip-dry-run]  # Run the checks and print the plan, without creating anything
+  [--verbose], [--no-verbose], [--skip-verbose]  # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
+
+bay dock, then start the containers

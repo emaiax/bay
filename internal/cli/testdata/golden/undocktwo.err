@@ -1,0 +1,2 @@
+bay: ERROR: "bay undock" was called with arguments ["a", "b"]
+Usage: "bay undock [BRANCH | DOCK]"

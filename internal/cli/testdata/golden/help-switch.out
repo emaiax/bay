@@ -1,0 +1,10 @@
+Usage:
+  bay switch [BRANCH | DOCK]
+
+Options:
+  [--all], [--no-all], [--skip-all]              # List every worktree in the menu, docked or not
+  [--verbose], [--no-verbose], [--skip-verbose]  # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
+
+Print the path of a checkout, picked from a menu without one, for the function of bay shell-init to cd into
