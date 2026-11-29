@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: vars must be a map

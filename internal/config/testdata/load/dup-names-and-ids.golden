@@ -1,0 +1,5 @@
+error
+<path>: cargo "a" is in files twice
+<path>: cargo "x" is in volumes twice
+<path>: cargo "terra" is in services twice
+<path>: cargo "db-data" and "db_data" both set BAY_INHERIT_DB_DATA, give one of them another id

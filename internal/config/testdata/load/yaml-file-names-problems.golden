@@ -1,0 +1,4 @@
+error
+<path>: cargo.files[x]: names "/a" must be a relative path inside the repo
+<path>: cargo.files[x]: names "b/" is a directory: name its files, such as b/**/*
+<path>: cargo.files[x]: names ".git/x" is inside .git

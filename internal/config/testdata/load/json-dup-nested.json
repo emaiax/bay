@@ -1,0 +1,1 @@
+{"version": 1, "project": "orbit", "cargo": {"volumes": {"a": {"mode": "copy", "mode": "share"}}}}

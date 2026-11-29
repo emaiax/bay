@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "volumes": {
+      "data": {
+        "name": "data",
+        "mode": "copy",
+        "ask": [
+          "copy",
+          "fresh"
+        ],
+        "before": {
+          "copy": "a",
+          "fresh": [
+            "b",
+            "c"
+          ]
+        },
+        "after": {
+          "copy": "d"
+        }
+      }
+    }
+  }
+}

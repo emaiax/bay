@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    /etc/hosts: {mode: copy}

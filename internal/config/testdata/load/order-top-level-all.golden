@@ -1,0 +1,21 @@
+error
+<path>: zeta is an unknown key
+<path>: alpha is an unknown key
+<path>: version 2 is unknown, use one of 1
+<path>: project "Orbit_X" must match \A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z
+<path>: base must be a non-empty string
+<path>: engine "rkt" is unknown, use one of docker, podman
+<path>: verbosity "loud" is unknown, use one of info, error, debug
+<path>: ports.foo is an unknown key
+<path>: ports.offset "x" is unknown, use one of hash, step
+<path>: ports.step must be a positive integer
+<path>: files goes under cargo: now, as cargo.files
+<path>: volumes goes under cargo: now, as cargo.volumes
+<path>: services goes under cargo: now, as cargo.services
+<path>: env_files goes under cargo.files now, with mode: copy and dotenv: true
+<path>: cargo.bogus is an unknown key
+<path>: cargo.files[/etc/hosts]: name "/etc/hosts" must be a relative path inside the repo
+<path>: cargo.files[/etc/hosts]: mode "link" is unknown, use one of share, copy
+<path>: cargo.volumes[v]: after has fresh, which is neither a mode the item gets nor an event (dock, undock)
+<path>: cargo.services[s]: mode "copy" is unknown, use one of share, fresh, skip
+<path>: hooks goes to the before and after of each cargo item now

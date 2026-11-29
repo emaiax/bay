@@ -1,0 +1,4 @@
+error
+<path>: cargo.volumes[Infinity]: has id Infinity, which must be a string
+<path>: cargo.volumes[-1]: has id -1, which must be a string
+<path>: cargo.volumes[0.0]: has id 0.0, which must be a string

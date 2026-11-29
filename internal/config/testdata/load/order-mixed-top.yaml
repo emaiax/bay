@@ -1,0 +1,8 @@
+zeta: 1
+version: 2
+ports: 1
+project: orbit
+hooks: 1
+cargo:
+  volumes:
+    a: {mode: x}

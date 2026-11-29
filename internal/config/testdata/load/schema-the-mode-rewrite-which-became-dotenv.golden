@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: mode rewrite is now mode: copy with dotenv: true

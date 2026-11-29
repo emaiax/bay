@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      "web": {
+        "names": [
+          ".tool-versions",
+          {"source": "web/.env.development", "target": "web/.env.development.local"}
+        ],
+        "mode": "copy",
+        "dotenv": true
+      }
+    }
+  }
+}

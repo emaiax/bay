@@ -1,0 +1,2 @@
+error
+<path>: cargo "a-b" and "a_b" and "A_B" both set BAY_INHERIT_A_B, give one of them another id

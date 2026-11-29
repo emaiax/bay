@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "services": {
+      "db": {
+        "name": "db",
+        "mode": "fresh",
+        "after": {
+          "fresh": [
+            " "
+          ]
+        }
+      }
+    }
+  }
+}

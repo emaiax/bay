@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/emaiax/bay/main/schema/v1/config.json
+version: 1
+project: orbit
+base: develop
+# the defaults, written out: docker runs Compose, and info logs one line per step.
+engine: docker
+verbosity: info
+# hash moves the ports of a new worktree by a hash of its name. step moves dock N by N * step.
+ports:
+  offset: hash
+  step: 10
+
+# what each worktree inherits from main, item by item, with a mode per worktree.
+cargo:
+  files:
+    # copy files from the base branch to the worktree
+    idp-users:
+      name: idp-users.yaml
+      mode: copy
+
+    # shared files are linked between worktrees, so changes in one are reflected in all
+    tool-versions:
+      names: [.tool-versions, apps/sol/.tool-versions]
+      mode: share
+
+    # dotenv files are copied and filled per worktree.
+    # bay moves each localhost:<port> of main to the port of the worktree, then sets vars in each file
+    dotenv:
+      name: apps/*/.env
+      mode: copy
+      dotenv: true
+      vars:
+        # a plain value, set in every worktree
+        LOG_LEVEL: debug
+        # each value goes through bash with the BAY_* variables of the worktree
+        ORBIT_WORKTREE: $BAY_NAME
+        ORBIT_URL: http://$BAY_HOST:$BAY_PORT_SOL_3000
+        METRICS_PORT: $((BAY_PORT_SOL_3000 + 1))
+        # a var wins over the port move: customs only knows the callback on the port of main
+        CALLBACK_URL: http://localhost:18080/auth/callback
+
+  services:
+    # terra and its colonies replicate from one another, so they move together, each colony with its outpost
+    db:
+      names:
+        [terra, proxima, barnard, sirius, gliese, trappist,
+         proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost]
+      ask: [share, fresh]
+      mode: share
+      after:
+        # after runs before bay start, so the database comes up first.
+        fresh:
+          - docker compose up -d --wait terra
+          - just migrate
+
+    # the infrastructure around sol
+    infra:
+      names: [customs, comms, hangar, cartographer]
+      mode: share
+
+    # the object storage, apart from infra so a worktree can run its own, restored from lua
+    archive:
+      name: archive
+      ask: [share, fresh]
+      mode: share
+
+    # the two survey nodes, which index the sky together
+    survey:
+      names: [survey-north, survey-south]
+      mode: share
+
+    # the parts catalogs and the queue panels are optional, so a worktree skips them
+    dashboards:
+      names: [blueprints-portal, blueprints-bridge, fleet-monitor, courier-monitor]
+      ask: [skip, fresh]
+      mode: skip
+
+  volumes:
+    # bay skips it, with no question, while db is in mode share.
+    db_data:
+      names: [terra_data, proxima_data, barnard_data, sirius_data, gliese_data, trappist_data]
+      ask: [copy, fresh]
+      mode: copy
+      # runs before any copy or network: a lua that cannot be built stops bay dock before it touches main
+      before:
+        fresh: just snapshot
+      after:
+        copy: sh db/uplink.sh
+        # terra starts from lua, and each colony subscribes to its upstream on its first start
+        fresh: just restore-db-snapshot
+
+    # bay skips it, with no question, while archive is in mode share. Copying the objects is slow, so it never copies
+    archive_data:
+      name: archive_data
+      mode: fresh
+      after:
+        fresh: just restore-s3-snapshot
+
+    # different worktrees share the bundle volume, so changes in one are reflected in all
+    bundle:
+      names: [sol_bundle, relay_bundle]
+      ask: [share, copy, fresh]
+      mode: share

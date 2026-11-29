@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      "web": {
+        "name": {"source": "web/.env"},
+        "mode": "copy"
+      }
+    }
+  }
+}

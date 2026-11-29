@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: vars bay sets COMPOSE_PROJECT_NAME itself

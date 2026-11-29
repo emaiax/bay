@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  services:
+    a: {mode: fresh, ask: [fresh, fresh]}

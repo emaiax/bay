@@ -1,0 +1,4 @@
+error
+<path>: ports.offset must be a string
+<path>: ports.step must be an integer
+<path>: ports.foo is an unknown key

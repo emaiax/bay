@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      "priv/": {
+        "name": "priv/",
+        "mode": "copy"
+      }
+    }
+  }
+}

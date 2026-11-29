@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[idp]: before has undok, which is neither a mode the item gets nor an event (dock, undock)

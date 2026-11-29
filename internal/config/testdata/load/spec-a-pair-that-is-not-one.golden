@@ -1,0 +1,8 @@
+error
+<path>: cargo.files[a]: name.target is required
+<path>: cargo.files[b]: names.1.source must be a string
+<path>: cargo.files[b]: names.1.mode is an unknown key
+<path>: cargo.files[b]: names.1.target "/b.env" must be a relative path inside the repo
+<path>: cargo.files[c]: name.source "c/" is a directory: name its files, such as c/**/*
+<path>: cargo.files[c]: name.target ".git/c" is inside .git
+<path>: cargo.files[d]: names.0 must be a string or a map of source and target

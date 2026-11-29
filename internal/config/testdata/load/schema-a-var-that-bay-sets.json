@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      ".env": {
+        "name": ".env",
+        "mode": "copy",
+        "dotenv": true,
+        "vars": {
+          "BAY_HOST": "x"
+        }
+      }
+    }
+  }
+}

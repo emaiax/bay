@@ -1,0 +1,42 @@
+ok
+{
+  "version": 1,
+  "project": "orbit",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "files",
+      "id": ".env",
+      "names": [
+        ".env"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+        [
+          "A",
+          "1"
+        ],
+        [
+          "B",
+          "x"
+        ],
+        [
+          "C",
+          "007"
+        ]
+      ],
+      "dotenv": true
+    }
+  ]
+}

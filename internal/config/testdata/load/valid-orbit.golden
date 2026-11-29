@@ -1,0 +1,307 @@
+ok
+{
+  "version": 1,
+  "project": "orbit",
+  "base": "develop",
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "files",
+      "id": "idp-users",
+      "names": [
+        "idp-users.yaml"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "files",
+      "id": "tool-versions",
+      "names": [
+        ".tool-versions",
+        "apps/sol/.tool-versions"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "files",
+      "id": "dotenv",
+      "names": [
+        "apps/*/.env"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+        [
+          "LOG_LEVEL",
+          "debug"
+        ],
+        [
+          "ORBIT_WORKTREE",
+          "$BAY_NAME"
+        ],
+        [
+          "ORBIT_URL",
+          "http://$BAY_HOST:$BAY_PORT_SOL_3000"
+        ],
+        [
+          "METRICS_PORT",
+          "$((BAY_PORT_SOL_3000 + 1))"
+        ],
+        [
+          "CALLBACK_URL",
+          "http://localhost:18080/auth/callback"
+        ]
+      ],
+      "dotenv": true
+    },
+    {
+      "list": "volumes",
+      "id": "db_data",
+      "names": [
+        "terra_data",
+        "proxima_data",
+        "barnard_data",
+        "sirius_data",
+        "gliese_data",
+        "trappist_data"
+      ],
+      "mode": "copy",
+      "ask": [
+        "copy",
+        "fresh"
+      ],
+      "before": [
+        [
+          "fresh",
+          [
+            "just snapshot"
+          ]
+        ]
+      ],
+      "after": [
+        [
+          "copy",
+          [
+            "sh db/uplink.sh"
+          ]
+        ],
+        [
+          "fresh",
+          [
+            "just restore-db-snapshot"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "volumes",
+      "id": "archive_data",
+      "names": [
+        "archive_data"
+      ],
+      "mode": "fresh",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+        [
+          "fresh",
+          [
+            "just restore-s3-snapshot"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "volumes",
+      "id": "bundle",
+      "names": [
+        "sol_bundle",
+        "relay_bundle"
+      ],
+      "mode": "share",
+      "ask": [
+        "share",
+        "copy",
+        "fresh"
+      ],
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "db",
+      "names": [
+        "terra",
+        "proxima",
+        "barnard",
+        "sirius",
+        "gliese",
+        "trappist",
+        "proxima-outpost",
+        "barnard-outpost",
+        "sirius-outpost",
+        "gliese-outpost",
+        "trappist-outpost"
+      ],
+      "mode": "share",
+      "ask": [
+        "share",
+        "fresh"
+      ],
+      "before": [
+
+      ],
+      "after": [
+        [
+          "fresh",
+          [
+            "docker compose up -d --wait terra",
+            "just migrate"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "infra",
+      "names": [
+        "customs",
+        "comms",
+        "hangar",
+        "cartographer"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "archive",
+      "names": [
+        "archive"
+      ],
+      "mode": "share",
+      "ask": [
+        "share",
+        "fresh"
+      ],
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "survey",
+      "names": [
+        "survey-north",
+        "survey-south"
+      ],
+      "mode": "share",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    },
+    {
+      "list": "services",
+      "id": "dashboards",
+      "names": [
+        "blueprints-portal",
+        "blueprints-bridge",
+        "fleet-monitor",
+        "courier-monitor"
+      ],
+      "mode": "skip",
+      "ask": [
+        "skip",
+        "fresh"
+      ],
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

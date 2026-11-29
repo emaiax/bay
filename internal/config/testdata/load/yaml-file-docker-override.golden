@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[x]: name "sub/../docker-compose.override.yml" is the Compose override that bay writes

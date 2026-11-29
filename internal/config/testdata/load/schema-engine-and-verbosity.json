@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "project": "shop",
+  "engine": "docker",
+  "verbosity": "debug"
+}

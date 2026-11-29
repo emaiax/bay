@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "project": "shop",
+  "files": [
+    {
+      "name": "a",
+      "mode": "copy"
+    }
+  ]
+}

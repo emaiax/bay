@@ -1,0 +1,12 @@
+version: 1
+project: orbit
+cargo:
+  services:
+    s2: {mode: nope}
+    s1: {mode: nope}
+  files:
+    f2: {mode: nope}
+    f1: {mode: nope}
+  volumes:
+    v2: {mode: nope}
+    v1: {mode: nope}

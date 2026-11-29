@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    x: {name: sub/../docker-compose.override.yml, mode: copy}

@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[a]: before.copy must be a command or a non-empty list of commands

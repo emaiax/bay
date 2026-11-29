@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: vars "A-B" is not a variable name

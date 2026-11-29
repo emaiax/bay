@@ -1,0 +1,2 @@
+error
+<path>: cargo.services[db]: after.fresh must be a command or a non-empty list of commands

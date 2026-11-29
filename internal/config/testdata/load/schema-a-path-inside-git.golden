@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.git/config]: name ".git/config" is inside .git

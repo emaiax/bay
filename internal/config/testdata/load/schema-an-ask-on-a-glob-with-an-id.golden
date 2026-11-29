@@ -1,0 +1,34 @@
+ok
+{
+  "version": 1,
+  "project": "shop",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "files",
+      "id": "l",
+      "names": [
+        "priv/**/*"
+      ],
+      "mode": "copy",
+      "ask": [
+        "copy",
+        "share"
+      ],
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

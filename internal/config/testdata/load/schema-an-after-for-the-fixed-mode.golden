@@ -1,0 +1,36 @@
+ok
+{
+  "version": 1,
+  "project": "shop",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "services",
+      "id": "db",
+      "names": [
+        "db"
+      ],
+      "mode": "fresh",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+        [
+          "fresh",
+          [
+            "x"
+          ]
+        ]
+      ],
+      "vars": [
+
+      ],
+      "dotenv": false
+    }
+  ]
+}

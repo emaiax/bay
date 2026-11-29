@@ -1,0 +1,13 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    a: {mode: copy}
+    b: {name: ./a, mode: share}
+    db-data: {name: f, mode: copy}
+  volumes:
+    db_data: {name: x, mode: copy}
+    y: {name: x, mode: share}
+  services:
+    s1: {name: terra, mode: share}
+    s2: {names: [terra, p], mode: fresh}

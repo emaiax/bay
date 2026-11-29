@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[/etc/hosts]: name "/etc/hosts" must be a relative path inside the repo

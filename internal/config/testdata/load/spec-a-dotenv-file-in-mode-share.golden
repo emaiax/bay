@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: dotenv needs mode copy, since bay rewrites the file

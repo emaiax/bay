@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[a]: mode "link" is unknown, use one of share, copy

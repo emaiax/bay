@@ -1,0 +1,38 @@
+ok
+{
+  "version": 1,
+  "project": "shop",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "hash",
+  "port_step": 10,
+  "cargo": [
+    {
+      "list": "files",
+      "id": ".env",
+      "names": [
+        ".env"
+      ],
+      "mode": "copy",
+      "ask": null,
+      "before": [
+
+      ],
+      "after": [
+
+      ],
+      "vars": [
+        [
+          "A",
+          "x"
+        ],
+        [
+          "B",
+          "1"
+        ]
+      ],
+      "dotenv": true
+    }
+  ]
+}

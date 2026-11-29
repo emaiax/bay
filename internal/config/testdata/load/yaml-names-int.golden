@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[a]: names.0 must be a string

@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[x]: name "." must be a relative path inside the repo

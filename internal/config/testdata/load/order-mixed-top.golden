@@ -1,0 +1,6 @@
+error
+<path>: ports must be a map
+<path>: zeta is an unknown key
+<path>: version 2 is unknown, use one of 1
+<path>: cargo.volumes[a]: mode "x" is unknown, use one of share, copy, fresh
+<path>: hooks goes to the before and after of each cargo item now

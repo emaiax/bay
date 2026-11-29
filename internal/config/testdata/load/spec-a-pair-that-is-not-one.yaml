@@ -1,0 +1,8 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    a: {name: {source: a.env}, mode: copy}
+    b: {names: [x.env, {source: 1, target: /b.env, mode: copy}], mode: copy}
+    c: {name: {source: c/, target: .git/c}, mode: share}
+    d: {names: [2], mode: copy}

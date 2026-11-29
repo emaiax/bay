@@ -1,0 +1,5 @@
+error
+<path>: cargo.volumes[a]: mode must be a string
+<path>: cargo.volumes[a]: ask must be a list
+<path>: cargo.volumes[a]: before must be a map
+<path>: cargo.volumes[a]: extra is an unknown key

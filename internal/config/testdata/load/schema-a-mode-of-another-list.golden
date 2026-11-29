@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[db]: mode "link" is unknown, use one of share, copy, fresh

@@ -1,0 +1,1053 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/emaiax/bay/main/schema/v1/config.json",
+  "title": "bay config, version 1",
+  "description": "The .bay.yaml of a repo. bay also checks what a schema cannot see: a name in two items, or twice in one item once cleaned, such as a and ./a; two ids with the same BAY_INHERIT_ variable; an id that stands for a name it cannot be, with no name set; a name that is a directory in main; a glob that matches a Compose override; and version: 1.0, which JSON Schema counts as the integer 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "project"
+  ],
+  "properties": {
+    "version": {
+      "description": "Version of the config API. Until v1 is final, 1 is a dev version, and a change can break old configs and keep the number.",
+      "type": "integer",
+      "const": 1
+    },
+    "project": {
+      "description": "Prefix of the Compose project name and of the host. Also a DNS label.",
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "base": {
+      "description": "Base of each new branch, as origin/<base>. Without it, origin/HEAD. null counts as not set.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "engine": {
+      "description": "The container engine that runs the stack. podman is a stub for now: bay accepts it, and each command that needs the engine stops with an error.",
+      "enum": [
+        "docker",
+        "podman"
+      ],
+      "default": "docker"
+    },
+    "verbosity": {
+      "description": "What bay logs: error logs only errors, info adds what each step did, debug adds each engine command and each before and after command. --verbose and --quiet win over it.",
+      "enum": [
+        "info",
+        "error",
+        "debug"
+      ],
+      "default": "info"
+    },
+    "ports": {
+      "description": "How a new worktree moves the ports of main. hash moves them by a hash of the name of the worktree, step moves dock N by N * step.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offset": {
+          "enum": [
+            "hash",
+            "step"
+          ],
+          "default": "hash"
+        },
+        "step": {
+          "description": "How far each dock moves the ports under offset step.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 10
+        }
+      }
+    },
+    "cargo": {
+      "description": "What each worktree inherits from main, item by item, each under its id. Each item has a mode, which ask lets bay dock or bay reset pick per worktree, and which BAY_INHERIT_<ID> shows.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "description": "Files outside git that the worktree gets from main, or a pair that reads a source, from the worktree first, and writes a target that git ignores. share links each file, copy copies it. A copy with dotenv is a dotenv file: bay moves each localhost:<port> of main to the port of the worktree, then sets vars and the variables of bay. A file in share or copy that the worktree already has stays. A dotenv file is written again on each bay dock and bay reset.",
+          "type": "object",
+          "propertyNames": {
+            "description": "The id of the item: its name in --inherit and in BAY_INHERIT_<ID>, and its name when it sets none.",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "description": "One item: a file or a glob, or a pair of source and target for a file that changes its name. Defaults to the id when the entry sets no names.",
+                "$ref": "#/$defs/file"
+              },
+              "names": {
+                "description": "Several items that change together, with one question, each as name. Goes with no name.",
+                "$ref": "#/$defs/files"
+              },
+              "mode": {
+                "description": "What the worktree gets, and what --yes takes when ask is set.",
+                "enum": [
+                  "share",
+                  "copy"
+                ]
+              },
+              "ask": {
+                "description": "The modes bay offers in a question on bay dock. Must include mode.",
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "share",
+                    "copy"
+                  ]
+                }
+              },
+              "before": {
+                "description": "Mode => commands that run once the worktree exists and before bay brings any cargo, only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock before the containers are removed.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "copy",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              },
+              "after": {
+                "description": "Mode => commands that run only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock once the stack is gone.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "copy",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              },
+              "dotenv": {
+                "description": "The file is a dotenv file that bay rewrites for the worktree. Needs mode copy and no ask.",
+                "type": "boolean",
+                "default": false
+              },
+              "vars": {
+                "description": "Variables bay sets in a dotenv file, after it moves the ports. Each value goes through bash with the variables of bay.",
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                  "not": {
+                    "anyOf": [
+                      {
+                        "pattern": "^BAY_"
+                      },
+                      {
+                        "const": "COMPOSE_PROJECT_NAME"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                }
+              }
+            },
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "name",
+                    "names"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "share"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "share"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "copy"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "copy"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "share"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "share"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "copy"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "copy"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "copy"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "copy"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "dotenv"
+                  ],
+                  "properties": {
+                    "dotenv": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "mode": {
+                      "const": "copy"
+                    }
+                  },
+                  "not": {
+                    "required": [
+                      "ask"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "vars"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "dotenv"
+                  ],
+                  "properties": {
+                    "dotenv": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "volumes": {
+          "description": "Compose volumes, without the project prefix. share uses the volume of main, copy copies its data, fresh starts empty. Never share a database volume.",
+          "type": "object",
+          "propertyNames": {
+            "description": "The id of the item: its name in --inherit and in BAY_INHERIT_<ID>, and its name when it sets none.",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "description": "One item. Defaults to the id when the entry sets no names.",
+                "$ref": "#/$defs/name"
+              },
+              "names": {
+                "description": "Several items that change together, with one question. Goes with no name.",
+                "$ref": "#/$defs/names"
+              },
+              "mode": {
+                "description": "What the worktree gets, and what --yes takes when ask is set.",
+                "enum": [
+                  "share",
+                  "copy",
+                  "fresh"
+                ]
+              },
+              "ask": {
+                "description": "The modes bay offers in a question on bay dock. Must include mode.",
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "share",
+                    "copy",
+                    "fresh"
+                  ]
+                }
+              },
+              "before": {
+                "description": "Mode => commands that run once the worktree exists and before bay brings any cargo, only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock before the containers are removed.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "copy",
+                    "fresh",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              },
+              "after": {
+                "description": "Mode => commands that run only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock once the stack is gone.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "copy",
+                    "fresh",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              }
+            },
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "name",
+                    "names"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "share"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "share"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "copy"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "copy"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "fresh"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "fresh"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "share"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "share"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "copy"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "copy"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "copy"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "copy"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "fresh"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "fresh"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "fresh"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "fresh"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "services": {
+          "description": "Compose services. share uses the container of main, fresh starts one in the worktree, skip runs it nowhere for the worktree.",
+          "type": "object",
+          "propertyNames": {
+            "description": "The id of the item: its name in --inherit and in BAY_INHERIT_<ID>, and its name when it sets none.",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "name": {
+                "description": "One item. Defaults to the id when the entry sets no names.",
+                "$ref": "#/$defs/name"
+              },
+              "names": {
+                "description": "Several items that change together, with one question. Goes with no name.",
+                "$ref": "#/$defs/names"
+              },
+              "mode": {
+                "description": "What the worktree gets, and what --yes takes when ask is set.",
+                "enum": [
+                  "share",
+                  "fresh",
+                  "skip"
+                ]
+              },
+              "ask": {
+                "description": "The modes bay offers in a question on bay dock. Must include mode.",
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "share",
+                    "fresh",
+                    "skip"
+                  ]
+                }
+              },
+              "before": {
+                "description": "Mode => commands that run once the worktree exists and before bay brings any cargo, only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock before the containers are removed.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "fresh",
+                    "skip",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              },
+              "after": {
+                "description": "Mode => commands that run only when the item gets that mode. dock => commands on bay dock in any mode but skip, undock => commands on bay undock once the stack is gone.",
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "share",
+                    "fresh",
+                    "skip",
+                    "dock",
+                    "undock"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/commands"
+                }
+              }
+            },
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "name",
+                    "names"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "share"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "share"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "skip"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "skip"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "mode",
+                    "ask"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "const": "fresh"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "ask": {
+                      "contains": {
+                        "const": "fresh"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "share"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "share"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "share"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "skip"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "skip"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "skip"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "skip"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "mode": {
+                            "const": "fresh"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "ask"
+                        ],
+                        "properties": {
+                          "ask": {
+                            "contains": {
+                              "const": "fresh"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "before": {
+                      "not": {
+                        "required": [
+                          "fresh"
+                        ]
+                      }
+                    },
+                    "after": {
+                      "not": {
+                        "required": [
+                          "fresh"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "commands": {
+      "description": "A command, or a list of commands that stops at the first error.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      ]
+    },
+    "file": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/path"
+        },
+        {
+          "$ref": "#/$defs/pair"
+        }
+      ]
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._-]+$"
+    },
+    "names": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9._-]+$"
+      }
+    },
+    "path": {
+      "description": "A file or a glob from the repo root, never a directory: use dir/**/* for the files of one.",
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^/"
+          },
+          {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          },
+          {
+            "pattern": "^(\\.?/)*\\.?$"
+          },
+          {
+            "pattern": "/$"
+          },
+          {
+            "pattern": "(^|/)\\.$"
+          },
+          {
+            "pattern": "(^|/)\\.git(/|$)"
+          },
+          {
+            "pattern": "^(\\.?/)*(docker-)?compose\\.override\\.ya?ml$"
+          }
+        ]
+      }
+    },
+    "pair": {
+      "description": "One file read from source and written to target. Neither takes a glob.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/single"
+        },
+        "target": {
+          "$ref": "#/$defs/single"
+        }
+      }
+    },
+    "single": {
+      "description": "One file from the repo root, with no glob.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/path"
+        },
+        {
+          "not": {
+            "pattern": "[*?\\[{]"
+          }
+        }
+      ]
+    }
+  }
+}

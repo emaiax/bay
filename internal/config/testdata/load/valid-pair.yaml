@@ -1,0 +1,11 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    web-env:
+      name: {source: ./web/.env.development, target: web/.env.development.local}
+      mode: copy
+      dotenv: true
+    envs:
+      names: [.tool-versions, {source: ops/.env.example, target: ops/.env}]
+      mode: share

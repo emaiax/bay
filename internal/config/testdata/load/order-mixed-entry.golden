@@ -1,0 +1,4 @@
+error
+<path>: cargo.volumes[a]: ask must be a list
+<path>: cargo.volumes[a]: zz is an unknown key
+<path>: cargo.volumes[a]: vars is only for files with dotenv: true

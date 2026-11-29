@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "services": {
+      "c": {
+        "names": [
+          "a",
+          "b"
+        ],
+        "mode": "skip",
+        "ask": [
+          "skip",
+          "fresh"
+        ]
+      }
+    }
+  }
+}

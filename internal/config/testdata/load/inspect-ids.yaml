@@ -1,0 +1,8 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    .inf: {name: a, mode: copy}
+    -1: {name: b, mode: copy}
+    1e3: {name: c, mode: copy}
+    0.0: {name: d, mode: copy}

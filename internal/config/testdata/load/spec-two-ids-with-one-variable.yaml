@@ -1,0 +1,6 @@
+version: 1
+project: orbit
+cargo:
+  volumes:
+    db-data: {name: a, mode: copy}
+    db_data: {name: b, mode: copy}

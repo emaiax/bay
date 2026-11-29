@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "files": {
+      ".//compose.override.yml": {
+        "name": ".//compose.override.yml",
+        "mode": "copy"
+      }
+    }
+  }
+}

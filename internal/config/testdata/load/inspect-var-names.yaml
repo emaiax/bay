@@ -1,0 +1,5 @@
+version: 1
+project: orbit
+cargo:
+  files:
+    .env: {mode: copy, dotenv: true, vars: {~: x, true: y, 1.5: z, "": w, "a b": v}}

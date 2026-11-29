@@ -1,0 +1,13 @@
+ok
+{
+  "version": 1,
+  "project": "shop",
+  "base": null,
+  "engine": "docker",
+  "verbosity": "info",
+  "port_offset": "step",
+  "port_step": 5,
+  "cargo": [
+
+  ]
+}

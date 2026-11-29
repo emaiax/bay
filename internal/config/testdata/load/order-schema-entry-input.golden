@@ -1,0 +1,8 @@
+error
+<path>: cargo.files[a]: names must be a list
+<path>: cargo.files[a]: mode must be a string
+<path>: cargo.files[a]: ask must be a list
+<path>: cargo.files[a]: before must be a map
+<path>: cargo.files[a]: after must be a map
+<path>: cargo.files[a]: vars must be a map
+<path>: cargo.files[a]: dotenv must be true or false

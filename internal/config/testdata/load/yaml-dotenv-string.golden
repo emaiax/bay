@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: dotenv must be true or false

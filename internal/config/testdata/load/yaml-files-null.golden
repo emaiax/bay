@@ -1,0 +1,2 @@
+error
+<path>: cargo.files must be a map of id to entry

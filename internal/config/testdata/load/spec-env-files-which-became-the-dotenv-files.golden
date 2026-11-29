@@ -1,0 +1,2 @@
+error
+<path>: env_files goes under cargo.files now, with mode: copy and dotenv: true
