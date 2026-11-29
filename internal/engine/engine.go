@@ -1,0 +1,100 @@
+// Package engine is the container tool that engine: of the config picks. The rest of bay calls only Engine.
+package engine
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/emaiax/bay/internal/compose"
+)
+
+// Engine is every call bay makes to the container tool, by group. A new call goes here first.
+type Engine interface {
+	// ComposeConfig reads the config of a project in dir. file, when set, is the one Compose file to read, which
+	// leaves out the override Compose would add by itself. It runs without the variables of unset, as up does.
+	ComposeConfig(ctx context.Context, project, dir, file string, unset []string) (compose.Compose, error)
+	// PlainComposeConfig reads dir as a user runs Compose there: the project comes from the files.
+	PlainComposeConfig(ctx context.Context, dir string) (compose.Compose, error)
+
+	// Containers gives every container of every Compose project, by project, in one call.
+	Containers(ctx context.Context) (map[string][]Container, error)
+	// ContainerStates gives each container of a project, running or not, sorted.
+	ContainerStates(ctx context.Context, project string) ([]ContainerState, error)
+	// Running gives the IDs of the running containers of one service of a project.
+	Running(ctx context.Context, project, service string) ([]string, error)
+	// ProjectContainers gives the names of the containers of a project, running or not.
+	ProjectContainers(ctx context.Context, project string) ([]string, error)
+
+	// ComposeUp runs docker compose up -d --wait for the project in dir, or for the named services only. Up, stop and
+	// down run without the variables of unset, so Compose reads them from the .env of dir.
+	ComposeUp(ctx context.Context, project, dir string, unset []string, services ...string) error
+	// ComposeStop stops the containers of the project and keeps them.
+	ComposeStop(ctx context.Context, project, dir string, unset []string) error
+	// Stop and Start stop and start containers by ID.
+	Stop(ctx context.Context, containers []string) error
+	Start(ctx context.Context, containers []string) error
+
+	Volumes(ctx context.Context) ([]string, error)
+	// VolumeSizes gives the size of each volume in bytes.
+	VolumeSizes(ctx context.Context) (map[string]int64, error)
+	// CreateVolume creates a volume with the labels of Compose, so Compose adopts it and down -v removes it.
+	CreateVolume(ctx context.Context, name, project, key string) error
+	// CopyVolume copies every file of one volume into another.
+	CopyVolume(ctx context.Context, from, to string) error
+
+	// CreateNetwork creates a network, false when it was there already.
+	CreateNetwork(ctx context.Context, network string) (bool, error)
+	// Connect connects a container to a network under aliases, false when it was on it already.
+	Connect(ctx context.Context, network, container string, aliases []string) (bool, error)
+	// ComposeDown runs docker compose down --remove-orphans for the project in dir.
+	ComposeDown(ctx context.Context, project, dir string, unset []string) error
+	// RemoveProject removes the containers and networks of a project by Compose label, for a Compose that cannot run.
+	RemoveProject(ctx context.Context, project string) error
+	// ProjectVolumes gives the volumes with the Compose label of a project.
+	ProjectVolumes(ctx context.Context, project string) ([]string, error)
+	RemoveVolume(ctx context.Context, name string) error
+	// NetworkContainers gives the names of the containers on a network, sorted, or none when it does not exist.
+	NetworkContainers(ctx context.Context, network string) ([]string, error)
+	// Disconnect takes a container off a network. A network or container that is gone is no error.
+	Disconnect(ctx context.Context, network, container string) error
+	// RemoveNetwork removes a network, false when it did not exist.
+	RemoveNetwork(ctx context.Context, network string) (bool, error)
+
+	// Events gives each event of the containers, volumes and networks to fn, from since until ctx ends, fn fails, or
+	// until.
+	Events(ctx context.Context, since, until string, fn func(Event) error) error
+}
+
+// Container is one container of a project, as bay ls lists it.
+type Container struct {
+	Service string `json:"service"`
+	State   string `json:"state"`
+	Status  string `json:"status"`
+}
+
+// ContainerState is one container as bay ps lists it. OOM says the kernel killed it for lack of memory.
+type ContainerState struct {
+	Service, State, Status string
+	OOM                    bool
+}
+
+// Logger is the log an engine writes its commands to, at debug. Output gives where Compose shows the output of a call
+// that changes state. Engine tells it, at info, what a call did: the tool, the kind of call, its subject and its time.
+type Logger interface {
+	Debug(message string)
+	Output() (io.Writer, bool)
+	Engine(tool, kind, subject string, took time.Duration)
+}
+
+// For gives the engine of a name the config accepts.
+func For(name string, log Logger, cwd string) (Engine, error) {
+	switch name {
+	case "docker":
+		return NewDocker(log, cwd), nil
+	case "podman":
+		return Podman{}, nil
+	}
+	return nil, fmt.Errorf("unknown engine %s", name)
+}
