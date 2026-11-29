@@ -1,0 +1,77 @@
+package step
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/emaiax/bay/internal/bay"
+	"github.com/emaiax/bay/internal/engine"
+)
+
+// ContainersStart runs docker compose up -d --wait for the checkout. It can build images and wait on healthchecks for
+// minutes, so it says so first, then how many containers run and which exited.
+type ContainersStart struct{}
+
+func (ContainersStart) Label() string { return "containers start" }
+
+func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
+	st.Say(s, "docker compose up -d --wait, this can take minutes")
+	started := time.Now()
+	ws, project := st.Workspace, st.Stack.Project()
+	if err := ws.Engine.ComposeUp(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
+		return err
+	}
+	took := time.Since(started)
+	states, err := ws.Engine.ContainerStates(ctx, project)
+	if err != nil {
+		return err
+	}
+	st.Say(s, summary(states, took))
+	return nil
+}
+
+func (ContainersStart) DryRun(_ context.Context, st *bay.State) error {
+	st.Workspace.Log.Plan("would run docker compose -p " + st.Stack.Project() + " up -d --wait")
+	return nil
+}
+
+var number = regexp.MustCompile(`\d+`)
+
+// summary gives one line such as: 13 of 14 containers up in 7m42s. Exited: sidekiq (17), web (129, out of memory).
+// The kernel kills a container the Docker VM has no memory for.
+func summary(states []engine.ContainerState, took time.Duration) string {
+	up := 0
+	var exited []string
+	for _, s := range states {
+		switch s.State {
+		case "running":
+			up++
+		case "exited":
+			var why []string
+			if code := number.FindString(s.Status); code != "" {
+				why = append(why, code)
+			}
+			if s.OOM {
+				why = append(why, "out of memory")
+			}
+			exited = append(exited, s.Service+" ("+strings.Join(why, ", ")+")")
+		}
+	}
+	line := fmt.Sprintf("%d of %d containers up in %s", up, len(states), duration(took))
+	if len(exited) > 0 {
+		line += ". Exited: " + strings.Join(exited, ", ")
+	}
+	return line
+}
+
+func duration(d time.Duration) string {
+	seconds := int(math.Round(d.Seconds()))
+	if minutes := seconds / 60; minutes > 0 {
+		return fmt.Sprintf("%dm%ds", minutes, seconds%60)
+	}
+	return fmt.Sprintf("%ds", seconds)
+}
