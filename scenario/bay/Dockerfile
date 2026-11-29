@@ -1,6 +1,6 @@
 # The dev container of bay: Go and git for the tests (the golang image ships git), golangci-lint, and the Docker CLI
 # with Compose, for the tests that run the real `docker compose config`, and buildx, for compose build.
-FROM docker:29.10.0-cli AS docker
+FROM docker:29.10.1-cli AS docker
 
 FROM golangci/golangci-lint:v2.15.0 AS lint
 
