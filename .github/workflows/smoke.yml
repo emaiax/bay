@@ -1,0 +1,49 @@
+# Runs the orbit smoke by hand on any branch, and before each release from release.yml. Each group runs in its own job
+# on its own VM, so runs never share the orbit project or its ports, and a cancelled job leaves nothing running.
+name: smoke
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # One job per file tests/orbit/smoke/NN-<group>.sh, so a new group gets its job with no change here.
+  groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      groups: ${{ steps.list.outputs.groups }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tests/orbit/smoke
+      - id: list
+        run: |
+          groups=$(ls tests/orbit/smoke | sed -n 's/^[0-9][0-9]-\(.*\)\.sh$/\1/p' | jq -Rnc '[inputs]')
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: groups
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every group starts main when it is missing, so each one runs alone.
+        group: ${{ fromJSON(needs.groups.outputs.groups) }}
+    name: smoke (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: 1.59.0
+      # The smoke needs only bin/bay, so Go on the runner builds it with its own cache, and the dev image stays out.
+      # The version is the one of scenario/bay/Dockerfile.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.4
+      - run: CGO_ENABLED=0 go build -ldflags "-X main.revision=$(git rev-parse --short HEAD)" -o bin/bay ./cmd/bay
+      - run: tests/orbit/smoke/run.sh ${{ matrix.group }}

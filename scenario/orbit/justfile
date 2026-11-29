@@ -1,0 +1,65 @@
+# Stand-ins for the tasks of the real repo. .bay.yaml and the orbit config in docs/spec/examples.md call them.
+# They use the Compose project of the shell: bay sets COMPOSE_PROJECT_NAME, by hand set COMPOSE_PROJECT_NAME=orbit first.
+# Documentation: https://just.systems/man/en/
+
+set script-interpreter := ["bash", "-euo", "pipefail"]
+
+snapshot_image := "orbit-lua:v1"
+psql := "docker compose exec -T terra psql -q -v ON_ERROR_STOP=1 -U postgres -d orbit"
+
+[default]
+[private]
+default:
+    @just --list
+
+# Copy each apps/*/.env.example to .env. With override false, keep the files that exist
+[group('files')]
+[script]
+copy-env-files override="true":
+    for f in apps/*/.env.example; do
+      dst=${f%.example}
+      if [ {{ quote(override) }} = false ] && [ -f "$dst" ]; then continue; fi
+      cp "$f" "$dst"
+    done
+
+# Copy each .tool-versions from its .example, the files outside git that are not dotenv
+[group('files')]
+[script]
+copy-local-files:
+    for f in .tool-versions.example apps/*/.tool-versions.example; do cp "$f" "${f%.example}"; done
+
+# Apply each db/migrate/*.sql that is not in schema_migrations of terra yet, with its record, in one transaction
+[group('db')]
+[script]
+migrate:
+    for f in db/migrate/*.sql; do
+      v=$(basename "$f" .sql)
+      applied=$({{ psql }} -tAc "SELECT 1 FROM schema_migrations WHERE version = '$v'")
+      if [ "$applied" = 1 ]; then continue; fi
+      { cat "$f"; echo "INSERT INTO schema_migrations VALUES ('$v');"; } | {{ psql }} -1 -f -
+      echo "applied $v"
+    done
+
+# Build lua, the snapshot image, unless it exists. The real repo pulls it from a registry
+[group('snapshot')]
+snapshot:
+    @docker image inspect {{ snapshot_image }} >/dev/null 2>&1 || docker compose --profile snapshot build lua
+
+# Unpack terra_data of the snapshot into the empty terra_data of the project, before terra first starts
+[group('snapshot')]
+restore-db-snapshot: snapshot (_restore "terra" "terra_data")
+
+# Unpack archive_data of the snapshot into the empty archive_data of the project
+[group('snapshot')]
+restore-s3-snapshot: snapshot (_restore "archive" "archive_data")
+
+# Creates the container of the service, so Compose creates the volume with its labels, then unpacks the volume of the
+# snapshot into it. Refuses a volume with data, and a shell with no COMPOSE_PROJECT_NAME, which names no project.
+[private]
+[script]
+_restore service volume:
+    [ -n "${COMPOSE_PROJECT_NAME:-}" ] || { echo "set COMPOSE_PROJECT_NAME first" >&2; exit 1; }
+    docker compose create {{ quote(service) }}
+    docker run --rm -v "${COMPOSE_PROJECT_NAME}_{{ volume }}:/data" {{ snapshot_image }} sh -c \
+      '[ -z "$(ls -A /data)" ] || { echo "{{ volume }} is not empty" >&2; exit 1; }; tar xzf /snapshot/{{ volume }}.tar.gz -C /data'
+    echo "restored {{ volume }}"

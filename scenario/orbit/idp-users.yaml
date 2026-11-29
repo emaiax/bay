@@ -1,0 +1,2 @@
+users:
+  - { email: admin@orbit.test, password: orbit }

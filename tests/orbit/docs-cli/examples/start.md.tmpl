@@ -1,0 +1,13 @@
+{{ intro }}
+
+`feat/warp-drive` after `bay dock`:
+
+{{ example "bay start feat/warp-drive" }}
+
+{{ exitCode "bay start feat/warp-drive" }} `probe` runs once and exits 0, which `docker compose up --wait` reports as a failure: bay waits for the other services alone and counts the job as done.
+
+Main, after `bay stop develop`:
+
+{{ example "bay start develop" }}
+
+{{ exitCode "bay start develop" }} Main has no network of its own to dock, so both steps skip.

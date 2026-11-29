@@ -1,0 +1,13 @@
+{{ intro }}
+
+A worktree:
+
+{{ example "bay stop feat/warp-drive" }}
+
+{{ exitCode "bay stop feat/warp-drive" }} The 8 containers stay, stopped: `bay ls` shows `0/8`, and `bay start feat/warp-drive` runs the same ones again.
+
+Main, while the worktrees use its services in mode `share`:
+
+{{ example "bay stop develop" }}
+
+{{ exitCode "bay stop develop" }} The warning goes to stderr. The worktrees reach those services again after `bay start develop`.
