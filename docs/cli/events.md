@@ -18,12 +18,9 @@ $ bay events feat/warp-drive --since 30s --until 0s
 2026-11-24 10:00:00  container  stop           orbit-feat-warp-drive-sol-1
 2026-11-24 10:00:00  container  die            orbit-feat-warp-drive-sol-1  exit 143
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-courier-1  signal 15
-2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-portal-1  signal 15
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-bridge-1  signal 15
+2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-portal-1  signal 15
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-relay-1  signal 15
-2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_bay
-2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_default
-2026-11-24 10:00:00  container  stop           orbit-feat-warp-drive-bridge-1
 ...
 ```
 

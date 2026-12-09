@@ -16,7 +16,7 @@ offset     8524
 project    orbit-feat-warp-drive
 host       feat-warp-drive.orbit.localhost
 path       ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
-base       e6f3715df5f7fd4989a25f99880074dcc588e401
+base       1772dd0db33ffc8c4dd2302f192cc85c45e5e10f
 state      ~/code/bay/scenario/orbit/.git/worktrees/orbit-feat-warp-drive/bay
 
 ITEM             MODE     FROM
@@ -27,10 +27,15 @@ portal-local     copy
 db_data          skip
 archive_data     skip
 bundle           share    main
+api              fresh
+workers          fresh
+queue            fresh
+front            fresh
 db               share    main
 infra            share    main
 archive          share    main
 survey           share    main
+outposts         skip
 dashboards       skip
 ```
 
@@ -52,13 +57,18 @@ $ bay inspect feat/warp-drive --json
     "db_data": "skip",
     "archive_data": "skip",
     "bundle": "share",
+    "api": "fresh",
+    "workers": "fresh",
+    "queue": "fresh",
+    "front": "fresh",
     "db": "share",
     "infra": "share",
     "archive": "share",
     "survey": "share",
+    "outposts": "skip",
     "dashboards": "skip"
   },
-  "base": "e6f3715df5f7fd4989a25f99880074dcc588e401",
+  "base": "1772dd0db33ffc8c4dd2302f192cc85c45e5e10f",
   "owns": {
     "worktree": true,
     "branch": true

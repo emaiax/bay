@@ -98,7 +98,7 @@ func TestSlotByHashTriesTheNextKeyWhileTheHostIsBusy(t *testing.T) {
 }
 
 func TestSlotByHashWithNoRoom(t *testing.T) {
-	_, _, err := SlotByHash([]string{"32000"}, "saf/x", nil, nil, always)
+	_, _, err := SlotByHash([]string{"32000"}, "feat/x", nil, nil, always)
 	if err == nil || err.Error() != "port 32000 of main leaves no room for a worktree below 32767" {
 		t.Errorf("err = %v", err)
 	}

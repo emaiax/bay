@@ -17,22 +17,17 @@ $ bay undock feat/star-map
   0.1s  cargo      drop volumes       skip: no volume
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-archive-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-barnard-1  50ms
-  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-barnard-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-cartographer-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-comms-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-customs-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-gliese-1  50ms
-  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-gliese-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-hangar-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-proxima-1  50ms
-  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-proxima-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-sirius-1  50ms
-  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-sirius-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-survey-north-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-survey-south-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-terra-1  50ms
   0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-trappist-1  50ms
-  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-star-map_bay  50ms
   0.1s  network    remove             orbit-feat-star-map_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -53,22 +48,17 @@ would run docker compose -p orbit-feat-star-map down --remove-orphans
 [cargo drop volumes] skip: no volume
 would disconnect orbit-archive-1 from orbit-feat-star-map_bay
 would disconnect orbit-barnard-1 from orbit-feat-star-map_bay
-would disconnect orbit-barnard-outpost-1 from orbit-feat-star-map_bay
 would disconnect orbit-cartographer-1 from orbit-feat-star-map_bay
 would disconnect orbit-comms-1 from orbit-feat-star-map_bay
 would disconnect orbit-customs-1 from orbit-feat-star-map_bay
 would disconnect orbit-gliese-1 from orbit-feat-star-map_bay
-would disconnect orbit-gliese-outpost-1 from orbit-feat-star-map_bay
 would disconnect orbit-hangar-1 from orbit-feat-star-map_bay
 would disconnect orbit-proxima-1 from orbit-feat-star-map_bay
-would disconnect orbit-proxima-outpost-1 from orbit-feat-star-map_bay
 would disconnect orbit-sirius-1 from orbit-feat-star-map_bay
-would disconnect orbit-sirius-outpost-1 from orbit-feat-star-map_bay
 would disconnect orbit-survey-north-1 from orbit-feat-star-map_bay
 would disconnect orbit-survey-south-1 from orbit-feat-star-map_bay
 would disconnect orbit-terra-1 from orbit-feat-star-map_bay
 would disconnect orbit-trappist-1 from orbit-feat-star-map_bay
-would disconnect orbit-trappist-outpost-1 from orbit-feat-star-map_bay
 would remove network orbit-feat-star-map_bay if it exists
 [cargo run after undock] skip: no after command
 would remove the state file and docker-compose.override.yml of ~/code/orbit-star-map
@@ -81,19 +71,19 @@ With `--remove-worktree`, on `feat/warp-drive`:
 ```console
 $ bay undock feat/warp-drive --remove-worktree
   0.1s  cargo      run before undock  skip: no before command
-  0.1s  compose    bridge             Stopped
-  0.1s  compose    courier            Stopped
-  0.1s  compose    portal             Stopped
   0.1s  compose    relay              Stopped
-  0.1s  compose    portal             Removed
-  0.1s  compose    relay              Removed
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    portal             Stopped
+  0.1s  compose    courier            Stopped
   0.1s  compose    bridge             Removed
+  0.1s  compose    relay              Removed
+  0.1s  compose    portal             Removed
   0.1s  compose    courier            Removed
-  0.1s  compose    sol                Stopped
   0.1s  compose    probe              Stopped
+  0.1s  compose    sol                Stopped
+  0.1s  compose    probe              Removed
   0.1s  compose    sol                Removed
   0.1s  compose    fleet              Stopped
-  0.1s  compose    probe              Removed
   0.1s  compose    fleet              Removed
   0.1s  compose    launchpad          Stopped
   0.1s  compose    launchpad          Removed
@@ -114,22 +104,17 @@ $ bay undock feat/warp-drive --remove-worktree
   0.1s  cargo      drop volumes       11 volumes of the dock
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-archive-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-cartographer-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-comms-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-customs-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-hangar-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-north-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-south-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-terra-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -163,22 +148,17 @@ would remove volume orbit-feat-warp-drive_terra_data
 would remove volume orbit-feat-warp-drive_trappist_data
 would disconnect orbit-archive-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-barnard-1 from orbit-feat-warp-drive_bay
-would disconnect orbit-barnard-outpost-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-cartographer-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-comms-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-customs-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-gliese-1 from orbit-feat-warp-drive_bay
-would disconnect orbit-gliese-outpost-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-hangar-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-proxima-1 from orbit-feat-warp-drive_bay
-would disconnect orbit-proxima-outpost-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-sirius-1 from orbit-feat-warp-drive_bay
-would disconnect orbit-sirius-outpost-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-survey-north-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-survey-south-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-terra-1 from orbit-feat-warp-drive_bay
 would disconnect orbit-trappist-1 from orbit-feat-warp-drive_bay
-would disconnect orbit-trappist-outpost-1 from orbit-feat-warp-drive_bay
 would remove network orbit-feat-warp-drive_bay if it exists
 [cargo run after undock] skip: no after command
 would remove the state file and docker-compose.override.yml of ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive

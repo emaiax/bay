@@ -20,19 +20,51 @@ run_bay() {
 
 FAILED_CHECKS=0
 
-# hide COMMAND...: runs COMMAND without its output. With ORBIT_VERBOSE=1, which --verbose sets, the output goes to
-# stderr instead: the screen, and never the logs of docs-cli, which keep only what the docs print.
-hide() { if [ "${ORBIT_VERBOSE:-}" = 1 ]; then "$@" >&2; else "$@" >/dev/null 2>&1; fi; }
+# hide COMMAND...: runs COMMAND without its output, unless it fails: then the output goes to stderr, so a group that a
+# failed command stops says why. With ORBIT_VERBOSE=1, which --verbose sets, the output always goes to stderr. stderr is
+# the screen, and never the logs of docs-cli, which keep only what the docs print.
+hide() {
+  if [ "${ORBIT_VERBOSE:-}" = 1 ]; then "$@" >&2; return; fi
+  local output status=0
+  output=$("$@" 2>&1) || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "  hidden command exited $status: $*" >&2
+    indent "$output" >&2
+  fi
+  return "$status"
+}
+
+# try COMMAND...: hide for a command that may fail with nothing wrong, such as a cleanup that finds nothing to remove.
+try() { if [ "${ORBIT_VERBOSE:-}" = 1 ]; then "$@" >&2; else "$@" >/dev/null 2>&1; fi; }
+
+# indent TEXT: TEXT with each line under the "got:" of a failed check.
+indent() { printf '%s\n' "$1" | sed 's/^/                  /'; }
 
 group() { echo "== $1"; }
 
 pass() { echo "  ok    $1"; }
 
+# The output that a failed check printed last. The next checks of the same output point at it instead of printing it again.
+SHOWN_OUTPUT=
+
+# fail DESCRIPTION EXPECTED ACTUAL [OUTPUT]: prints ACTUAL whole, then OUTPUT, the whole output of the command checked.
 fail() {
-  local description=$1 expected=$2 actual=$3
+  local description=$1 expected=$2 actual=$3 output=${4-}
   echo "  FAIL  $description"
   echo "        expected: $expected"
-  echo "        got:      $actual"
+  if [[ $actual == *$'\n'* ]]; then
+    echo "        got:"
+    indent "$actual"
+  else
+    echo "        got:      $actual"
+  fi
+  if [ -n "$output" ] && [ "$output" = "$SHOWN_OUTPUT" ]; then
+    echo "        output:   as above"
+  elif [ -n "$output" ]; then
+    echo "        output:"
+    indent "$output"
+    SHOWN_OUTPUT=$output
+  fi
   FAILED_CHECKS=$((FAILED_CHECKS + 1))
 }
 
@@ -42,12 +74,20 @@ check() {
   if [ "$expected" = "$actual" ]; then pass "$description"; else fail "$description" "$expected" "$actual"; fi
 }
 
+# exits DESCRIPTION EXPECTED OUTPUT: $exit_code, of the command before, is EXPECTED. OUTPUT is the whole output of that
+# command, which a failure prints, and ORBIT_VERBOSE=1 prints to stderr either way.
+exits() {
+  local description=$1 expected=$2 output=$3
+  [ "${ORBIT_VERBOSE:-}" != 1 ] || printf '%s\n' "$output" >&2
+  if [ "$expected" = "$exit_code" ]; then pass "$description"; else fail "$description" "$expected" "$exit_code" "$output"; fi
+}
+
 # contains DESCRIPTION TEXT OUTPUT: OUTPUT has TEXT somewhere
 contains() {
   local description=$1 text=$2 output=$3
   case "$output" in
     *"$text"*) pass "$description" ;;
-    *) fail "$description" "a line with: $text" "$(printf '%s' "$output" | tail -n 3)" ;;
+    *) fail "$description" "a line with: $text" "no such line" "$output" ;;
   esac
 }
 
@@ -99,7 +139,7 @@ need_main() {
 }
 
 # remove_worktree BRANCH: the worktree of BRANCH and everything bay made for it, in whatever state it is.
-remove_worktree() { hide "$BAY" undock "$1" --remove-worktree --force || true; }
+remove_worktree() { try "$BAY" undock "$1" --remove-worktree --force || true; }
 
 # Takes the dashboards item out of .bay.yaml, so a worktree made now gets it later through bay reset.
 drop_dashboards_item() {

@@ -78,6 +78,25 @@ Run these steps on a project with no volumes, for example after "Remove the stac
 3. Run `../../bin/bay dock feat/x --yes`, or any other command of `bay`. Use `../../bin/bay`, not the `bay` on `PATH`: it runs the code of this checkout. Expected: a line per action, then the URLs. The worktree lives in `.worktrees/orbit-feat-x/`.
 4. To start over, from the root of `bay`, run `just orbit-reset`. It asks, then removes every Compose project, volume and network named `orbit` or `orbit-*`, removes `.git` and `.worktrees` of this directory, and runs `just orbit-init` again.
 
+### The service items of .bay.yaml
+
+`.bay.yaml` splits the services into items a worktree takes one by one. A plain `bay dock` runs the four app items fresh and shares the rest of main, except `outposts` and `dashboards`, which it skips. Pick another mode with `--inherit <item>=<mode>`, as in `bay dock feat/x --inherit api=share --inherit front=fresh`.
+
+| Item         | Services                                     | `ask`        | Default | Why it is apart                                                    |
+| ------------ | -------------------------------------------- | ------------ | ------- | ------------------------------------------------------------------ |
+| `api`        | `sol`, `probe`                               | share, fresh | fresh   | a front end branch can use main's api                              |
+| `workers`    | `fleet`, `courier`                           | share, fresh | fresh   | an api branch that does not change the jobs can use main's workers |
+| `queue`      | `launchpad`                                  | share, fresh | fresh   | it goes with whoever runs the workers                              |
+| `front`      | `relay`, `portal`, `bridge`                  | share, fresh | fresh   | an api branch can use main's front ends                            |
+| `db`         | the 6 databases                              | share, fresh | share   | the replication chain moves together                               |
+| `outposts`   | the 5 outposts                               | skip, fresh  | skip    | nothing depends on them, and each only reads its colony's replica  |
+| `infra`      | `customs`, `comms`, `hangar`, `cartographer` |              | share   | the infrastructure around `sol`                                    |
+| `archive`    | `archive`                                    | share, fresh | share   | a worktree can run its own, restored from `lua`                    |
+| `survey`     | `survey-north`, `survey-south`               |              | share   | the two nodes index the sky together                               |
+| `dashboards` | the 2 parts catalogs and the 2 queue panels  | skip, fresh  | skip    | optional                                                           |
+
+With `workers` and `queue` shared and `api` fresh, the `sol` of the worktree puts its jobs on the queue of main, and the workers of main run them against the databases of main.
+
 ### Commit in bay, never in orbit
 
 Inside this directory, `git` is the repo of orbit: a `git commit` there stays in that repo and never reaches `bay`. Commit every change to orbit from the root of `bay`, as any other file.

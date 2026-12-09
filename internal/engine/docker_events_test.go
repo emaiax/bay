@@ -12,8 +12,8 @@ import (
 // go to docker as they are.
 func TestEvents(t *testing.T) {
 	fakeDocker(t, `[ "$*" = "events --format {{json .}} --filter type=container --filter type=volume --filter type=network --since 10m --until 0s" ] || { echo "$*" >&2; exit 1; }
-echo '{"Type":"volume","Action":"destroy","Actor":{"ID":"saf_postgres_volume","Attributes":{"driver":"local"}},"timeNano":1795567712945915508}'
-echo '{"Type":"container","Action":"die","Actor":{"ID":"41a4","Attributes":{"name":"saf-api-1","exitCode":"1","com.docker.compose.project":"saf"}},"timeNano":1795567713000000000}'
+echo '{"Type":"volume","Action":"destroy","Actor":{"ID":"orbit_terra_data","Attributes":{"driver":"local"}},"timeNano":1795567712945915508}'
+echo '{"Type":"container","Action":"die","Actor":{"ID":"41a4","Attributes":{"name":"orbit-sol-1","exitCode":"1","com.docker.compose.project":"orbit"}},"timeNano":1795567713000000000}'
 `)
 	var got []Event
 	err := NewDocker(nil, t.TempDir()).Events(t.Context(), "10m", "0s", func(event Event) error { got = append(got, event); return nil })
@@ -21,10 +21,10 @@ echo '{"Type":"container","Action":"die","Actor":{"ID":"41a4","Attributes":{"nam
 		t.Fatal(err)
 	}
 	want := []Event{
-		{Time: time.Unix(0, 1795567712945915508), Type: "volume", Action: "destroy", Name: "saf_postgres_volume",
+		{Time: time.Unix(0, 1795567712945915508), Type: "volume", Action: "destroy", Name: "orbit_terra_data",
 			Attributes: map[string]string{"driver": "local"}},
-		{Time: time.Unix(0, 1795567713000000000), Type: "container", Action: "die", Name: "saf-api-1",
-			Attributes: map[string]string{"name": "saf-api-1", "exitCode": "1", "com.docker.compose.project": "saf"}},
+		{Time: time.Unix(0, 1795567713000000000), Type: "container", Action: "die", Name: "orbit-sol-1",
+			Attributes: map[string]string{"name": "orbit-sol-1", "exitCode": "1", "com.docker.compose.project": "orbit"}},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("events = %+v", got)

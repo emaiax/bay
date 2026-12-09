@@ -10,10 +10,11 @@ Main runs, `feat/warp-drive` exists on no remote, and `--yes` takes the mode of 
 
 ```console
 $ bay dock feat/warp-drive --yes
-  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      17 items
   0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
   0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
-  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, outposts, dashboards
+  0.1s  cargo      resolve modes      [fresh] api, workers, queue, front
   0.1s  cargo      resolve sources    from dock main
   0.1s  worktree   create             worktree orbit-feat-warp-drive from origin/develop
   0.1s  worktree   create             checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
@@ -37,11 +38,6 @@ $ bay dock feat/warp-drive --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  50ms
@@ -49,7 +45,7 @@ $ bay dock feat/warp-drive --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  50ms
-  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 13 services of main
   0.1s  cargo      copy volumes       11 fresh that compose up creates
   0.1s  cargo      copy volumes       [fresh] archive_data
   0.1s  cargo      copy volumes       [fresh] barnard_data
@@ -79,10 +75,11 @@ The plan, with nothing created:
 
 ```console
 $ bay dock feat/warp-drive --dry-run --yes
-  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      17 items
   0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
   0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
-  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, outposts, dashboards
+  0.1s  cargo      resolve modes      [fresh] api, workers, queue, front
 [cargo resolve sources] skip: every share from main
 dry run: nothing created
 would add worktree ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive from origin/develop
@@ -204,7 +201,7 @@ volumes:
   "sol_bundle": !override {"external":true,"name":"orbit_sol_bundle"}
   "relay_bundle": !override {"external":true,"name":"orbit_relay_bundle"}
 would create network orbit-feat-warp-drive_bay
-would connect terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-warp-drive_bay
+would connect terra, proxima, barnard, sirius, gliese, trappist, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-warp-drive_bay
 [cargo copy volumes] skip: no volume in mode copy
 [cargo run after] skip: no after command
 ```
@@ -215,10 +212,11 @@ A worktree that git has already, outside `.worktrees/`, made with `git worktree 
 
 ```console
 $ bay dock feat/star-map --yes
-  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      17 items
   0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
   0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
-  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, outposts, dashboards
+  0.1s  cargo      resolve modes      [fresh] api, workers, queue, front
   0.1s  cargo      resolve sources    from dock main
   0.1s  worktree   create             worktree orbit-star-map
   0.1s  worktree   create             checked out already in ~/code/orbit-star-map
@@ -242,11 +240,6 @@ $ bay dock feat/star-map --yes
   0.1s  docker     network connect    orbit-feat-star-map_bay sirius  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay gliese  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay trappist  50ms
-  0.1s  docker     network connect    orbit-feat-star-map_bay proxima-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-star-map_bay barnard-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-star-map_bay sirius-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-star-map_bay gliese-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-star-map_bay trappist-outpost  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay customs  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay comms  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay hangar  50ms
@@ -254,7 +247,7 @@ $ bay dock feat/star-map --yes
   0.1s  docker     network connect    orbit-feat-star-map_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay survey-south  50ms
-  0.1s  cargo      connect services   dock orbit-feat-star-map_bay to 18 services of main
+  0.1s  cargo      connect services   dock orbit-feat-star-map_bay to 13 services of main
   0.1s  cargo      copy volumes       11 fresh that compose up creates
   0.1s  cargo      copy volumes       [fresh] archive_data
   0.1s  cargo      copy volumes       [fresh] barnard_data
@@ -301,4 +294,3 @@ bay: feat/warp-drive is already docked at ~/code/bay/scenario/orbit/.worktrees/o
 ```
 
 Exit code: 1 for each.
-

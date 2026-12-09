@@ -39,15 +39,18 @@ cargo:
       dotenv: true
   services:
     db:
-      names:
-        [terra, proxima, barnard, sirius, gliese, trappist,
-         proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost]
+      names: [terra, proxima, barnard, sirius, gliese, trappist]
       mode: share
       ask: [share, fresh]
       after:
         fresh:
           - docker compose up -d --wait terra
           - just migrate
+    # nothing depends on the outposts, so a worktree skips them
+    outposts:
+      names: [proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost]
+      mode: skip
+      ask: [skip, fresh]
   volumes:
     db_data:
       names: [terra_data, proxima_data, barnard_data, sirius_data, gliese_data, trappist_data]
