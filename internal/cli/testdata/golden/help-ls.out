@@ -6,9 +6,9 @@ Options:
   [--modes], [--no-modes], [--skip-modes]                 # Add the mode of each item
   [--path], [--no-path], [--skip-path]                    # Add the path of each checkout
   [--containers], [--no-containers], [--skip-containers]  # List the containers of each checkout under its row
-  [--docked], [--no-docked], [--skip-docked]              # List only main and the worktrees bay has a state file for
+  [--all], [--no-all], [--skip-all]                       # Add the worktrees bay has no state file for
   [--verbose], [--no-verbose], [--skip-verbose]           # Log each engine command, cargo command and compose up line, over verbosity
   [--quiet], [--no-quiet], [--skip-quiet]                 # Log only errors, in place of verbosity
   [--debug], [--no-debug], [--skip-debug]                 # Log as --verbose with the level of each line, and write .bay.env
 
-List main and the worktrees, docked or not
+List main and the docked worktrees

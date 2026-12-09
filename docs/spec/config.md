@@ -79,7 +79,7 @@ Rules:
 1. Never use `share` on a database volume: two servers on one data directory corrupt the database. Put the service in `services` with `mode: share` instead.
 2. A volume used only by `share` or `skip` services is skipped: `bay` does not ask or copy, and sets its mode to `skip` (discovered via `docker compose config`).
 3. For a volume in mode `copy`, `bay` stops main's containers that use it, copies it with `cp -a` in a `busybox:1.36` container, and restarts those containers even on failure. The new volume gets `com.docker.compose.project` and `com.docker.compose.volume` labels. A volume with a fixed `name:` shared by main and the worktree exits 1 before main stops. A volume main does not have is not copied: its line says `<main volume> not in main, <worktree volume> starts empty`, since `docker run` would create it empty in main.
-4. A file in mode `share` or `copy` that already exists in the worktree stays. A dotenv file is rewritten by `bay dock` and `bay reset`. A glob resolves in main, matches dotfiles, and excludes directories, `.git` and `.worktrees/`. A name or glob matching nothing in main is skipped with a log line. `bay` writes, links and removes a file only inside the worktree: a path that leaves it through a symlink, such as a directory the branch versions as a link elsewhere, exits 1 with `files: cannot write <name> in the worktree`.
+4. A file in mode `share` or `copy` that already exists in the worktree stays. A dotenv file is rewritten by `bay dock` and `bay reset`. A glob resolves in main, matches dotfiles, and excludes directories, `.git` and `.worktrees/`. A name or glob matching nothing in main is skipped with a log line.
 5. A `share` volume belongs to main; `bay undock` never removes it. `bay dock`, `bay run`, `bay reset` and `bay start` exit 1 before they change anything when main does not have it yet, with `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`: the override marks it `external`, so Compose would fail only at the up, after `bay` made the worktree. A volume that a service in mode `share` mounts in main counts as there, since `bay` starts that service and its up makes the volume. The check runs before `bay` starts any `share` service in main.
 6. A service in mode `skip` gets `scale: 0` in the override like `share`, but creates no network to main and starts nothing in main. Worktree services that `depends_on` it still start. Use `ask: [skip, fresh]` or `--inherit <id>=fresh` to run it in one worktree.
 
@@ -119,7 +119,7 @@ A list of `names` can mix both forms. Rules:
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Interactive terminal                                                 | Menu of modes with cursor on `mode`, or on the recorded mode and source under `bay reset`. Arrows, `j` and `k` move, numbers pick, Enter confirms. Ctrl-C exits 130 with `<id>: no answer` |
 | `--inherit <id>=<mode>`, repeatable, or `--inherits <id>=<mode>,...` | Uses that mode without asking                                                                                                                                                              |
-| No terminal, or `--yes`                                              | Uses `mode` for each item. `--yes` also starts main's `share` services that are down                                                                                                       |
+| No terminal, or `--yes`                                              | Uses `mode` for each item.                                                                                                                                                                 |
 
 `bay` writes the selected modes to the state file. `bay ls --modes` shows them.
 
@@ -157,7 +157,6 @@ For each file, `bay`:
 5. Evaluates each value in `vars` through `bash` with `docs/spec/runtime.md` variables (so `$((BAY_PORT_APP_4000 + 1))` expands), then replaces the first matching key or appends it. `vars` wins over step 4. The expansion keeps the shell of `bay`, even for a variable the `.env` sets.
 6. Appends `# bay:begin`..`# bay:end` with `COMPOSE_PROJECT_NAME`, `BAY_HOST` and each `BAY_PORT_*`.
 7. Replaces a symlink instead of writing through it to main.
-8. Gives the file the mode of the file it read in step 2, or `0600` when there is none, so a `0600` `.env` with a password stays `0600`.
 
 A var cannot start with `BAY_` or be `COMPOSE_PROJECT_NAME`. Plain `copy` files without `dotenv: true` keep main's ports unchanged.
 

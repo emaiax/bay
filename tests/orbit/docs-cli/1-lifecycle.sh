@@ -33,10 +33,10 @@ run_bay events feat/warp-drive --since 30s --until 0s
 # Two worktrees that git made, which bay has no state file for: one on a branch, one on a detached HEAD.
 hide git worktree add -q .worktrees/sketch -b feat/sketch
 hide git worktree add -q --detach .worktrees/probe-a
-run_bay ls
+run_bay ls --all
 run_bay switch feat/sketch
 # From inside the worktree, its row is the one with *.
-(cd .worktrees/orbit-feat-warp-drive && run_bay ls --docked)
+(cd .worktrees/orbit-feat-warp-drive && run_bay ls)
 hide git worktree remove .worktrees/probe-a
 hide git worktree remove .worktrees/sketch
 hide git branch -D feat/sketch

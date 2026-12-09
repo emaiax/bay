@@ -31,7 +31,7 @@ func (r *runner) create(ctx context.Context, opts *options, flow pipeline.Pipeli
 		return err
 	}
 	st := r.newState(ws)
-	st.Branch, st.Answers, st.Confirm, st.DryRun = branch, answers, r.confirm(opts), opts.bools["dry-run"]
+	st.Branch, st.Answers, st.DryRun = branch, answers, opts.bools["dry-run"]
 	if err := flow.Run(ctx, st); err != nil {
 		return err
 	}
@@ -56,7 +56,6 @@ func runStart(r *runner, ctx context.Context, opts *options, args []string) erro
 	if err != nil {
 		return err
 	}
-	st.Confirm = r.confirm(opts)
 	if err := workflow.BaysStart().Run(ctx, st); err != nil {
 		return err
 	}
@@ -76,7 +75,6 @@ func runLink(r *runner, ctx context.Context, opts *options, args []string) error
 	if err != nil {
 		return err
 	}
-	st.Confirm = r.confirm(opts)
 	return workflow.BaysLink().Run(ctx, st)
 }
 

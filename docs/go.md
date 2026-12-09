@@ -26,8 +26,8 @@ Go comes from the `golang` image of `scenario/bay/Dockerfile` and the `go` direc
 
 - `go.mod` declares `module github.com/emaiax/bay`. Every import of this repo starts with that path.
 - The standard library first: `os/exec`, `encoding/json`, `path/filepath`, `io/fs`, `hash/crc32`, `net`, `syscall`, `runtime/debug`, `errors`, `slices` and `maps` cover most needs.
-- Runtime dependencies: `spf13/cobra` parses commands and flags and prints help. `spf13/pflag` is the flag set under it: `cli` adds each option to it and reads its error types, so a wrong flag exits 2 by type. `charmbracelet/huh` draws the questions on a terminal. `go.yaml.in/yaml/v3` parses `.bay.yaml`: it is the import path the YAML organization maintains ([yaml/go-yaml](https://github.com/yaml/go-yaml)), and `gopkg.in/yaml.v3` is archived ([go-yaml/yaml](https://github.com/go-yaml/yaml)). `bmatcuk/doublestar/v4` resolves the globs of `cargo.files` as `Dir.glob` does, with `**` and braces, which `path/filepath.Glob` lacks. `golang.org/x/sys/unix` gives the names of signals and the real cwd, which `syscall` lacks. `golang.org/x/term` checks whether a file descriptor is a terminal (`term.IsTerminal`) and reads its size (`term.GetSize`). `mattn/go-runewidth` gives the width of a line on the terminal, with wide characters counted twice, so `cli.Log` knows how many rows a wrapped line takes.
-- Test-only: `santhosh-tekuri/jsonschema/v6` validates the YAML examples against `schema/v1/config.json` in `internal/config/contract_test.go`, next to `config.Load`. `bay` never reads the schema at run time.
+- Runtime dependencies: `spf13/cobra` parses commands and flags and prints help. `charmbracelet/huh` draws the questions on a terminal. `go.yaml.in/yaml/v3` parses `.bay.yaml`: it is the import path the YAML organization maintains ([yaml/go-yaml](https://github.com/yaml/go-yaml)), and `gopkg.in/yaml.v3` is archived ([go-yaml/yaml](https://github.com/go-yaml/yaml)). `bmatcuk/doublestar/v4` resolves the globs of `cargo.files` as `Dir.glob` does, with `**` and braces, which `path/filepath.Glob` lacks. `golang.org/x/sys/unix` gives the names of signals and the real cwd, which `syscall` lacks. `golang.org/x/term` checks whether a file descriptor is a terminal (`term.IsTerminal`) and reads its size (`term.GetSize`).
+- Test-only: a JSON Schema validator for `internal/config/contract_test.go`, which checks `schema/v1/config.json` against `config.Load`. The PR that adds the test names the library. `bay` never reads the schema at run time.
 - Add a dependency only when the standard library would need more than a page of code. Name the module and the reason in the PR.
 
 ## What each package is for
@@ -277,7 +277,7 @@ No step undoes another, and `pipeline` has no rollback hook. A failure keeps wha
 3. Write `Run`. If it changes anything, write `DryRun`, which names the same change. Otherwise embed `pipeline.ReadOnly`.
 4. Write `<ns>_<name>_test.go`: table-driven, with `enginetest.Fake`, one case per mode.
 5. Add the step to its workflow in `internal/bay/workflow`.
-6. Update `docs/bay.md`. If the output changes, run `just orbit-docs` and commit `docs/cli/`.
+6. Update `docs/bay.md`. If the output changes, edit `docs/cli/` to match by hand: `just orbit-docs` re-records it on request and before a release.
 7. Run `just check`. Expected: both recipes pass, exit 0.
 
 ## Add a command
@@ -286,7 +286,7 @@ No step undoes another, and `pipeline` has no rollback hook. A failure keeps wha
 2. Create `internal/cli/<command>.go` with the function that builds its `*cobra.Command`, and add it to the root.
 3. In `RunE`, get the `Workspace` and `Stack` from `target.go`, run its workflow, and print through `report`.
 4. Test it through `cli.Run` in `internal/cli`: output and exit code together.
-5. Run `just orbit-docs` and commit `docs/cli/<command>.md`.
+5. Write `docs/cli/<command>.md` by hand and add its example to `tests/orbit/docs-cli/`: `just orbit-docs` re-records it on request and before a release.
 6. Run `just check`. Expected: both recipes pass, exit 0.
 
 ## Where this guide does not apply

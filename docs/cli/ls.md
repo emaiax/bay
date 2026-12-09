@@ -9,20 +9,20 @@ The sandbox of `docs/cli/README.md`, section "The orbit examples".
 With `feat/warp-drive` stopped by `bay stop`, `feat/sketch` made by `git worktree add`, and `probe-a` by `git worktree add --detach`:
 
 ```console
-$ bay ls
+$ bay ls --all
   DOCK  BRANCH                      HOST                             CONTAINERS
 * main  develop (main)              orbit.localhost                  29/30
   1     feat/warp-drive             feat-warp-drive.orbit.localhost  0/8
   -     feat/sketch                 -                                -
-  -     (detached 88c965b) probe-a  -                                -
+  -     (detached e80c14d) probe-a  -                                -
 ```
 
 Exit code: 0. The `*` marks main, the checkout bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
 
-From inside the worktree of `feat/warp-drive`, `--docked` leaves out the worktrees with no state file, and the `*` moves to dock 1:
+From inside the worktree of `feat/warp-drive`, `bay ls` leaves out the worktrees with no state file, and the `*` moves to dock 1:
 
 ```console
-$ bay ls --docked
+$ bay ls
   DOCK  BRANCH           HOST                             CONTAINERS
   main  develop (main)   orbit.localhost                  29/30
 * 1     feat/warp-drive  feat-warp-drive.orbit.localhost  0/8
@@ -35,8 +35,8 @@ Both columns of the options, with `feat/warp-drive` running:
 ```console
 $ bay ls --modes --volumes
   DOCK  BRANCH           HOST                             CONTAINERS  VOLUMES  MODES
-* main  develop (main)   orbit.localhost                  29/30       289.7MB
-  1     feat/warp-drive  feat-warp-drive.orbit.localhost  7/8         0B       idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share api=fresh workers=fresh queue=fresh front=fresh db=share infra=share archive=share survey=share outposts=skip dashboards=skip
+* main  develop (main)   orbit.localhost                  29/30       290.3MB
+  1     feat/warp-drive  feat-warp-drive.orbit.localhost  7/8         0B       idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
 ```
 
 Exit code: 0. The worktree shares `sol_bundle` and `relay_bundle` with main, so it owns 0B of volumes. On a host with 10GB of volumes, `docker system df -v` behind `--volumes` took 40s.
@@ -84,7 +84,7 @@ Exit code: 0. `sol` exited 143, the code of a SIGTERM. `probe` is the job, which
 
 ## Entry
 
-The Cobra command `ls` in `internal/cli` calls `workflow.BaysList` with `Workspace`, `Volumes` from `--volumes`, `Modes` from `--modes`, `Path` from `--path`, `Containers` from `--containers` and `Docked` from `--docked`. It prints the state with `cli.CheckoutTable`.
+The Cobra command `ls` in `internal/cli` calls `workflow.BaysList` with `Workspace`, `Volumes` from `--volumes`, `Modes` from `--modes`, `Path` from `--path`, `Containers` from `--containers` and `All` from `--all`. It prints the state with `cli.CheckoutTable`.
 
 ## Where the columns come from
 
@@ -107,7 +107,7 @@ flowchart LR
 
 | # | Step                     | Dry run | Does                                                                                                                                                                                                                                                     | Writes |
 | - | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1 | `step.ListReadCheckouts` | `Run`   | Main and the worktrees into `Checkouts`, the ones with no state file into `Undocked` and, unless `--docked`, into `Checkouts` too, every container in one call into `ContainersOf`, and with `--volumes` every volume size in one more call into `Sizes` | state  |
+| 1 | `step.ListReadCheckouts` | `Run`   | Main and the worktrees into `Checkouts`, the ones with no state file into `Undocked` and, with `--all`, into `Checkouts` too, every container in one call into `ContainersOf`, and with `--volumes` every volume size in one more call into `Sizes` | state  |
 | 2 | `step.ListWarnBroken`    | `Run`   | `bay: skipped <path>` on stderr for each worktree `worktree.Checkouts.All` skipped for a broken state file. `cli.Log.Warn`, so `--quiet` hides it                                                                                                        | stderr |
 | 3 | `step.ListWarnOrphans`   | `Run`   | `bay: <branch> runs <project> but has no state file` on stderr for each worktree of `Undocked` whose project has containers in `ContainersOf` and belongs to no docked checkout. `cli.Log.Warn`                                                          | stderr |
 

@@ -36,7 +36,7 @@ func (s CargoConnectServices) Run(ctx context.Context, st *bay.State) error {
 	}
 	var found []running
 	for _, p := range list {
-		r, err := runningIn(ctx, st, s, p, "bay link")
+		r, err := runningIn(ctx, st, s, p)
 		if err != nil {
 			return err
 		}
@@ -79,7 +79,7 @@ func (s CargoConnectServices) DryRun(ctx context.Context, st *bay.State) error {
 		return err
 	}
 	for _, p := range list {
-		if _, err := runningIn(ctx, st, s, p, "bay link"); err != nil {
+		if _, err := runningIn(ctx, st, s, p); err != nil {
 			return err
 		}
 		st.Workspace.Log.Plan("would connect " + strings.Join(p.services, ", ") + " of " + p.name + " to " +

@@ -67,10 +67,8 @@ func (p provider) started(service string) string {
 	return p.name + ":" + service
 }
 
-// runningIn gives the containers of each service of the provider. Those not running start once state.Confirm says
-// yes, and it checks every service first, so a refusal leaves nothing half done.
-func runningIn(ctx context.Context, st *bay.State, step interface{ Label() string }, p provider,
-	retryWith string) ([]running, error) {
+// runningIn gives the containers of each service of the provider. Those not running start, once per run.
+func runningIn(ctx context.Context, st *bay.State, step interface{ Label() string }, p provider) ([]running, error) {
 	found, err := containersOf(ctx, st, p)
 	if err != nil {
 		return nil, err
@@ -86,16 +84,6 @@ func runningIn(ctx context.Context, st *bay.State, step interface{ Label() strin
 		return found, nil
 	}
 	names := strings.Join(stopped, ", ")
-	ok := false
-	if st.Confirm != nil {
-		if ok, err = st.Confirm(names + " not running in " + p.name + ". Start them?"); err != nil {
-			return nil, err
-		}
-	}
-	if !ok {
-		return nil, bay.Error{Message: names + " not running in " + p.name + ". Start it in " + p.name + ", then run " +
-			retryWith}
-	}
 	for _, service := range stopped {
 		st.StartedInMain = append(st.StartedInMain, p.started(service))
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/emaiax/bay/internal/worktree"
 )
 
-// ListReadCheckouts reads main, the worktrees, docked or not unless --docked, and every container for bay ls. Only --volumes reads the volume sizes:
+// ListReadCheckouts reads main, the worktrees, the docked ones, and with --all the others too, and every container for bay ls. Only --volumes reads the volume sizes:
 // docker system df -v reads every volume and image, which takes seconds to minutes.
 type ListReadCheckouts struct{ pipeline.ReadOnly }
 
@@ -26,7 +26,7 @@ func (ListReadCheckouts) Run(ctx context.Context, st *bay.State) error {
 		return err
 	}
 	st.Checkouts, st.Undocked = append([]worktree.Checkout{main}, all...), checkouts.Undocked
-	if !st.DockedFlag {
+	if st.AllFlag {
 		st.Checkouts = append(st.Checkouts, st.Undocked...)
 	}
 	if st.ContainersOf, err = st.Workspace.Engine.Containers(ctx); err != nil {

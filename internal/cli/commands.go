@@ -40,7 +40,6 @@ var createOptions = []option{
 // specs are the 17 commands of bay and the hidden shell-init, in a fixed order: they register with Cobra in it, the
 // methods notFound searches and the suggestions for a typo follow it, and bay help lists each group in it.
 func specs() []spec {
-	yes := option{name: "yes", desc: "Start the services of main in mode share without a question"}
 	return []spec{
 		{name: "init", usage: "init", desc: "Write a draft config of the repo from docker compose config", run: runInit,
 			options: []option{
@@ -66,13 +65,13 @@ func specs() []spec {
 		{name: "prune", usage: "prune", desc: "Remove the worktrees whose branch is merged",
 			options: []option{{name: "yes", desc: "Remove without a question"}}, run: runPrune},
 		{name: "link", arg: argCheckout, usage: "link [BRANCH | DOCK]", desc: "Connect the containers of main in mode share to the network of the worktree",
-			max: 1, options: []option{yes}, run: runLink},
-		{name: "ls", usage: "ls", desc: "List main and the worktrees, docked or not", run: runLs, options: []option{
+			max: 1, run: runLink},
+		{name: "ls", usage: "ls", desc: "List main and the docked worktrees", run: runLs, options: []option{
 			{name: "volumes", desc: "Add the size of the volumes, slow: docker system df reads them all"},
 			{name: "modes", desc: "Add the mode of each item"},
 			{name: "path", desc: "Add the path of each checkout"},
 			{name: "containers", desc: "List the containers of each checkout under its row"},
-			{name: "docked", desc: "List only main and the worktrees bay has a state file for"},
+			{name: "all", desc: "Add the worktrees bay has no state file for"},
 		}},
 		{name: "switch", arg: argWorktree, usage: "switch [BRANCH | DOCK]", max: 1, run: runSwitch,
 			desc:    "Print the path of a checkout, picked from a menu without one, for the function of bay shell-init to cd into",
@@ -87,7 +86,7 @@ func specs() []spec {
 		// help takes a second argument, a subcommand, which bay has no use for.
 		{name: "help", arg: argCommand, usage: "help [COMMAND]", desc: "Describe available commands or one specific command", max: 2, run: runHelp},
 		{name: "start", arg: argCheckout, group: engineCommands, usage: "start [BRANCH | DOCK]", desc: "Connect the services of main and start the containers of the checkout",
-			max: 1, options: []option{yes}, run: runStart},
+			max: 1, run: runStart},
 		{name: "stop", arg: argCheckout, group: engineCommands, usage: "stop [BRANCH | DOCK]", desc: "Stop the containers of the checkout and keep them", max: 1,
 			run: runStop},
 		{name: "ps", arg: argCheckout, group: engineCommands, usage: "ps [BRANCH | DOCK]", desc: "List the containers of the checkout, running or not", max: 1,

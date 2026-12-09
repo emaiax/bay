@@ -27,15 +27,20 @@ $ bay reset feat/warp-drive --keep-volumes --yes
   0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604)
   0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:21524)
   0.1s  worktree   write override     docker-compose.override.yml
-  0.1s  worktree   write state        modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share api=fresh workers=fresh queue=fresh front=fresh db=share infra=share archive=share survey=share outposts=skip dashboards=skip
+  0.1s  worktree   write state        modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
   0.1s  network    create             orbit-feat-warp-drive_bay already exists
-  0.1s  cargo      connect services   13 services already on orbit-feat-warp-drive_bay
+  0.1s  cargo      connect services   18 services already on orbit-feat-warp-drive_bay
   0.1s  cargo      connect services   terra
   0.1s  cargo      connect services   proxima
   0.1s  cargo      connect services   barnard
   0.1s  cargo      connect services   sirius
   0.1s  cargo      connect services   gliese
   0.1s  cargo      connect services   trappist
+  0.1s  cargo      connect services   proxima-outpost
+  0.1s  cargo      connect services   barnard-outpost
+  0.1s  cargo      connect services   sirius-outpost
+  0.1s  cargo      connect services   gliese-outpost
+  0.1s  cargo      connect services   trappist-outpost
   0.1s  cargo      connect services   customs
   0.1s  cargo      connect services   comms
   0.1s  cargo      connect services   hangar
@@ -88,26 +93,26 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  cargo      resolve sources    skip: every share from main
   0.1s  cargo      run before undock  skip: no before command
   0.1s  containers remove             orbit-feat-warp-drive
- Container orbit-feat-warp-drive-bridge-1 Stopping 
- Container orbit-feat-warp-drive-courier-1 Stopping 
  Container orbit-feat-warp-drive-portal-1 Stopping 
  Container orbit-feat-warp-drive-relay-1 Stopping 
+ Container orbit-feat-warp-drive-bridge-1 Stopping 
+ Container orbit-feat-warp-drive-courier-1 Stopping 
+ Container orbit-feat-warp-drive-bridge-1 Stopped 
+ Container orbit-feat-warp-drive-bridge-1 Removing 
+ Container orbit-feat-warp-drive-bridge-1 Removed 
  Container orbit-feat-warp-drive-relay-1 Stopped 
  Container orbit-feat-warp-drive-relay-1 Removing 
  Container orbit-feat-warp-drive-relay-1 Removed 
- Container orbit-feat-warp-drive-courier-1 Stopped 
- Container orbit-feat-warp-drive-courier-1 Removing 
- Container orbit-feat-warp-drive-bridge-1 Stopped 
- Container orbit-feat-warp-drive-bridge-1 Removing 
- Container orbit-feat-warp-drive-courier-1 Removed 
  Container orbit-feat-warp-drive-portal-1 Stopped 
  Container orbit-feat-warp-drive-portal-1 Removing 
- Container orbit-feat-warp-drive-bridge-1 Removed 
+ Container orbit-feat-warp-drive-courier-1 Stopped 
+ Container orbit-feat-warp-drive-courier-1 Removing 
  Container orbit-feat-warp-drive-portal-1 Removed 
  Container orbit-feat-warp-drive-sol-1 Stopping 
  Container orbit-feat-warp-drive-probe-1 Stopping 
  Container orbit-feat-warp-drive-probe-1 Stopped 
  Container orbit-feat-warp-drive-probe-1 Removing 
+ Container orbit-feat-warp-drive-courier-1 Removed 
  Container orbit-feat-warp-drive-probe-1 Removed 
  Container orbit-feat-warp-drive-sol-1 Stopped 
  Container orbit-feat-warp-drive-sol-1 Removing 
@@ -136,7 +141,7 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_south_data
   0.1s  cargo      drop volumes       orbit-feat-warp-drive_terra_data
   0.1s  cargo      drop volumes       orbit-feat-warp-drive_trappist_data
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay ×13  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay ×18  50ms
   0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -153,14 +158,19 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×13  50ms
-  0.1s  cargo      connect services   connected 13 services to orbit-feat-warp-drive_bay
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×18  50ms
+  0.1s  cargo      connect services   connected 18 services to orbit-feat-warp-drive_bay
   0.1s  cargo      connect services   terra
   0.1s  cargo      connect services   proxima
   0.1s  cargo      connect services   barnard
   0.1s  cargo      connect services   sirius
   0.1s  cargo      connect services   gliese
   0.1s  cargo      connect services   trappist
+  0.1s  cargo      connect services   proxima-outpost
+  0.1s  cargo      connect services   barnard-outpost
+  0.1s  cargo      connect services   sirius-outpost
+  0.1s  cargo      connect services   gliese-outpost
+  0.1s  cargo      connect services   trappist-outpost
   0.1s  cargo      connect services   customs
   0.1s  cargo      connect services   comms
   0.1s  cargo      connect services   hangar
@@ -229,7 +239,7 @@ Without `--keep-volumes`, `workflow.BaysReset`:
 | 6  | `step.WorktreePickRef`                                               | `Run`                     | The commit the checkout has, with a detached HEAD too                                                                                                            | the state             |
 | 7  | `step.WorktreeCheckRef`                                              | `Run`                     | That commit does not commit the override                                                                                                                         | nothing               |
 | 8  | `step.CargoCheckSharedVolumes`                                       | `Run`                     | Main has each volume in mode `share`, as `bay dock`                                                                                                              | nothing               |
-| 9  | `step.CargoCheckSharedServices`                                      | `Run`                     | Each service in mode `share` runs in main or in the dock it comes from, or starts there after `Confirm`                                                          | nothing               |
+| 9  | `step.CargoCheckSharedServices`                                      | `Run`                     | Each service in mode `share` runs in main or in the dock it comes from, or starts there                                                                          | nothing               |
 | 10 | `step.CargoConfirmDrop`                                              | `Run`, which asks nothing | Reads the files `step.CargoDropFiles` would remove, then asks before it removes the containers and the volumes it names                                          | the state             |
 | 11 | `step.CargoRunBeforeUndock`                                          | `DryRun`                  | The `before.undock` commands of each cargo, with the modes the worktree had, as `bay undock`. None with `--skip-hooks`                                           | what the commands do  |
 | 12 | `workflow.ContainersRemove`                                          | `DryRun`                  | `docker compose down --remove-orphans`, as `bay undock`                                                                                                          | containers            |
@@ -250,7 +260,7 @@ With `--keep-volumes`, `workflow.BaysResetKeepVolumes`:
 | 2  | `step.WorktreeCheckConsumers`   | `Run`                          | As `bay reset` without `--keep-volumes`, for an item that leaves `fresh` only: the containers stay                                                              | nothing                       |
 | 3  | `step.CargoResolveSources`      | `Run`                          | As `bay reset` without `--keep-volumes`, into `Sources` and `Stack`                                                                                             | the state                     |
 | 4  | `step.CargoCheckSharedVolumes`  | `Run`                          | Main has each volume in mode `share`, as `bay dock`                                                                                                             | nothing                       |
-| 5  | `step.CargoCheckSharedServices` | `Run`                          | Each service in mode `share` runs in main or in the dock it comes from, or starts there after `Confirm`                                                         | nothing                       |
+| 5  | `step.CargoCheckSharedServices` | `Run`                          | Each service in mode `share` runs in main or in the dock it comes from, or starts there                                                                         | nothing                       |
 | 6  | `step.CargoBringFiles`          | `DryRun`                       | Brings a new item of `files`. A file the worktree has stays                                                                                                     | files of the worktree         |
 | 7  | `step.CargoRewriteFiles`        | `DryRun`                       | Each dotenv file again, with the ports of the services the worktree now runs                                                                                    | env files                     |
 | 8  | `step.WorktreeWriteOverride`    | `DryRun`                       | The override for the new modes. Fails first on a port moved outside 1 to 65535                                                                                  | `docker-compose.override.yml` |
