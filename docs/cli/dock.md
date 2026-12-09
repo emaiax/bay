@@ -11,11 +11,12 @@ Main runs, `feat/warp-drive` exists on no remote, and `--yes` takes the mode of 
 ```console
 $ bay dock feat/warp-drive --yes
   0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive from origin/develop
+  0.1s  worktree   create             origin/develop -> orbit-feat-warp-drive
+  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml: already in the worktree
-  0.1s  cargo      bring files        linked .tool-versions
-  0.1s  cargo      bring files        linked apps/sol/.tool-versions
+  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
+  0.1s  cargo      bring files        linked .tool-versions from develop
+  0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
   0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:22524)
   0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:21524)
   0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604, localhost:18081 -> localhost:26605)
@@ -197,11 +198,12 @@ A worktree that git has already, outside `.worktrees/`, made with `git worktree 
 ```console
 $ bay dock feat/star-map --yes
   0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  worktree   create             ~/code/orbit-star-map, checked out already
+  0.1s  worktree   create             feat/star-map, checked out already
+  0.1s  worktree   create             ~/code/orbit-star-map
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml: already in the worktree
-  0.1s  cargo      bring files        linked .tool-versions
-  0.1s  cargo      bring files        linked apps/sol/.tool-versions
+  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
+  0.1s  cargo      bring files        linked .tool-versions from develop
+  0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
   0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:26867)
   0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:25867)
   0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:30947, localhost:18081 -> localhost:30948)

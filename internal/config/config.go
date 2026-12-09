@@ -25,7 +25,9 @@ type Config struct {
 	Verbosity  string
 	PortOffset string
 	PortStep   int
-	Cargo      Manifest
+	// ContainersWait says whether bay run and bay start wait for the containers, as containers.wait says.
+	ContainersWait bool
+	Cargo          Manifest
 }
 
 // Dir is the directory of the config file.
@@ -137,15 +139,17 @@ func Build(path string, data *Map) Config {
 		return def
 	}
 	ports := get(data, "ports", &Map{}).(*Map)
+	containers := get(data, "containers", &Map{}).(*Map)
 	c := Config{
-		Path:       path,
-		Version:    int(data.mustInt("version")),
-		Project:    get(data, "project", "").(string),
-		Base:       get(data, "base", "").(string),
-		Engine:     get(data, "engine", "docker").(string),
-		Verbosity:  get(data, "verbosity", "info").(string),
-		PortOffset: get(ports, "offset", "hash").(string),
-		PortStep:   portStep(get(ports, "step", big.NewInt(10)).(*big.Int)),
+		Path:           path,
+		Version:        int(data.mustInt("version")),
+		Project:        get(data, "project", "").(string),
+		Base:           get(data, "base", "").(string),
+		Engine:         get(data, "engine", "docker").(string),
+		Verbosity:      get(data, "verbosity", "info").(string),
+		PortOffset:     get(ports, "offset", "hash").(string),
+		PortStep:       portStep(get(ports, "step", big.NewInt(10)).(*big.Int)),
+		ContainersWait: get(containers, "wait", true).(bool),
 	}
 	lists := get(data, "cargo", &Map{}).(*Map)
 	for _, kind := range cargo.Kinds() {

@@ -153,7 +153,7 @@ func TestLs(t *testing.T) {
 	if out, err := exec.Command("git", "-C", worktree, "checkout", "-q", "--detach").CombinedOutput(); err != nil {
 		t.Fatalf("checkout --detach: %v\n%s", err, out)
 	}
-	if code, out, _ := runShop(t, main, shopFake(), "ls"); code != 0 || !strings.Contains(out, "1     feat/x (detached ") {
+	if code, out, _ := runShop(t, main, shopFake(), "ls"); code != 0 || !strings.Contains(out, "1       feat/x (detached ") {
 		t.Errorf("ls of a docked worktree on a detached HEAD = %d\n%s", code, out)
 	}
 }
@@ -175,10 +175,10 @@ func TestLsUndocked(t *testing.T) {
 	// the ones with a branch.
 	code, out, errOut := runShop(t, main, shopFake(), "ls", "--all", "--path", "--modes")
 	want := []string{
-		"DOCK  BRANCH        HOST                  CONTAINERS  MODES  PATH",
-		"* main  main (main)   shop.localhost        0/0                " + main,
-		"1     feat/x        feat-x.shop.localhost  1/1                " + filepath.Join(main, ".worktrees", "feat-x"),
-		"-     feat/plain    -                     -           -      " + filepath.Join(main, ".worktrees", "plain"),
+		"DOCK    BRANCH        HOST                     CONTAINERS    MODES    PATH",
+		"* main    main (main)   shop.localhost           0/0                        " + main,
+		"1       feat/x        feat-x.shop.localhost    1/1                        " + filepath.Join(main, ".worktrees", "feat-x"),
+		"-       feat/plain    -                        -             -        " + filepath.Join(main, ".worktrees", "plain"),
 		"-     (detached " + string(head[:7]) + ") loose  -  -  -  " + filepath.Join(main, ".worktrees", "loose"),
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
@@ -372,5 +372,95 @@ func TestEnvRefusesPortsOffTheHost(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// bay inspect prints what the state file of a worktree holds and what bay derives from it, --json the file itself.
+// Main and a worktree with no state file have nothing to inspect.
+func TestInspect(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(t *testing.T) string
+		args  []string
+		code  int
+		want  []string
+		err   string
+	}{
+		{"a worktree", func(t *testing.T) string { main, _ := shop(t); return main }, []string{"feat/x"}, 0, []string{
+			"branch feat/x", "dock 1", "offset 100", "project shop-feat-x", "host feat-x.shop.localhost",
+			"path ~/.worktrees/feat-x", "base -", "state ~/.git/worktrees/feat-x/bay"}, ""},
+		{"a share from a dock", func(t *testing.T) string { main, _ := shopSharing(t); return main }, []string{"1"}, 0,
+			[]string{"branch feat/x", "dock 1", "offset 100", "project shop-feat-x", "host feat-x.shop.localhost",
+				"path ~/.worktrees/feat-x", "base -", "state ~/.git/worktrees/feat-x/bay", "",
+				"ITEM MODE FROM", "db share feat/api via feat/m"}, ""},
+		{"a state file from before offsets", func(t *testing.T) string {
+			main, _ := shop(t)
+			writeState(t, main, `{"branch": "feat/x", "slot": 1, "modes": {"web": "fresh", "db": "share"}, "base": "abc1234"}`)
+			return main
+		}, []string{"feat/x"}, 0, []string{"branch feat/x", "dock 1", "offset none, the ports follow the dock",
+			"project shop-feat-x", "host feat-x.shop.localhost", "path ~/.worktrees/feat-x", "base abc1234",
+			"state ~/.git/worktrees/feat-x/bay", "", "ITEM MODE FROM", "web fresh", "db share main"}, ""},
+		{"json", func(t *testing.T) string { main, _ := shop(t); return main }, []string{"feat/x", "--json"}, 0,
+			[]string{`{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {}}`}, ""},
+		{"a share from main through a dock", func(t *testing.T) string {
+			main, _ := shop(t)
+			writeState(t, main, `{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {"db": "share"}, "sources": {"db": {"via": ["feat/m"]}}}`)
+			return main
+		}, []string{"feat/x"}, 0, []string{"branch feat/x", "dock 1", "offset 100", "project shop-feat-x",
+			"host feat-x.shop.localhost", "path ~/.worktrees/feat-x", "base -", "state ~/.git/worktrees/feat-x/bay", "",
+			"ITEM MODE FROM", "db share main via feat/m"}, ""},
+		{"main", func(t *testing.T) string { main, _ := shop(t); return main }, []string{"main"}, 1, nil,
+			"bay: main has no state file: bay inspect reads the state of a docked worktree\n"},
+		{"no state file", func(t *testing.T) string {
+			main, _ := shop(t)
+			if err := os.Remove(filepath.Join(main, ".git", "worktrees", "feat-x", "bay")); err != nil {
+				t.Fatal(err)
+			}
+			return main
+		}, nil, 1, nil, "bay: feat/x has no state file. Run bay dock feat/x to dock it\n"},
+		{"no state file, by branch", func(t *testing.T) string {
+			main, _ := shop(t)
+			if err := os.Remove(filepath.Join(main, ".git", "worktrees", "feat-x", "bay")); err != nil {
+				t.Fatal(err)
+			}
+			return main
+		}, []string{"feat/x"}, 1, nil, "bay: feat/x has no state file. Run bay dock feat/x to dock it\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			main := tc.setup(t)
+			cwd := main
+			if tc.args == nil {
+				cwd = filepath.Join(main, ".worktrees", "feat-x")
+			}
+			d, out, errOut := deps(t)
+			d.Cwd, d.Engine, d.Env["HOME"] = cwd, shopFake(), main
+			code := Run(t.Context(), append([]string{"inspect"}, tc.args...), d)
+			if code != tc.code {
+				t.Fatalf("code %d, out %q, err %q", code, out, errOut)
+			}
+			if tc.want == nil {
+				if out.Len() != 0 || errOut.String() != tc.err {
+					t.Errorf("out %q, err %q", out, errOut)
+				}
+				return
+			}
+			lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
+			if len(lines) != len(tc.want) {
+				t.Fatalf("out\n%s", out)
+			}
+			for i, w := range tc.want {
+				if got := strings.Join(strings.Fields(lines[i]), " "); got != w {
+					t.Errorf("line %d = %q, want %q", i, got, w)
+				}
+			}
+		})
+	}
+}
+
+func writeState(t *testing.T, main, body string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }

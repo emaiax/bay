@@ -1,0 +1,83 @@
+package cli
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/emaiax/bay/internal/engine"
+)
+
+// gallery is testdata/golden/colors.ansi: every kind of line the log prints on a terminal, in color. just colors
+// shows it, so a change of palette shows in one screen.
+const gallery = "testdata/golden/colors.ansi"
+
+// TestColorGallery prints a session with every kind of line through the log with color on, and compares it with the
+// gallery, or writes the gallery with -update.
+func TestColorGallery(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &out, "info", false, true)
+	l.tree, l.forceColor = true, true
+	at := l.start
+	l.now = func() time.Time { at = at.Add(150 * time.Millisecond); return at }
+
+	l.Begin("worktree create")
+	l.Step("worktree create", "origin/develop -> orbit-feat-warp-drive")
+	l.Step("worktree create", "~/code/orbit/.worktrees/orbit-feat-warp-drive")
+	l.End("worktree create", 300*time.Millisecond, nil)
+	l.Begin("cargo run before")
+	l.Step("cargo run before", "skip: no before command")
+	l.End("cargo run before", 0, nil)
+	l.Begin("cargo bring files")
+	l.List("cargo bring files", "", "", []string{"kept idp-users.yaml in the worktree", "linked .tool-versions from develop"})
+	l.End("cargo bring files", 20*time.Millisecond, nil)
+	l.Begin("network create")
+	l.Step("network create", "orbit-feat-warp-drive_bay")
+	l.Engine("docker", "network create", "orbit-feat-warp-drive_bay", 35*time.Millisecond)
+	l.End("network create", 35*time.Millisecond, nil)
+	l.Begin("cargo run after")
+	l.Step("cargo run after", "db.after:fresh")
+	w, done := l.Nest("cargo run after")
+	w.Write([]byte("$ just migrate\napplied 001_add_outposts\napplied 002_add_missions\n")) //nolint:errcheck // a buffer
+	done()
+	l.End("cargo run after", 2*time.Second, nil)
+	l.Warn("the worktrees lose terra of main until bay start in main dock")
+	l.Begin("containers start")
+	l.Step("containers start", "docker compose up -d --wait, this can take minutes")
+	event, end := l.Progress("orbit-feat-warp-drive")
+	for _, e := range []engine.ComposeLine{
+		{ID: "Network orbit-feat-warp-drive_default", Status: "Done", Text: "Created"},
+		{ID: "Container orbit-feat-warp-drive-terra-1", Status: "Working", Text: "Waiting"},
+		{ID: "Container orbit-feat-warp-drive-sol-1", Status: "Working", Text: "Waiting"},
+		{Message: `Warning: No resource found to remove for project "orbit-feat-warp-drive".`, Level: "warning"},
+		{ID: "Container orbit-feat-warp-drive-terra-1", Status: "Done", Text: "Healthy"},
+		{ID: "Container orbit-feat-warp-drive-probe-1", Status: "Done", Text: "Exited"},
+		{ID: "Container orbit-feat-warp-drive-sol-1", Status: "Error", Text: "Error"},
+	} {
+		event(e)
+	}
+	end()
+	l.Engine("docker", "compose up", "orbit-feat-warp-drive", 37*time.Second)
+	l.Step("containers start", "1 of 2 containers up in 37s. Exited: sol (1)")
+	l.End("containers start", 37*time.Second, nil)
+	l.Begin("network remove")
+	l.End("network remove", 0, errors.New("boom"))
+	l.Error("sol exited with 1. The worktree stays for diagnosis. Clean up with: bay undock feat/warp-drive --worktree --force")
+	l.Close()
+
+	if *update {
+		if err := os.WriteFile(gallery, out.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(gallery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(out.Bytes(), want) {
+		t.Errorf("the colors changed: run go test ./internal/cli -run TestColorGallery -update and check just colors\ngot\n%q", out.String())
+	}
+}

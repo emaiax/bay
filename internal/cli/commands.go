@@ -37,6 +37,11 @@ var createOptions = []option{
 	{name: "dry-run", desc: "Run the checks and print the plan, without creating anything"},
 }
 
+// waitOption is the switch of bay run and bay start that waits for the containers, on unless containers.wait: false.
+// Its default follows the config, so the shell completes both --wait and --no-wait.
+var waitOption = option{name: "wait", forms: []string{"wait", "no-wait"},
+	desc: "Wait for the containers to run and pass their healthchecks, on unless containers.wait is false: --no-wait returns once they start"}
+
 // specs are the 17 commands of bay and the hidden shell-init, in a fixed order: they register with Cobra in it, the
 // methods notFound searches and the suggestions for a typo follow it, and bay help lists each group in it.
 func specs() []spec {
@@ -55,7 +60,7 @@ func specs() []spec {
 				{name: "dry-run", desc: "Run the checks and print what would be removed, without removing it"},
 			}},
 		{name: "run", arg: argBranch, method: "run_bay", usage: "run BRANCH", desc: "bay dock, then start the containers", min: 1, max: 1,
-			options: createOptions, run: runRun},
+			options: append(slices.Clone(createOptions), waitOption), run: runRun},
 		{name: "reset", arg: argCheckout, usage: "reset [BRANCH | DOCK]", max: 1, run: runReset,
 			desc: "Remove the Compose project of a worktree and make it again, asking every mode again",
 			options: append(slices.Clone(createOptions), option{name: "keep-volumes",
@@ -82,11 +87,13 @@ func specs() []spec {
 			options: []option{{name: "export", desc: "Print one export line for eval"}}, run: runEnv},
 		{name: "print-urls", arg: argCheckout, method: "print_urls", usage: "print-urls [BRANCH | DOCK]", desc: "Print the URLs of the checkout, by service",
 			max: 1, run: runPrintURLs},
+		{name: "inspect", arg: argCheckout, usage: "inspect [BRANCH | DOCK]", desc: "Print the state of a docked worktree", max: 1,
+			options: []option{{name: "json", desc: "Print the state file as it is"}}, run: runInspect},
 		{name: "version", usage: "version", desc: "Print the version of bay", run: runVersion},
 		// help takes a second argument, a subcommand, which bay has no use for.
 		{name: "help", arg: argCommand, usage: "help [COMMAND]", desc: "Describe available commands or one specific command", max: 2, run: runHelp},
 		{name: "start", arg: argCheckout, group: engineCommands, usage: "start [BRANCH | DOCK]", desc: "Connect the services of main and start the containers of the checkout",
-			max: 1, run: runStart},
+			max: 1, options: []option{waitOption}, run: runStart},
 		{name: "stop", arg: argCheckout, group: engineCommands, usage: "stop [BRANCH | DOCK]", desc: "Stop the containers of the checkout and keep them", max: 1,
 			run: runStop},
 		{name: "ps", arg: argCheckout, group: engineCommands, usage: "ps [BRANCH | DOCK]", desc: "List the containers of the checkout, running or not", max: 1,

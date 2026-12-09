@@ -1,11 +1,12 @@
 package step
 
 import (
+	"cmp"
 	"context"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/cargo"
@@ -19,18 +20,42 @@ func (CargoBringFiles) Label() string { return "cargo bring files" }
 
 var past = map[string]string{"skip": "skipped", "keep": "kept", "share": "linked", "copy": "copied"}
 
+// Run lists each file under the step: linked or copied from the branch of main, kept, or skipped with the reason.
 func (s CargoBringFiles) Run(ctx context.Context, st *bay.State) error {
-	return eachFile(ctx, st, func(f bringFile, verb, reason string) error {
-		if reason == "" {
+	var lines []string
+	branch := ""
+	err := eachFile(ctx, st, func(f bringFile, verb, reason string) error {
+		line := past[verb] + " " + f.label()
+		switch {
+		case reason == "":
 			if err := place(st, f, verb); err != nil {
 				return err
 			}
-		} else {
-			reason = ": " + reason
+			if branch == "" {
+				main, err := st.Workspace.Checkouts().Main(ctx)
+				if err != nil {
+					return err
+				}
+				branch = cmp.Or(main.Branch, "main")
+			}
+			// A copied pair reads its source from the worktree when the branch has it.
+			from := branch
+			if strings.HasPrefix(f.from, st.Stack.Tree+string(filepath.Separator)) {
+				from = "the worktree"
+			}
+			line += " from " + from
+		case verb == "keep":
+			line += " in the worktree"
+		default:
+			line += ": " + reason
 		}
-		st.Say(s, past[verb]+" "+f.label()+reason)
+		lines = append(lines, line)
 		return nil
 	})
+	if len(lines) > 0 {
+		st.Workspace.Log.List(s.Label(), "", "", lines)
+	}
+	return err
 }
 
 func (CargoBringFiles) DryRun(ctx context.Context, st *bay.State) error {
@@ -131,35 +156,19 @@ func lexists(path string) bool {
 	return err == nil
 }
 
-// inWorktree runs write on the root of the worktree, which refuses a path that leaves it through a link, as a directory
-// that the branch versions as a link out of the worktree. The error names the file.
-func inWorktree(st *bay.State, name string, write func(root *os.Root) error) error {
-	root, err := os.OpenRoot(st.Stack.Path())
-	if err != nil {
+func place(st *bay.State, f bringFile, mode string) error {
+	to := filepath.Join(st.Stack.Path(), f.name)
+	if err := os.MkdirAll(filepath.Dir(to), 0o777); err != nil {
 		return err
 	}
-	defer root.Close() //nolint:errcheck // the error of the write is the one to report
-	if err := write(root); err != nil {
-		return fmt.Errorf("files: cannot write %s in the worktree: %w", name, err)
+	if mode == "share" {
+		return os.Symlink(f.from, to)
 	}
-	return nil
+	return copyFile(f.from, to)
 }
 
-func place(st *bay.State, f bringFile, mode string) error {
-	return inWorktree(st, f.name, func(root *os.Root) error {
-		if err := root.MkdirAll(filepath.Dir(f.name), 0o777); err != nil {
-			return err
-		}
-		if mode == "share" {
-			return root.Symlink(f.from, f.name)
-		}
-		return copyFile(root, f.from, f.name)
-	})
-}
-
-// copyFile copies a file into root with its mode and times, as FileUtils.cp with preserve does. It creates a new file:
-// CargoBringFiles keeps one that is already there.
-func copyFile(root *os.Root, from, to string) error {
+// copyFile copies a file with its mode and times, as FileUtils.cp with preserve does.
+func copyFile(from, to string) error {
 	src, err := os.Open(from)
 	if err != nil {
 		return err
@@ -169,7 +178,7 @@ func copyFile(root *os.Root, from, to string) error {
 	if err != nil {
 		return err
 	}
-	dst, err := root.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, info.Mode().Perm())
+	dst, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, info.Mode().Perm())
 	if err != nil {
 		return err
 	}
@@ -180,8 +189,8 @@ func copyFile(root *os.Root, from, to string) error {
 	if err := dst.Close(); err != nil {
 		return err
 	}
-	if err := root.Chmod(to, info.Mode().Perm()); err != nil {
+	if err := os.Chmod(to, info.Mode().Perm()); err != nil {
 		return err
 	}
-	return root.Chtimes(to, info.ModTime(), info.ModTime())
+	return os.Chtimes(to, info.ModTime(), info.ModTime())
 }

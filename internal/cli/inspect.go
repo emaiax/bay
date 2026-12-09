@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"os"
+	"strconv"
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
@@ -10,7 +13,7 @@ import (
 	"github.com/emaiax/bay/internal/worktree"
 )
 
-// The commands that read a checkout and change nothing: env, print-urls, ps and ls.
+// The commands that read a checkout and change nothing: env, print-urls, inspect, ps and ls.
 
 func (r *runner) print(lines ...string) error {
 	if len(lines) == 0 {
@@ -93,4 +96,80 @@ func runLs(r *runner, ctx context.Context, opts *options, _ []string) error {
 	// The row of the current checkout is green on a terminal, as the ✓ of a step.
 	mark := func(line string) string { return r.log.paint(r.deps.Out, green, line, "") }
 	return r.print(CheckoutTable(st, ws.Config.Project, home, worktree.Current(ctx, r.deps.Cwd), mark)...)
+}
+
+// runInspect prints the state of a docked worktree: what its state file holds and what bay derives from it, or with
+// --json the file as it is on disk.
+func runInspect(r *runner, ctx context.Context, opts *options, args []string) error {
+	stack, err := r.stack(ctx, opts, args)
+	if err != nil {
+		if branch, ok := r.undocked(ctx, args); ok {
+			return bay.Error{Message: branch + " has no state file. Run bay dock " + branch + " to dock it"}
+		}
+		return err
+	}
+	c := stack.Checkout
+	if c.Main() {
+		return bay.Error{Message: "main has no state file: bay inspect reads the state of a docked worktree"}
+	}
+	state, err := worktree.StateOf(ctx, c.Path)
+	if err != nil {
+		return err
+	}
+	if opts.bools["json"] {
+		data, err := os.ReadFile(state.Path)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(r.deps.Out, strings.TrimRight(string(data), "\n"))
+		return err
+	}
+	var home *string
+	if h, ok := r.deps.Env["HOME"]; ok {
+		home = &h
+	}
+	offset := "none, the ports follow the dock"
+	if c.Offset != nil {
+		offset = strconv.Itoa(*c.Offset)
+	}
+	base := c.Base
+	if base == "" {
+		base = "-"
+	}
+	lines := Table([][]string{{"branch", c.Branch}, {"dock", strconv.Itoa(c.Dock)}, {"offset", offset},
+		{"project", stack.Project()}, {"host", stack.Host()}, {"path", tilde(c.Path, home)}, {"base", base},
+		{"state", tilde(state.Path, home)}})
+	if len(c.Modes) > 0 {
+		rows := [][]string{{"ITEM", "MODE", "FROM"}}
+		for _, m := range c.Modes {
+			from := ""
+			if m.Mode == "share" {
+				from = "main"
+				if s, ok := c.Sources[m.ID]; ok {
+					from = cmp.Or(s.From, "main")
+					if len(s.Via) > 0 {
+						from += " via " + strings.Join(s.Via, ", ")
+					}
+				}
+			}
+			rows = append(rows, []string{m.ID, m.Mode, from})
+		}
+		lines = append(append(lines, ""), Table(rows)...)
+	}
+	return r.print(lines...)
+}
+
+// undocked gives the branch of the worktree that the failed lookup of args named, when it has no state file: by its
+// branch, or by the directory bay runs in.
+func (r *runner) undocked(ctx context.Context, args []string) (string, bool) {
+	if r.ws == nil {
+		return "", false
+	}
+	root := worktree.Current(ctx, r.deps.Cwd)
+	for _, c := range r.ws.Checkouts().Undocked {
+		if c.Branch != "" && (len(args) > 0 && c.Branch == args[0] || len(args) == 0 && c.Path == root) {
+			return c.Branch, true
+		}
+	}
+	return "", false
 }

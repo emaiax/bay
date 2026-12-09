@@ -11,22 +11,14 @@ A worktree:
 ```console
 $ bay stop feat/warp-drive
   0.1s  containers stop               orbit-feat-warp-drive
- Container orbit-feat-warp-drive-portal-1 Stopping 
- Container orbit-feat-warp-drive-courier-1 Stopping 
- Container orbit-feat-warp-drive-relay-1 Stopping 
- Container orbit-feat-warp-drive-bridge-1 Stopping 
- Container orbit-feat-warp-drive-courier-1 Stopped 
- Container orbit-feat-warp-drive-bridge-1 Stopped 
- Container orbit-feat-warp-drive-relay-1 Stopped 
- Container orbit-feat-warp-drive-portal-1 Stopped 
- Container orbit-feat-warp-drive-probe-1 Stopping 
- Container orbit-feat-warp-drive-sol-1 Stopping 
- Container orbit-feat-warp-drive-sol-1 Stopped 
- Container orbit-feat-warp-drive-probe-1 Stopped 
- Container orbit-feat-warp-drive-fleet-1 Stopping 
- Container orbit-feat-warp-drive-fleet-1 Stopped 
- Container orbit-feat-warp-drive-launchpad-1 Stopping 
- Container orbit-feat-warp-drive-launchpad-1 Stopped 
+  0.1s  compose    relay              Stopped
+  0.1s  compose    portal             Stopped
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    sol                Stopped
+  0.1s  compose    probe              Stopped
+  0.1s  compose    courier            Stopped
+  0.1s  compose    fleet              Stopped
+  0.1s  compose    launchpad          Stopped
   0.1s  docker     compose stop       orbit-feat-warp-drive  50ms
 ```
 
@@ -37,68 +29,38 @@ Main, while the worktrees use its services in mode `share`:
 ```console
 $ bay stop develop
   0.1s  containers stop               orbit
- Container orbit-blueprints-bridge-1 Stopping 
- Container orbit-relay-1 Stopping 
- Container orbit-bridge-1 Stopping 
- Container orbit-cartographer-1 Stopping 
- Container orbit-gliese-outpost-1 Stopping 
- Container orbit-blueprints-portal-1 Stopping 
- Container orbit-courier-1 Stopping 
- Container orbit-barnard-outpost-1 Stopping 
- Container orbit-portal-1 Stopping 
- Container orbit-courier-monitor-1 Stopping 
- Container orbit-hangar-1 Stopping 
- Container orbit-trappist-outpost-1 Stopping 
- Container orbit-survey-north-1 Stopping 
- Container orbit-fleet-monitor-1 Stopping 
- Container orbit-sirius-outpost-1 Stopping 
- Container orbit-proxima-outpost-1 Stopping 
- Container orbit-proxima-outpost-1 Stopped 
- Container orbit-trappist-outpost-1 Stopped 
- Container orbit-trappist-1 Stopping 
- Container orbit-bridge-1 Stopped 
- Container orbit-blueprints-bridge-1 Stopped 
- Container orbit-blueprints-portal-1 Stopped 
- Container orbit-portal-1 Stopped 
- Container orbit-probe-1 Stopping 
- Container orbit-probe-1 Stopped 
- Container orbit-barnard-outpost-1 Stopped 
- Container orbit-gliese-outpost-1 Stopped 
- Container orbit-courier-1 Stopped 
- Container orbit-fleet-monitor-1 Stopped 
- Container orbit-courier-monitor-1 Stopped 
- Container orbit-relay-1 Stopped 
- Container orbit-sol-1 Stopping 
- Container orbit-sirius-outpost-1 Stopped 
- Container orbit-sirius-1 Stopping 
- Container orbit-sol-1 Stopped 
- Container orbit-customs-1 Stopping 
- Container orbit-archive-1 Stopping 
- Container orbit-fleet-1 Stopping 
- Container orbit-hangar-1 Stopped 
- Container orbit-survey-north-1 Stopped 
- Container orbit-survey-south-1 Stopping 
- Container orbit-cartographer-1 Stopped 
- Container orbit-fleet-1 Stopped 
- Container orbit-barnard-1 Stopping 
- Container orbit-comms-1 Stopping 
- Container orbit-launchpad-1 Stopping 
- Container orbit-trappist-1 Stopped 
- Container orbit-gliese-1 Stopping 
- Container orbit-launchpad-1 Stopped 
- Container orbit-sirius-1 Stopped 
- Container orbit-archive-1 Stopped 
- Container orbit-survey-south-1 Stopped 
- Container orbit-comms-1 Stopped 
- Container orbit-gliese-1 Stopped 
- Container orbit-proxima-1 Stopping 
- Container orbit-customs-1 Stopped 
- Container orbit-barnard-1 Stopped 
- Container orbit-proxima-1 Stopped 
- Container orbit-terra-1 Stopping 
- Container orbit-terra-1 Stopped 
+  0.1s  compose    relay              Stopped
+  0.1s  compose    blueprints-portal  Stopped
+  0.1s  compose    blueprints-bridge  Stopped
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    portal             Stopped
+  0.1s  compose    probe              Stopped
+  0.1s  compose    courier            Stopped
+  0.1s  compose    courier-monitor    Stopped
+  0.1s  compose    fleet-monitor      Stopped
+  0.1s  compose    sol                Stopped
+  0.1s  compose    gliese-outpost     Stopped
+  0.1s  compose    proxima-outpost    Stopped
+  0.1s  compose    trappist-outpost   Stopped
+  0.1s  compose    barnard-outpost    Stopped
+  0.1s  compose    survey-north       Stopped
+  0.1s  compose    cartographer       Stopped
+  0.1s  compose    hangar             Stopped
+  0.1s  compose    sirius-outpost     Stopped
+  0.1s  compose    fleet              Stopped
+  0.1s  compose    launchpad          Stopped
+  0.1s  compose    trappist           Stopped
+  0.1s  compose    archive            Stopped
+  0.1s  compose    customs            Stopped
+  0.1s  compose    sirius             Stopped
+  0.1s  compose    survey-south       Stopped
+  0.1s  compose    comms              Stopped
+  0.1s  compose    barnard            Stopped
+  0.1s  compose    gliese             Stopped
+  0.1s  compose    proxima            Stopped
+  0.1s  compose    terra              Stopped
   0.1s  docker     compose stop       orbit  50ms
-bay: the worktrees lose customs, comms, hangar, cartographer, archive, survey-north, survey-south, terra, proxima, barnard, sirius, gliese, trappist of main until bay start in main
+bay: the worktrees lose customs, comms, hangar, cartographer, archive, survey-north, survey-south, terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost of main until bay start in main dock
 ```
 
 Exit code: 0. The warning goes to stderr. The worktrees reach those services again after `bay start develop`.

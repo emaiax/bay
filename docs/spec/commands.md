@@ -21,6 +21,7 @@ A boolean option such as `--yes` is on as `--yes` and off as `--no-yes` or `--sk
 | `bay switch`     | None, reads checkouts and prints the path of one                                                                                                  |
 | `bay print-urls` | None, reads Compose files                                                                                                                         |
 | `bay env`        | None, prints `docs/spec/runtime.md` variables                                                                                                     |
+| `bay inspect`    | None, reads the state file                                                                                                                        |
 | `bay exec`       | None, runs a command with `docs/spec/runtime.md` variables                                                                                        |
 | `bay events`     | None, reads `docker events`                                                                                                                       |
 | `bay init`       | None, reads `docker compose config` and writes a draft config                                                                                     |
@@ -60,9 +61,11 @@ If step 8 fails, `bay` keeps the worktree for diagnosis and prints the cleanup c
 
 `--dry-run` runs steps 1 to 7 (including `git fetch origin`) and prints what step 8 would do without creating anything or running `before`/`after` commands. To preview the override, Compose reads only the ref's tracked files without resolving untracked env files. It still exits 1 on a fixed-name volume collision with main.
 
-## `bay run <branch> [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--yes] [--dry-run]`
+## `bay run <branch> [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--yes] [--dry-run] [--wait | --no-wait]`
 
-Runs `bay dock`, then `containers` up, printing URLs after startup. Failure keeps the worktree and prints the cleanup command. `--dry-run` appends `would run docker compose -p <BAY_PROJECT> up -d --wait`.
+Runs `bay dock`, then `containers` up, printing URLs after startup. Failure keeps the worktree and prints the cleanup command. `--dry-run` appends `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` under `--no-wait`, or under `containers.wait: false` with no `--wait`.
+
+`--no-wait` runs `docker compose up -d` without `--wait`, which returns once Compose started the containers, before any healthcheck passes. `--wait` is on by default unless `containers.wait` of the config is `false` (`docs/spec/config.md`). `--no-wait` turns it off, and so does `--skip-wait`. `--wait` turns it back on over the config. Without `--wait`, `bay` cannot tell a one-shot job that exited 0 from a service that failed, so it counts no containers: the `containers` up summary says it did not wait (`docs/spec/runtime.md`). The services of main in mode `share` start with `--wait` whatever the flag says (`docs/spec/ports.md`). `bay dock` and `bay reset` start no container of the worktree, so neither takes the flag.
 
 ## `bay reset [<branch> | <dock>] [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--keep-volumes] [--skip-hooks] [--force] [--yes] [--dry-run]`
 
@@ -93,13 +96,13 @@ With `--keep-volumes`, it copies no volume, runs no `before`/`after` command and
 
 `--dry-run` runs steps 1 to 4 and prints what steps 5 and 6 would write.
 
-## `bay start [<branch> | <dock>]`
+## `bay start [<branch> | <dock>] [--wait | --no-wait]`
 
-Exits 1 if main lacks a volume the worktree has in mode `share` (`docs/spec/config.md`, rule 5), starts main's `share` services that are down, and those an item shares from a dock in that dock, with no question, runs `network` up, `services` up and `containers` up, and prints URLs. A source the state file records that is no longer docked, or no longer runs the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`.
+Exits 1 if main lacks a volume the worktree has in mode `share` (`docs/spec/config.md`, rule 5), starts main's `share` services that are down, and those an item shares from a dock in that dock, with no question, runs `network` up, `services` up and `containers` up, and prints URLs. `--no-wait` and `containers.wait` act as in `bay run`: without `--wait`, `containers` up runs `docker compose up -d` and returns once Compose started the containers. A source the state file records that is no longer docked, or no longer runs the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`.
 
 ## `bay stop [<branch> | <dock>]`
 
-Runs `docker compose stop`, keeping containers, networks and volumes. On main, warns `the worktrees lose <services> of main until bay start in main` if any worktree shares those services. In a worktree, warns `<dock> loses <items> until bay start <branch>` for each dock that shares items from it, and stops it anyway: `bay start` undoes it.
+Runs `docker compose stop`, keeping containers, networks and volumes. On main, warns `the worktrees lose <services> of main until bay start in main dock` if any worktree shares those services. In a worktree, warns `<dock> loses <items> until bay start <branch>` for each dock that shares items from it, and stops it anyway: `bay start` undoes it.
 
 ## `bay undock [<branch> | <dock>] [--worktree] [--force] [--dry-run]`
 
@@ -141,6 +144,10 @@ Exit 1 on main. Starts main's `share` services that are down, and those an item 
 ## `bay env [<branch> | <dock>] [--export]`
 
 Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`.
+
+## `bay inspect [<branch> | <dock>] [--json]`
+
+Prints the state of a docked worktree, read from its state file, with no Docker or Compose call. First an aligned table of `branch`, `dock`, `offset` (`none, the ports follow the dock` for a state file from before offsets), `project`, `host`, `path` and the path of the state file as `state`, both with `~` for the home directory, and `base` (`-` when the file has none). Then, when the worktree has items, a blank line and one row per item in the order of the state file: `ITEM`, `MODE`, and `FROM` for an item in mode `share`, `main` or the dock it shares from by branch, with `via <branch>, ...` for the docks its chain passed through. `--json` prints the state file as it is on disk, the legacy `slot` included, with a newline at the end. A worktree whose state file is broken is not found, as in every command: `bay ls` prints its error. Main has no state file: exit 1 with `main has no state file: bay inspect reads the state of a docked worktree`. A worktree with no state file exits 1 with `<branch> has no state file. Run bay dock <branch> to dock it`.
 
 ## `bay exec [<branch> | <dock>] -- <command>`
 
@@ -197,10 +204,10 @@ An item id is the name of its service or volume. A volume whose id would set the
 
 With no command, prints two groups of commands, each in the order of `specs()` in `internal/cli/commands.go`, then `Options` and `Usage`. `bay help` and `bay --help` print it on stdout and exit 0. `bay` alone prints it on stderr and exits 2, as wrong usage:
 
-| Group             | Commands                                                                                                                                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Bay commands`    | What `bay` does on its own, and what it reads back: `init`, `dock`, `undock`, `run`, `reset`, `prune`, `link`, `ls`, `switch`, `env`, `print-urls`, `version`, `help` |
-| `Engine commands` | What runs the containers of one checkout, or a command beside them: `start`, `stop`, `ps`, `exec`                                                                     |
+| Group             | Commands                                                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bay commands`    | What `bay` does on its own, and what it reads back: `init`, `dock`, `undock`, `run`, `reset`, `prune`, `link`, `ls`, `switch`, `env`, `print-urls`, `inspect`, `version`, `help` |
+| `Engine commands` | What runs the containers of one checkout, or a command beside them: `start`, `stop`, `ps`, `exec`                                                                                |
 
 A description longer than the terminal is cut with `...`. `bay help <command>` prints the usage, the options and the description of that command.
 

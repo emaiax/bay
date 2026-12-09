@@ -27,6 +27,7 @@ just check                         # go test + golangci-lint in the container (r
 just test                          # run full unit and contract test suite
 just test ./internal/config/...    # fast check: JSON Schema vs config.Load + whole YAML examples
 just lint                          # run Go linters
+just colors                        # print every kind of log line in color, to check a change of palette
 just orbit-smoke                   # real-container tests against scenario/orbit, on request and before a release
 just orbit-docs                    # re-record docs/cli/*.md from real orbit runs, on request and before a release
 just shell                         # then go run ./cmd/bay help <command> to inspect flags and help text safely
@@ -34,19 +35,19 @@ just shell                         # then go run ./cmd/bay help <command> to ins
 
 ## Before you edit
 
-| Before you                                       | Read                                                                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Change what a command does                       | `docs/spec/commands.md` (the section of that command)                                                            |
-| Add or change a step or workflow                 | `docs/bay.md` and `docs/cli/<command>.md` for every command that runs it; update in the same PR                  |
-| Change any file in `cmd/` or `internal/`         | `docs/go.md`                                                                                                     |
-| Change `scenario/orbit/` or Docker-touching code | `tests/orbit/README.md`. `just orbit-smoke` runs on request and before a release, not on each PR                 |
-| Change what a command prints                     | Edit `docs/cli/<command>.md` by hand to match. `just orbit-docs` re-records them on request and before a release |
-| Change a script in `tests/orbit/`                | `tests/orbit/README.md`. Run its smoke or recorder suite only on request                                         |
-| Open a PR                                        | `docs/go.md`: `just check` (`go test` + `golangci-lint`) must pass                                               |
+| Before you                                       | Read                                                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Change what a command does                       | `docs/spec/commands.md` (the section of that command)                                                                  |
+| Add or change a step or workflow                 | `docs/bay.md`, `docs/pipelines.html` and `docs/cli/<command>.md` for every command that runs it; update in the same PR |
+| Change any file in `cmd/` or `internal/`         | `docs/go.md`                                                                                                           |
+| Change `scenario/orbit/` or Docker-touching code | `tests/orbit/README.md`. `just orbit-smoke` runs on request and before a release, not on each PR                       |
+| Change what a command prints                     | Edit `docs/cli/<command>.md` by hand to match. `just orbit-docs` re-records them on request and before a release       |
+| Change a script in `tests/orbit/`                | `tests/orbit/README.md`. Run its smoke or recorder suite only on request                                               |
+| Open a PR                                        | `docs/go.md`: `just check` (`go test` + `golangci-lint`) must pass                                                     |
 
 ## Rules and gotchas
 
-- **Stable interface**: keep the 17 commands (plus the hidden `completion` and `shell-init`), exact command matching, exit codes (`0` ok, `1` operational error, `2` usage or config error, `130` interrupted by Ctrl-C), the state file JSON format (including the legacy `slot` fallback), and `crc32.ChecksumIEEE` port hashing. Scripts call bay by these, and worktrees made before a change keep their docks and ports only while the state file and the hash stay.
+- **Stable interface**: keep the 19 commands (plus the hidden `completion` and `shell-init`), exact command matching, exit codes (`0` ok, `1` operational error, `2` usage or config error, `130` interrupted by Ctrl-C), the state file JSON format (including the legacy `slot` fallback), and `crc32.ChecksumIEEE` port hashing. Scripts call bay by these, and worktrees made before a change keep their docks and ports only while the state file and the hash stay.
 - **Never run `bay dock`, `bay run` or `bay undock` inside this repo**: it would create or remove a worktree and Compose stack of `bay` itself. Test against `scenario/orbit/` or unit tests.
 - **Schema and doc examples stay in sync**: contract tests in `internal/config/` validate every whole `version: 1` YAML block in `README.md`, `docs/spec/examples.md`, `.bay.yaml`, and `scenario/orbit/.bay.yaml` against both `schema/v1/config.json` and `config.Load`.
 - **Dry-run and failure semantics**: every `pipeline.Step[T]` must either be read-only (runs `Run` under `--dry-run`) or implement `DryRun` (mutating step, never mutates under `--dry-run`). Steps do not implement automatic rollback: `CleanupHint` intentionally keeps failed worktrees for diagnosis and prints the cleanup command.

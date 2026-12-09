@@ -53,7 +53,7 @@ func CheckoutTable(st *bay.State, project string, home *string, current string, 
 	if !st.ContainersFlag {
 		return lines
 	}
-	indent := strings.Repeat(" ", len(header[0])+6)
+	indent := strings.Repeat(" ", 2+len(header[0])+len(gap)+2)
 	out := []string{lines[0]}
 	for i, c := range checkouts {
 		out = append(out, lines[i+1])
@@ -213,7 +213,7 @@ func listed(list []engine.Container, indent string) []string {
 		if m := exitCode.FindStringSubmatch(c.Status); m != nil {
 			state += " " + m[1]
 		}
-		lines[i] = indent + ljust(c.Service, width) + "  " + state
+		lines[i] = indent + ljust(c.Service, width) + gap + state
 	}
 	return lines
 }

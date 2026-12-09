@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"cmp"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,11 +36,18 @@ func (l *log) Step(label, m string) {
 	l.lines = append(l.lines, "["+label+"] "+m)
 }
 func (l *log) List(label, summary, _ string, items []string) {
+	if summary == "" {
+		for _, item := range items {
+			l.Step(label, item)
+		}
+		return
+	}
 	l.Step(label, summary+": "+strings.Join(items, ", "))
 }
-func (l *log) Close()               {}
-func (l *log) Plan(lines ...string) { l.lines = append(l.lines, lines...) }
-func (l *log) has(line string) bool { return slices.Contains(l.lines, line) }
+func (l *log) Close()                          {}
+func (l *log) Nest(string) (io.Writer, func()) { return nil, func() {} }
+func (l *log) Plan(lines ...string)            { l.lines = append(l.lines, lines...) }
+func (l *log) has(line string) bool            { return slices.Contains(l.lines, line) }
 
 const shopConfig = `version: 1
 project: shop
@@ -260,8 +268,8 @@ cargo:
 	if link, err := os.Readlink(filepath.Join(path, "tools.local")); err != nil || link != filepath.Join(main, "tools.example") {
 		t.Errorf("tools.local links to %q (%v), want the source of main", link, err)
 	}
-	for _, line := range []string{"[cargo bring files] copied seed.local (from seed.example)",
-		"[cargo bring files] linked tools.local (from tools.example)",
+	for _, line := range []string{"[cargo bring files] copied seed.local (from seed.example) from the worktree",
+		"[cargo bring files] linked tools.local (from tools.example) from main",
 		"[cargo rewrite files] web/.env.development.local (localhost:13000 -> localhost:13010)"} {
 		if !l.has(line) {
 			t.Errorf("log lacks %q:\n%s", line, strings.Join(l.lines, "\n"))

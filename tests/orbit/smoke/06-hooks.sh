@@ -29,7 +29,7 @@ registered="feat-smoke-hooks http://feat-smoke-hooks.orbit.localhost:$sol_port/a
 check "bay dock registers the worktree after main" "$before
 $registered" "$(cat "$ORBIT_CALLBACKS")"
 
-contains "bay undock --dry-run plans the command" "would run infra before undock" "$("$BAY" undock $branch --dry-run 2>&1)"
+contains "bay undock --dry-run plans the command" "would run infra.before:undock" "$("$BAY" undock $branch --dry-run 2>&1)"
 # With the worktree left out of the list, a reset that ran the commands would add it back.
 echo "$before" > "$ORBIT_CALLBACKS"
 hide "$BAY" reset $branch --skip-hooks --yes
@@ -39,7 +39,7 @@ hide "$BAY" reset $branch --yes
 check "bay reset removes the callback, then adds it again" "$before
 $registered" "$(cat "$ORBIT_CALLBACKS")"
 
-output=$("$BAY" undock $branch --worktree 2>&1) && exit_code=0 || exit_code=$?
-exits "bay undock exits 0" 0 "$output"
+hide "$BAY" undock $branch --worktree && exit_code=0 || exit_code=$?
+check "bay undock exits 0" 0 "$exit_code"
 check "and the list of customs ends as it began" "$before" "$(cat "$ORBIT_CALLBACKS")"
 finish

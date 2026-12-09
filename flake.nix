@@ -28,6 +28,7 @@
           ./internal
           ./schema
           ./README.md
+          ./docs/pipelines.html
           ./docs/spec/examples.md
           ./.bay.yaml
           ./scenario/orbit/.bay.yaml

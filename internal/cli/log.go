@@ -26,6 +26,7 @@ const (
 	magenta = "\x1b[35m"
 	cyan    = "\x1b[36m"
 	gray    = "\x1b[38;5;244m"
+	bold    = "\x1b[1m"
 	reset   = "\x1b[0m"
 )
 
@@ -64,6 +65,15 @@ type Log struct {
 	planned bool
 	// listed are the items the open step listed, whose engine calls fold to ×N in the tree.
 	listed []string
+	// live says out is a terminal that the log can draw on in place: the line of a Compose call that runs.
+	live bool
+	// forceColor paints streams that are no terminal, for the gallery of colors of the tests.
+	forceColor bool
+	// gap says the next line of the tree comes after a blank one: a new phase, or a line after a warning or an error.
+	// shown says the tree printed a line, so the first one gets no blank above it.
+	gap, shown bool
+	// composed is the step whose Compose resources the tree printed last, for its summary to follow them.
+	composed string
 }
 
 type running struct {
@@ -90,8 +100,8 @@ const nameWidth = 18
 // NewLog gives the Log of out and err. color is false under NO_COLOR; a stream gets color only when it is a terminal,
 // and the steps print as a tree only when out is one.
 func NewLog(out, err io.Writer, level string, prefix, color bool) *Log {
-	return &Log{out: out, err: err, Level: level, Prefix: prefix, color: color, tree: isTerminal(out), now: time.Now,
-		start: time.Now()}
+	return &Log{out: out, err: err, Level: level, Prefix: prefix, color: color, tree: isTerminal(out),
+		live: isTerminal(out), now: time.Now, start: time.Now()}
 }
 
 // LogLevel is the level of a command: --verbose and --debug win over --quiet, which wins over verbosity.
@@ -107,17 +117,30 @@ func LogLevel(verbose, debug, quiet bool, verbosity string) string {
 
 func (l *Log) Error(message string) {
 	l.flushLines()
+	l.gap = true
+	l.apart(l.err)
 	l.println(l.err, l.line("error", message, l.paint(l.err, red, "bay:", " ")))
+	l.gap = l.tree
 }
 
 func (l *Log) Warn(message string) {
 	if l.on("info") {
 		l.flushLines()
-		line := l.line("warn", message, l.paint(l.err, yellow, "bay:", " "))
+		line := l.line("warn", message, "")
+		if !l.Prefix {
+			line = l.paint(l.err, yellow, "bay: "+message, "")
+		}
+		// The engine calls of the step so far stay with it, above the warning.
+		if n := len(l.steps); l.tree && n > 0 && l.open == l.steps[n-1].label {
+			l.flush()
+		}
+		l.gap = true
+		l.apart(l.err)
 		l.println(l.err, line)
 		if isTerminal(l.err) {
 			l.count(line)
 		}
+		l.gap = l.tree
 	}
 }
 
@@ -131,24 +154,6 @@ func (l *Log) Debug(message string) {
 	if l.on("debug") {
 		l.println(l.err, l.line("debug", message, "bay: "))
 	}
-}
-
-// Output gives where a Compose call that changes state shows its output, nil under --quiet, and whether it is the
-// terminal, for Compose to draw its live screen on it. Off a terminal the engine calls so far print first.
-func (l *Log) Output() (io.Writer, bool) {
-	if !l.on("info") {
-		return nil, false
-	}
-	if !l.tree {
-		l.flush()
-		return l.out, false
-	}
-	if n := len(l.steps); n > 0 && l.open != l.steps[n-1].label {
-		l.headline(l.steps[n-1].label, nil)
-	}
-	// The tree cannot count the rows Compose draws, so a ✗ goes on a line of its own.
-	l.rows = 1 << 30
-	return l.out, true
 }
 
 // Step prints one line of a step under its label, such as network create. A message that starts with "skip: " is a
@@ -170,6 +175,14 @@ func (l *Log) Step(label, message string) {
 		text = l.paint(l.out, gray, after, "")
 	}
 	if label == l.open {
+		if l.composed == label {
+			// The summary of a step that ran Compose closes its resources.
+			l.tell(l.paint(l.out, gray, strings.TrimRight(gutter, " "), ""))
+			l.tell(l.paint(l.out, gray, gutter, "") + "=> " + text)
+			// One summary per Compose call: what the step prints next goes under it as any other line.
+			l.composed = ""
+			return
+		}
 		l.tell(continuation(text))
 		return
 	}
@@ -178,17 +191,27 @@ func (l *Log) Step(label, message string) {
 		mark = l.paint(l.out, gray, "·", "")
 	}
 	l.heading(phase)
-	l.label, l.open, l.rows, l.listed = label, label, 0, nil
-	l.tell("  " + mark + " " + pad(name) + text)
+	l.label, l.open, l.rows, l.listed, l.composed = label, label, 0, nil, ""
+	if text == "" {
+		l.tell("  " + mark + " " + l.paint(l.out, bold, name, ""))
+		return
+	}
+	l.tell("  " + mark + " " + l.paint(l.out, bold, pad(name), "") + text)
 }
 
 // List prints a step that acted on several items: the summary, then one line per item. The tree puts them under the
-// step without prefix; off a terminal each line has the full name, so grep keeps whole events.
+// step without prefix; off a terminal each line has the full name, so grep keeps whole events. An empty summary
+// leaves the line of the step bare in the tree, and prints no line of its own elsewhere.
 func (l *Log) List(label, summary, prefix string, items []string) {
 	if !l.on("info") {
 		return
 	}
-	l.Step(label, summary)
+	if summary != "" || l.tree {
+		l.Step(label, summary)
+	} else {
+		l.flush()
+		l.label = label
+	}
 	phase, name := cutLabel(label)
 	for _, item := range items {
 		if !l.tree {
@@ -266,8 +289,8 @@ func (l *Log) headline(label string, err error) {
 		mark = l.paint(l.out, red, "✗", "")
 	}
 	l.heading(phase)
-	l.label, l.open, l.rows = label, label, 0
-	l.tell("  " + mark + " " + name)
+	l.label, l.open, l.rows, l.composed = label, label, 0, ""
+	l.tell("  " + mark + " " + l.paint(l.out, bold, name, ""))
 }
 
 // fail marks ✗ the first line of the step, printed ✓ before it failed, when that line is still on the screen. With
@@ -308,7 +331,12 @@ func (l *Log) flush() {
 			}) {
 				subject = fmt.Sprintf("×%d", len(c.subjects))
 			}
-			l.tell(l.paint(l.out, gray, "    ↳ "+c.tool+" "+c.kind+" "+subject+"  "+duration(c.took), ""))
+			// A call of 10s or more shows its time in yellow: that is where the command waited.
+			took := l.paint(l.out, gray, duration(c.took), "")
+			if c.took >= 10*time.Second {
+				took = l.paint(l.out, yellow, duration(c.took), "")
+			}
+			l.tell(l.paint(l.out, gray, "    ↳ "+c.tool+" "+c.kind+" "+subject+"  ", "") + took)
 			continue
 		}
 		l.Info(l.columns(c.tool, c.kind, subject+"  "+duration(c.took)))
@@ -348,17 +376,32 @@ func (l *Log) Close() {
 			for i, p := range l.took {
 				parts[i] = p.phase + " " + duration(p.took)
 			}
-			l.Info(l.paint(l.out, gray, "done in "+duration(l.now().Sub(l.start))+": "+strings.Join(parts, ", "), ""))
+			l.gap = true
+			l.tell(l.paint(l.out, gray, "done in "+duration(l.now().Sub(l.start))+": "+strings.Join(parts, ", "), ""))
 		}
 		l.println(l.out, "")
 	}
-	l.label, l.phase, l.open, l.took = "", "", "", nil
+	l.label, l.phase, l.open, l.took, l.shown = "", "", "", nil, false
 }
 
 // tell prints a line of the tree and counts its rows.
 func (l *Log) tell(line string) {
+	l.apart(l.out)
 	l.Info(line)
 	l.count(line)
+}
+
+// apart prints the blank line that gap asks for, in the tree, once a line came before it.
+func (l *Log) apart(w io.Writer) {
+	if l.tree && l.gap && l.shown && l.on("info") {
+		l.println(w, "")
+		// A blank line on an error stream that is no terminal takes no row of the screen.
+		if w == l.out || isTerminal(w) {
+			l.count("")
+		}
+	}
+	l.gap = false
+	l.shown = l.shown || l.tree
 }
 
 // ansi matches the color codes, which take no room on the screen.
@@ -385,7 +428,8 @@ func (l *Log) size() (int, int) {
 func (l *Log) heading(phase string) {
 	if phase != l.phase {
 		l.phase = phase
-		l.Info(l.paint(l.out, phaseColor(phase), phase, ""))
+		l.gap = true
+		l.tell(l.paint(l.out, phaseColor(phase), phase, ""))
 	}
 }
 
@@ -394,8 +438,8 @@ func (l *Log) columns(phase, name, message string) string {
 	return fmt.Sprintf("%5.1fs  %-10s %s%s", l.now().Sub(l.start).Seconds(), phase, pad(name), message)
 }
 
-// continuation is a line of the tree at the column of the message of a step.
-func continuation(text string) string { return strings.Repeat(" ", 4+nameWidth+1) + text }
+// continuation is a line of the tree under a step, after its first one.
+func continuation(text string) string { return "    " + text }
 
 // pad gives a name its column, and a space after one that fills it.
 func pad(name string) string {
@@ -416,12 +460,16 @@ func phaseColor(phase string) string {
 	return yellow
 }
 
-// duration is a time as a person reads it: 120ms under a second, 1.4s above.
+// duration is a time as a person reads it: 120ms under a second, 1.4s under a minute, 2m18s above.
 func duration(d time.Duration) string {
 	if d < time.Second {
 		return fmt.Sprintf("%dms", d.Milliseconds())
 	}
-	return fmt.Sprintf("%.1fs", d.Seconds())
+	if d.Round(100*time.Millisecond) < time.Minute {
+		return fmt.Sprintf("%.1fs", d.Seconds())
+	}
+	seconds := int(d.Round(time.Second).Seconds())
+	return fmt.Sprintf("%dm%02ds", seconds/60, seconds%60)
 }
 
 // Plan prints the lines of the plan of --dry-run, the output that command exists for, so --quiet keeps them.
@@ -443,7 +491,7 @@ func (l *Log) on(level string) bool {
 	return slices.Index(order, l.Level) >= slices.Index(order, level)
 }
 
-func (l *Log) colored(w io.Writer) bool { return l.color && isTerminal(w) }
+func (l *Log) colored(w io.Writer) bool { return l.color && (l.forceColor || isTerminal(w)) }
 
 // paint gives text in color on a terminal, then rest.
 func (l *Log) paint(w io.Writer, color, text, rest string) string {

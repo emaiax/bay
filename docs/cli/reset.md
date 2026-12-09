@@ -19,9 +19,9 @@ With `--keep-volumes`, the new item takes its mode, and the others keep theirs:
 $ bay reset feat/warp-drive --keep-volumes --yes
   0.1s  cargo      keep modes         dashboards skip, new
   0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  cargo      bring files        kept idp-users.yaml: already in the worktree
-  0.1s  cargo      bring files        kept .tool-versions: already in the worktree
-  0.1s  cargo      bring files        kept apps/sol/.tool-versions: already in the worktree
+  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
+  0.1s  cargo      bring files        kept .tool-versions in the worktree
+  0.1s  cargo      bring files        kept apps/sol/.tool-versions in the worktree
   0.1s  cargo      rewrite files      apps/bridge/.env (localhost:18080 -> localhost:26604)
   0.1s  cargo      rewrite files      apps/portal/.env (localhost:18080 -> localhost:26604)
   0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604)
@@ -93,40 +93,23 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  cargo      resolve sources    skip: every share from main
   0.1s  cargo      run before undock  skip: no before command
   0.1s  containers remove             orbit-feat-warp-drive
- Container orbit-feat-warp-drive-portal-1 Stopping 
- Container orbit-feat-warp-drive-relay-1 Stopping 
- Container orbit-feat-warp-drive-bridge-1 Stopping 
- Container orbit-feat-warp-drive-courier-1 Stopping 
- Container orbit-feat-warp-drive-bridge-1 Stopped 
- Container orbit-feat-warp-drive-bridge-1 Removing 
- Container orbit-feat-warp-drive-bridge-1 Removed 
- Container orbit-feat-warp-drive-relay-1 Stopped 
- Container orbit-feat-warp-drive-relay-1 Removing 
- Container orbit-feat-warp-drive-relay-1 Removed 
- Container orbit-feat-warp-drive-portal-1 Stopped 
- Container orbit-feat-warp-drive-portal-1 Removing 
- Container orbit-feat-warp-drive-courier-1 Stopped 
- Container orbit-feat-warp-drive-courier-1 Removing 
- Container orbit-feat-warp-drive-portal-1 Removed 
- Container orbit-feat-warp-drive-sol-1 Stopping 
- Container orbit-feat-warp-drive-probe-1 Stopping 
- Container orbit-feat-warp-drive-probe-1 Stopped 
- Container orbit-feat-warp-drive-probe-1 Removing 
- Container orbit-feat-warp-drive-courier-1 Removed 
- Container orbit-feat-warp-drive-probe-1 Removed 
- Container orbit-feat-warp-drive-sol-1 Stopped 
- Container orbit-feat-warp-drive-sol-1 Removing 
- Container orbit-feat-warp-drive-sol-1 Removed 
- Container orbit-feat-warp-drive-fleet-1 Stopping 
- Container orbit-feat-warp-drive-fleet-1 Stopped 
- Container orbit-feat-warp-drive-fleet-1 Removing 
- Container orbit-feat-warp-drive-fleet-1 Removed 
- Container orbit-feat-warp-drive-launchpad-1 Stopping 
- Container orbit-feat-warp-drive-launchpad-1 Stopped 
- Container orbit-feat-warp-drive-launchpad-1 Removing 
- Container orbit-feat-warp-drive-launchpad-1 Removed 
- Network orbit-feat-warp-drive_default Removing 
- Network orbit-feat-warp-drive_default Removed 
+  0.1s  compose    relay              Stopped
+  0.1s  compose    relay              Removed
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    bridge             Removed
+  0.1s  compose    portal             Stopped
+  0.1s  compose    portal             Removed
+  0.1s  compose    probe              Stopped
+  0.1s  compose    courier            Stopped
+  0.1s  compose    probe              Removed
+  0.1s  compose    courier            Removed
+  0.1s  compose    sol                Stopped
+  0.1s  compose    sol                Removed
+  0.1s  compose    fleet              Stopped
+  0.1s  compose    fleet              Removed
+  0.1s  compose    launchpad          Stopped
+  0.1s  compose    launchpad          Removed
+  0.1s  compose    network default    Removed
   0.1s  docker     compose down       orbit-feat-warp-drive  50ms
   0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data, orbit-feat-warp-drive_barnard_data, orbit-feat-warp-drive_gliese_data +8  50ms
   0.1s  cargo      drop volumes       11 volumes
@@ -146,11 +129,12 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command
   0.1s  worktree   release            ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive: removed the state file and docker-compose.override.yml
-  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive, checked out already
+  0.1s  worktree   create             feat/warp-drive, checked out already
+  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml: already in the worktree
-  0.1s  cargo      bring files        kept .tool-versions: already in the worktree
-  0.1s  cargo      bring files        kept apps/sol/.tool-versions: already in the worktree
+  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
+  0.1s  cargo      bring files        kept .tool-versions in the worktree
+  0.1s  cargo      bring files        kept apps/sol/.tool-versions in the worktree
   0.1s  cargo      rewrite files      apps/bridge/.env (localhost:18080 -> localhost:26604)
   0.1s  cargo      rewrite files      apps/portal/.env (localhost:18080 -> localhost:26604)
   0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604)

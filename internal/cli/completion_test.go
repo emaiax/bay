@@ -109,6 +109,13 @@ func TestCompletionReadsTheLineAsBayDoes(t *testing.T) {
 			t.Errorf("reset -- completes %s", form)
 		}
 	}
+	// --wait follows the config, so both of its forms complete, as the docs name them.
+	for _, command := range []string{"run", "start"} {
+		got := completions(t, main, command, "--")
+		if !slices.Contains(got, "--wait") || !slices.Contains(got, "--no-wait") || slices.Contains(got, "--skip-wait") {
+			t.Errorf("%s -- completes %v, want --wait and --no-wait without --skip-wait", command, got)
+		}
+	}
 }
 
 // Completion reads the line as bay runs it: a first word that is an option runs help with every word, a help flag runs

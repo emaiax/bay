@@ -74,6 +74,9 @@ type State struct {
 	Merged   bool
 	// SkipHooks is bay reset --skip-hooks: no before or after command runs.
 	SkipHooks bool
+	// NoWait is bay run or bay start without --wait, from --no-wait or containers.wait: false: Compose returns once it
+	// started the containers.
+	NoWait bool
 	// Yes is the flag of bay prune, Candidates the worktrees it found, and Failed the ones it could not remove.
 	Yes        bool
 	Candidates []worktree.Checkout

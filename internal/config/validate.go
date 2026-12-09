@@ -73,6 +73,11 @@ func isString(v any) bool {
 	return ok
 }
 
+func isBool(v any) bool {
+	_, ok := v.(bool)
+	return ok
+}
+
 func isMap(v any) bool {
 	_, ok := v.(*Map)
 	return ok
@@ -131,9 +136,11 @@ func validate(input *Map) []problem {
 	s.checkType("engine", false, isString, mustString)
 	s.checkType("verbosity", false, isString, mustString)
 	s.checkType("ports", false, isMap, mustMap)
+	s.checkType("containers", false, isMap, mustMap)
 	s.checkType("cargo", false, isMap, mustMap)
 
-	s.unknownKeys(append([]string{"version", "project", "base", "engine", "verbosity", "ports", "cargo", "hooks", "env_files"}, moved...))
+	s.unknownKeys(append([]string{"version", "project", "base", "engine", "verbosity", "ports", "containers", "cargo", "hooks",
+		"env_files"}, moved...))
 	if v, _ := s.value("version"); s.ok("version") && v.(*big.Int).Cmp(big.NewInt(1)) != 0 {
 		s.add(unknown(v, []string{"1"}), "version")
 	}
@@ -156,6 +163,9 @@ func validate(input *Map) []problem {
 	}
 	if v, ok := s.value("ports"); ok && s.ok("ports") {
 		s.nested(validatePorts(v.(*Map)), "ports")
+	}
+	if v, ok := s.value("containers"); ok && s.ok("containers") {
+		s.nested(validateContainers(v.(*Map)), "containers")
 	}
 	for _, list := range moved {
 		if s.input.has(list) {
@@ -186,6 +196,14 @@ func validatePorts(input *Map) []problem {
 	if v, ok := s.value("step"); ok && s.ok("step") && v.(*big.Int).Sign() < 1 {
 		s.add("must be a positive integer", "step")
 	}
+	return s.problems
+}
+
+// validateContainers is Schema::Containers: how bay run and bay start bring the containers up.
+func validateContainers(input *Map) []problem {
+	s := newSchema(input)
+	s.checkType("wait", false, isBool, mustBool)
+	s.unknownKeys([]string{"wait"})
 	return s.problems
 }
 
@@ -353,7 +371,7 @@ func validateItem(kind *cargo.Kind, input *Map) []problem {
 	s.checkType("before", false, isMap, mustMap)
 	s.checkType("after", false, isMap, mustMap)
 	s.checkType("vars", false, isMap, mustMap)
-	s.checkType("dotenv", false, func(v any) bool { _, ok := v.(bool); return ok }, mustBool)
+	s.checkType("dotenv", false, isBool, mustBool)
 
 	s.unknownKeys([]string{"name", "names", "mode", "ask", "before", "after", "vars", "dotenv"})
 	s.itemNames(kind)

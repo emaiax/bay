@@ -10,11 +10,11 @@ With `feat/warp-drive` stopped by `bay stop`, `feat/sketch` made by `git worktre
 
 ```console
 $ bay ls --all
-  DOCK  BRANCH                      HOST                             CONTAINERS
-* main  develop (main)              orbit.localhost                  29/30
-  1     feat/warp-drive             feat-warp-drive.orbit.localhost  0/8
-  -     feat/sketch                 -                                -
-  -     (detached e80c14d) probe-a  -                                -
+  DOCK    BRANCH                        HOST                               CONTAINERS
+* main    develop (main)                orbit.localhost                    29/30
+  1       feat/warp-drive               feat-warp-drive.orbit.localhost    0/8
+  -       feat/sketch                   -                                  -
+  -       (detached d0ed7ce) probe-a    -                                  -
 ```
 
 Exit code: 0. The `*` marks main, the checkout bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
@@ -23,9 +23,9 @@ From inside the worktree of `feat/warp-drive`, `bay ls` leaves out the worktrees
 
 ```console
 $ bay ls
-  DOCK  BRANCH           HOST                             CONTAINERS
-  main  develop (main)   orbit.localhost                  29/30
-* 1     feat/warp-drive  feat-warp-drive.orbit.localhost  0/8
+  DOCK    BRANCH             HOST                               CONTAINERS
+  main    develop (main)     orbit.localhost                    29/30
+* 1       feat/warp-drive    feat-warp-drive.orbit.localhost    0/8
 ```
 
 Exit code: 0. A command run there with no branch, such as `bay start`, acts on the row with `*`.
@@ -34,9 +34,9 @@ Both columns of the options, with `feat/warp-drive` running:
 
 ```console
 $ bay ls --modes --volumes
-  DOCK  BRANCH           HOST                             CONTAINERS  VOLUMES  MODES
-* main  develop (main)   orbit.localhost                  29/30       290.3MB
-  1     feat/warp-drive  feat-warp-drive.orbit.localhost  7/8         0B       idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
+  DOCK    BRANCH             HOST                               CONTAINERS    VOLUMES    MODES
+* main    develop (main)     orbit.localhost                    29/30         290MB
+  1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8           0B         idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
 ```
 
 Exit code: 0. The worktree shares `sol_bundle` and `relay_bundle` with main, so it owns 0B of volumes. On a host with 10GB of volumes, `docker system df -v` behind `--volumes` took 40s.
@@ -45,9 +45,9 @@ The path of each checkout, with `feat/warp-drive` running:
 
 ```console
 $ bay ls --path
-  DOCK  BRANCH           HOST                             CONTAINERS  PATH
-* main  develop (main)   orbit.localhost                  29/30       ~/code/bay/scenario/orbit
-  1     feat/warp-drive  feat-warp-drive.orbit.localhost  7/8         ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+  DOCK    BRANCH             HOST                               CONTAINERS    PATH
+* main    develop (main)     orbit.localhost                    29/30         ~/code/bay/scenario/orbit
+  1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8           ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
 ```
 
 Exit code: 0. A worktree that `bay dock` adopted shows the path git gave it, outside `.worktrees/`.
@@ -56,28 +56,28 @@ The containers of each checkout, after `docker stop orbit-feat-warp-drive-sol-1`
 
 ```console
 $ bay ls --containers
-  DOCK  BRANCH           HOST                             CONTAINERS
-* main  develop (main)   orbit.localhost                  29/30
-          archive            running
-          barnard            running
+  DOCK    BRANCH             HOST                               CONTAINERS
+* main    develop (main)     orbit.localhost                    29/30
+            archive              running
+            barnard              running
 ...
-          sirius             running
-          sirius-outpost     running
-          sol                running
-          survey-north       running
-          survey-south       running
-          terra              running
-          trappist           running
-          trappist-outpost   running
-  1     feat/warp-drive  feat-warp-drive.orbit.localhost  6/8
-          bridge     running
-          courier    running
-          fleet      running
-          launchpad  running
-          portal     running
-          probe      exited (0)
-          relay      running
-          sol        exited (143)
+            sirius               running
+            sirius-outpost       running
+            sol                  running
+            survey-north         running
+            survey-south         running
+            terra                running
+            trappist             running
+            trappist-outpost     running
+  1       feat/warp-drive    feat-warp-drive.orbit.localhost    6/8
+            bridge       running
+            courier      running
+            fleet        running
+            launchpad    running
+            portal       running
+            probe        exited (0)
+            relay        running
+            sol          exited (143)
 ```
 
 Exit code: 0. `sol` exited 143, the code of a SIGTERM. `probe` is the job, which exits 0. `bay ps feat/warp-drive` gives the full status of each one.

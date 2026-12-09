@@ -36,6 +36,8 @@ func (Podman) VolumeSizes(context.Context) (map[string]int64, error) { return ni
 
 func (Podman) ComposeUp(context.Context, string, string, []string, ...string) error { return errPodman }
 
+func (Podman) ComposeUpNoWait(context.Context, string, string, []string) error { return errPodman }
+
 func (Podman) ComposeStop(context.Context, string, string, []string) error { return errPodman }
 
 func (Podman) Stop(context.Context, []string) error { return errPodman }

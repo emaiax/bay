@@ -2,6 +2,7 @@ package step
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/cargo"
@@ -10,7 +11,7 @@ import (
 // The commands of before and after that the cargo run steps run: on dock, those of dock and of the mode of each item;
 // on undock, those of undock.
 
-// hook is one list of before or after commands, by its name: "db before fresh", "idp after undock".
+// hook is one list of before or after commands, by its name: "db.before:fresh", "idp.after:undock".
 type hook struct {
 	name     string
 	commands []string
@@ -40,7 +41,7 @@ func hooks(st *bay.State, after bool, event string) []hook {
 			for _, key := range keys {
 				for _, h := range lists {
 					if h.On == key && len(h.Commands) > 0 {
-						found = append(found, hook{item.ID + " " + kind(after) + " " + key, h.Commands})
+						found = append(found, hook{item.ID + "." + kind(after) + ":" + key, h.Commands})
 					}
 				}
 			}
@@ -70,8 +71,22 @@ func runHooks(ctx context.Context, st *bay.State, step interface{ Label() string
 	ws := st.Workspace
 	shell := cargo.Shell{Env: st.Stack.Environ(vars), Dir: st.Stack.Path(), In: ws.In, Out: ws.Out, Err: ws.Err,
 		Debug: ws.Log.Debug}
+	// The output of the commands goes under the step, one stream, so their lines keep their order. flush prints a last
+	// line with no newline before the next line of bay.
+	flush := func() {}
+	if w, done := ws.Log.Nest(step.Label()); w != nil {
+		flush = done
+		shell.Out, shell.Err = w, w
+		shell.Begin = func(command string) {
+			done()
+			fmt.Fprintln(w, "$ "+command) //nolint:errcheck // a log line
+		}
+	}
 	for _, h := range found {
-		if err := shell.Run(ctx, h.name, h.commands); err != nil {
+		st.Say(step, h.name)
+		err := shell.Run(ctx, h.name, h.commands)
+		flush()
+		if err != nil {
 			if err := warn(err); err != nil {
 				return err
 			}

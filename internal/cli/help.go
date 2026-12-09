@@ -15,6 +15,8 @@ type option struct {
 	name, desc, banner string
 	// defaultOn is a switch that is on until --no- or --skip- turns it off, so the shell completes only --skip-.
 	defaultOn bool
+	// forms are the forms the shell completes, without --, when not the one that defaultOn picks.
+	forms []string
 }
 
 // usage is the option as bay help prints it, with no negation for force.

@@ -5,7 +5,10 @@ import (
 	"unicode/utf8"
 )
 
-// Table gives rows as columns, each padded to its widest cell, two spaces apart, with no space at the end of a line.
+// gap parts the columns of a table.
+const gap = "    "
+
+// Table gives rows as columns, each padded to its widest cell, a gap apart, with no space at the end of a line.
 func Table(rows [][]string) []string {
 	var widths []int
 	for _, row := range rows {
@@ -22,7 +25,7 @@ func Table(rows [][]string) []string {
 		for i, cell := range row {
 			cells[i] = ljust(cell, widths[i])
 		}
-		lines[r] = strings.TrimRight(strings.Join(cells, "  "), " \t\n\v\f\r\x00")
+		lines[r] = strings.TrimRight(strings.Join(cells, gap), " \t\n\v\f\r\x00")
 	}
 	return lines
 }
