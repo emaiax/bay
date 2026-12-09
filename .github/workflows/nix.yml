@@ -1,13 +1,15 @@
-# Runs nix build when go.mod, go.sum or the flake change: a bump of go.sum with no new vendorHash in flake.nix breaks
-# the build that home-manager and nix profile install, and no other workflow builds through Nix.
+# Runs nix build when the Go code, its modules or the flake change: a bump of go.sum with no new vendorHash in flake.nix
+# breaks the build that home-manager and nix profile install, and the build runs the tests in the Nix sandbox, which
+# no other workflow does.
 name: nix
 
 on:
   pull_request:
-    paths: [go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
+    paths: ["**.go", "**/testdata/**", go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
   push:
     branches: [main]
-    paths: [go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
+    paths: ["**.go", "**/testdata/**", go.mod, go.sum, flake.nix, flake.lock, .github/workflows/nix.yml]
+  workflow_dispatch:
 
 permissions:
   contents: read

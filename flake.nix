@@ -52,7 +52,7 @@
             unset subPackages
           '';
           # Update after each change to go.mod or go.sum: nix build prints the new hash.
-          vendorHash = "sha256-W4Zz7w6D2Qu7d45T+ObdpYjHSaoSusX9nZgxxwLnomE=";
+          vendorHash = "sha256-93W4+xb41E9LzVNDWtNehcCnP1ibKLmQqxpbWwrNhhw=";
           env.CGO_ENABLED = 0;
           nativeBuildInputs = [ pkgs.installShellFiles ];
           # bay completion prints the script of each shell, which home-manager finds in share/ with no config.

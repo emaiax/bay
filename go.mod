@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/bmatcuk/doublestar/v4 v4.10.7
-	github.com/charmbracelet/huh v1.0.0
+	github.com/charmbracelet/huh v1.0.1
 	github.com/mattn/go-runewidth v0.0.31
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2
