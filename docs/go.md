@@ -184,7 +184,7 @@ The pipeline keeps one `Done` list per command, shared by nested pipelines. Afte
 
 No step undoes another, and `pipeline` has no rollback hook. A failure keeps what exists, so the person can see what went wrong, and prints how to remove it. Do not add a rollback to a step: a half-removed worktree hides the cause of the failure.
 
-`workflow.BaysCleanupHint` wraps `workflow.BaysDock` and `workflow.BaysRun`. Once the worktree exists, an error gets one more line, `The worktree stays for diagnosis. Clean up with: bay undock <branch> --worktree --force`, or `bay undock <branch>` for an adopted worktree once `step.WorktreeCreate` wrote its state file. It adds the line once, even when `BaysDock` runs inside `BaysRun`, and keeps the error type. It is the `Around` func of those pipelines, which runs their steps and may change the error they return.
+`workflow.BaysCleanupHint` wraps `workflow.BaysDock` and `workflow.BaysRun`. Once the worktree exists, an error gets one more line, `The worktree stays for diagnosis. Run bay undock <branch> --remove-worktree --force`, or `bay undock <branch>` for an adopted worktree once `step.WorktreeCreate` wrote its state file. It adds the line once, even when `BaysDock` runs inside `BaysRun`, and keeps the error type. It is the `Around` func of those pipelines, which runs their steps and may change the error they return.
 
 ### Trace and .bay.env
 
@@ -194,13 +194,13 @@ No step undoes another, and `pipeline` has no rollback hook. A failure keeps wha
 
 ## Errors and exit codes
 
-| Situation                                                                                           | Return                                                                    | Exit |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---- |
-| Unknown command, unknown flag, wrong number of arguments, `--` outside `exec`                       | a usage error from `cli`, wrapping what Cobra returned                    | 2    |
+| Situation                                                                                                           | Return                                                                    | Exit |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---- |
+| Unknown command, unknown flag, wrong number of arguments, `--` outside `exec`                                       | a usage error from `cli`, wrapping what Cobra returned                    | 2    |
 | Invalid config, invalid `--inherit` or `--inherits` value, a config item that names something Compose does not have | `config.Error`                                                            | 2    |
-| Anything else that stops the command                                                                | `bay.Error`, or a wrapped error from a domain package                     | 1    |
-| Ctrl-C during a command or a prompt                                                                 | `context.Canceled` or `abortedError`                                      | 130  |
-| A write to a closed stdout                                                                          | the write returns `EPIPE`, because `main` called `signal.Notify(SIGPIPE)` | 1    |
+| Anything else that stops the command                                                                                | `bay.Error`, or a wrapped error from a domain package                     | 1    |
+| Ctrl-C during a command or a prompt                                                                                 | `context.Canceled` or `abortedError`                                      | 130  |
+| A write to a closed stdout                                                                                          | the write returns `EPIPE`, because `main` called `signal.Notify(SIGPIPE)` | 1    |
 
 - `cli.Run` alone maps an error to its code: Ctrl-C gives 130, usage and `config.Error` give 2, any other error 1, nil 0. Only `main` calls `os.Exit`. A `RunE` returns its error and never exits.
 - `config.Error` and `bay.Error` are distinct types, and neither wraps the other: an `errors.As` for one misses the other. Check each by name with `errors.As`, never with `==` or a type switch on the bare value: `Done:` and the cleanup hint wrap it.
@@ -211,7 +211,7 @@ No step undoes another, and `pipeline` has no rollback hook. A failure keeps wha
 - Every message says what failed and what to do next, in one line when it fits. `errors.New` and `fmt.Errorf` follow `ST1005` (lowercase, no trailing punctuation); user-facing sentences that start with a capital or end with a period use `bay.Error`.
 
   Bad: `errors.New("invalid state")`
-  Good: `fmt.Sprintf("%s exists. Run bay undock %s --worktree, or pick another branch", path, branch)`
+  Good: `fmt.Sprintf("%s exists. Run bay undock %s --remove-worktree, or pick another branch", path, branch)`
 
 - Check everything a command needs before its first change. `workflow.WorktreePrepare` runs before `git worktree add`, so a failed check leaves nothing behind. A failure after the first change keeps what exists and prints how to remove it.
 

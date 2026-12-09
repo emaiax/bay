@@ -22,6 +22,9 @@ type Engine interface {
 	Containers(ctx context.Context) (map[string][]Container, error)
 	// ContainerStates gives each container of a project, running or not, sorted.
 	ContainerStates(ctx context.Context, project string) ([]ContainerState, error)
+	// ContainerCount counts the containers of a project in one call: every one, or with up those compose stop stops,
+	// running, restarting or paused.
+	ContainerCount(ctx context.Context, project string, up bool) (int, error)
 	// Running gives the IDs of the running containers of one service of a project.
 	Running(ctx context.Context, project, service string) ([]string, error)
 	// ProjectContainers gives the names of the containers of a project, running or not.

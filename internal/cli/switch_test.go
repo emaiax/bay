@@ -148,6 +148,47 @@ func TestShellInitFunctionChangesDirectory(t *testing.T) {
 	}
 }
 
+// After bay undock or bay prune removes the directory the shell is in, the function of each shell cds to the main that
+// bay switch 0 printed, runs bay with BAY_SHELL_INIT, and keeps its exit code.
+func TestShellInitFunctionLeavesARemovedWorktree(t *testing.T) {
+	main, _ := shop(t)
+	dir := t.TempDir()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(home, "wt")
+	fake := "#!/bin/sh\ncase \"$1 $2\" in\n  'switch 0') echo " + home + " ;;\n" +
+		"  *) echo \"init=$BAY_SHELL_INIT\"; rmdir " + gone + "; exit 3 ;;\nesac\n"
+	if err := os.WriteFile(filepath.Join(dir, "bay"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	scripts := map[string]string{
+		"bash": `eval "$INIT"; cd "$GONE"; bay undock; echo $?; pwd`,
+		"zsh":  `eval "$INIT"; cd "$GONE"; bay prune --yes; echo $?; pwd`,
+		"fish": `echo $INIT | source; cd $GONE; bay undock; echo $status; pwd`,
+	}
+	for shell, script := range scripts {
+		t.Run(shell, func(t *testing.T) {
+			path, err := exec.LookPath(shell)
+			if err != nil {
+				t.Skip(shell + " is not installed here")
+			}
+			if err := os.MkdirAll(gone, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			_, init, _ := runShop(t, main, shopFake(), "shell-init", shell)
+			cmd := exec.Command(path, "-c", script)
+			cmd.Dir = "/"
+			cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "INIT=" + init, "HOME=" + dir, "GONE=" + gone}
+			out, _ := cmd.Output()
+			if want := "init=1\n3\n" + home + "\n"; string(out) != want {
+				t.Errorf("%s printed %q, want %q", shell, out, want)
+			}
+		})
+	}
+}
+
 // An empty branch names the checkout of cwd, as for every command, never a detached worktree with no branch.
 func TestSwitchEmptyArgumentIsNotADetachedWorktree(t *testing.T) {
 	main, _, undocked := shopWithUndocked(t)

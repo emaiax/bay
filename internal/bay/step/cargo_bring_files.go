@@ -3,13 +3,17 @@ package step
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/cargo"
+	"github.com/emaiax/bay/internal/worktree"
 )
 
 // CargoBringFiles links (share) or copies (copy) each entry of files from main into the worktree, and a pair from its
@@ -20,52 +24,126 @@ func (CargoBringFiles) Label() string { return "cargo bring files" }
 
 var past = map[string]string{"skip": "skipped", "keep": "kept", "share": "linked", "copy": "copied"}
 
-// Run lists each file under the step: linked or copied from the branch of main, kept, or skipped with the reason.
+// Run lists each file under the step, tagged with what it got: [linked] or [copied] from main, [kept], or [skipped] with
+// the reason. A copied pair that reads its source from the worktree says so.
 func (s CargoBringFiles) Run(ctx context.Context, st *bay.State) error {
 	var lines []string
-	branch := ""
+	fromMain := false
+	hashes := map[string]string{}
 	err := eachFile(ctx, st, func(f bringFile, verb, reason string) error {
-		line := past[verb] + " " + f.label()
+		line := "[" + past[verb] + "] " + f.label()
 		switch {
 		case reason == "":
 			if err := place(st, f, verb); err != nil {
 				return err
 			}
-			if branch == "" {
-				main, err := st.Workspace.Checkouts().Main(ctx)
-				if err != nil {
-					return err
-				}
-				branch = cmp.Or(main.Branch, "main")
+			if err := hashed(hashes, st, f.name, verb); err != nil {
+				return err
 			}
-			// A copied pair reads its source from the worktree when the branch has it.
-			from := branch
 			if strings.HasPrefix(f.from, st.Stack.Tree+string(filepath.Separator)) {
-				from = "the worktree"
+				line += " from the worktree"
+			} else if verb != "keep" {
+				fromMain = true
 			}
-			line += " from " + from
-		case verb == "keep":
-			line += " in the worktree"
-		default:
+		case verb != "keep":
 			line += ": " + reason
 		}
 		lines = append(lines, line)
 		return nil
 	})
 	if len(lines) > 0 {
-		st.Workspace.Log.List(s.Label(), "", "", lines)
+		// The summary says where the files came from, by the branch of the main checkout, when one came from there.
+		summary := ""
+		if fromMain {
+			branch := "main"
+			if main, err := st.Workspace.Checkouts().Main(ctx); err == nil {
+				branch = cmp.Or(main.Branch, main.DetachedAt, branch)
+			}
+			summary = "from " + bay.Name(branch) + " to dock " + bay.Name(st.Stack.Checkout.Name())
+		}
+		st.Workspace.Log.List(s.Label(), summary, "", lines)
+	}
+	// The copies placed before a failure keep their hash too.
+	if recordErr := recordBrought(ctx, st, hashes); err == nil {
+		err = recordErr
 	}
 	return err
 }
 
+// hashed records the hash of a file the cargo copied. A link needs none: bay undock reads its target.
+func hashed(hashes map[string]string, st *bay.State, name, verb string) error {
+	if verb != "copy" {
+		return nil
+	}
+	h, err := fileHash(filepath.Join(st.Stack.Path(), name))
+	if err != nil {
+		return bay.Errorf("hash of the copy %s: %v. Run bay reset once it reads", name, err)
+	}
+	hashes[name] = h
+	return nil
+}
+
+// recordBrought writes the hashes into the state file, for bay undock to tell a copy the user changed. A file this run
+// did not copy keeps the hash it had, from the state file or, after bay reset rewrote it, from the checkout before:
+// bay reset keeps a file the worktree has already. A hash of a file that is gone or is now a link goes.
+func recordBrought(ctx context.Context, st *bay.State, copied map[string]string) error {
+	state, err := worktree.StateOf(ctx, st.Stack.Path())
+	if err != nil {
+		return err
+	}
+	data, err := state.Read()
+	if err != nil || data == nil {
+		return err
+	}
+	before := st.Stack.Checkout.Brought
+	if before == nil && st.Reset != nil {
+		before = st.Reset.Brought
+	}
+	brought := map[string]string{}
+	for name, h := range before {
+		if info, err := os.Lstat(filepath.Join(st.Stack.Path(), name)); err == nil && info.Mode().IsRegular() {
+			brought[name] = h
+		}
+	}
+	maps.Copy(brought, copied)
+	data.Brought = brought
+	st.Stack.Checkout.Brought = brought
+	if err := state.Write(*data); err != nil {
+		return bay.Errorf("write the hashes of the copies into %s: %v. bay undock compares them with main instead", state.Path, err)
+	}
+	return nil
+}
+
+// fileHash is the sha256 of a file, as the state file keeps it.
+func fileHash(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close() //nolint:errcheck // a read-only file
+	h := sha256.New()
+	// A copy can be a dump of gigabytes: it streams.
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
+}
+
 func (CargoBringFiles) DryRun(ctx context.Context, st *bay.State) error {
-	return eachFile(ctx, st, func(f bringFile, verb, reason string) error {
+	copies := 0
+	err := eachFile(ctx, st, func(f bringFile, verb, reason string) error {
 		if reason != "" {
 			reason = ": " + reason
+		} else if verb == "copy" {
+			copies++
 		}
 		st.Workspace.Log.Plan("would " + verb + " " + f.label() + reason)
 		return nil
 	})
+	if err == nil && copies > 0 {
+		st.Workspace.Log.Plan("would record the hash of " + bay.Plain(bay.Counted(copies, "copied file")) + " in the state file")
+	}
+	return err
 }
 
 // bringFile is one file of the item id that the worktree gets as name, read from the path from. source is the name of

@@ -11,11 +11,10 @@ import (
 	"github.com/emaiax/bay/internal/engine"
 )
 
-// gutter starts each line a tool printed inside a step, so it reads as part of the step. deep is the gutter of the
-// output of a Compose call, under the line of the call.
+// under starts each line a tool printed inside a step: column 4 under the step, column 6 under the line of its call.
 const (
-	gutter = "    │ "
-	deep   = "      │ "
+	under  = "    "
+	deeper = "      "
 )
 
 // exitedZero is the error of up --wait for a job that ended well.
@@ -139,21 +138,18 @@ func (c *composeRun) message(e engine.ComposeLine) {
 		l.Info(l.columns("compose", "", e.Message))
 		return
 	}
-	g := c.gutter()
-	text := e.Message
+	mark, color := "·", green
 	switch e.Level {
 	case "warning", "warn":
-		text = l.paint(l.out, yellow, "! ", text)
+		mark, color = "!", yellow
 	case "error":
 		// up --wait fails on any container that exited 0, and ComposeUp takes each one as a job and goes on without
 		// it: no failure to mark.
-		if exitedZero.MatchString(text) {
-			text = l.paint(l.out, gray, "· "+text, "")
-			break
+		if !exitedZero.MatchString(e.Message) {
+			mark, color = "!", red
 		}
-		text = l.paint(l.out, red, "! ", text)
 	}
-	l.tell(l.paint(l.out, gray, g, "") + text)
+	l.tell(c.indent() + l.paint(l.out, color, mark, " ") + l.paint(l.out, gray, e.Message, ""))
 }
 
 // job gives the container of a message of a job that exited 0, when Compose named it before.
@@ -165,12 +161,12 @@ func (c *composeRun) job(message string) (string, bool) {
 	return name, slices.ContainsFunc(c.items, func(r *resource) bool { return r.id == "Container "+name })
 }
 
-// gutter is the gutter of the output of the call: deeper when the line of the call heads it.
-func (c *composeRun) gutter() string {
+// indent is where the output of the call starts: deeper when the line of the call heads it.
+func (c *composeRun) indent() string {
 	if c.call != nil {
-		return deep
+		return deeper
 	}
-	return gutter
+	return under
 }
 
 // done ends the call: the live line goes, and in the tree each resource prints with its last state and its time.
@@ -187,40 +183,41 @@ func (c *composeRun) done() {
 	if !l.tree {
 		return
 	}
-	g := c.gutter()
 	if c.call != nil {
 		// The line of the call heads its output, with its time: the engine reports the same call next, which it drops.
-		l.tell(l.paint(l.out, gray, "    ↳ "+c.call.tool+" "+c.call.kind+" "+c.call.subject+"  ", "") +
-			l.paint(l.out, timeColor(l.now().Sub(c.start)), duration(l.now().Sub(c.start)), ""))
+		took := l.now().Sub(c.start)
+		l.tell(l.process(command(c.call.tool, c.call.kind, c.call.subject), duration(took), timeColor(took)))
 		l.headed = c.call
 	}
 	for _, e := range c.messages {
 		c.message(e)
-	}
-	if len(c.items) > 0 || len(c.messages) > 0 {
-		l.composed, l.composedGutter = l.open, g
 	}
 	width := 0
 	for _, r := range c.items {
 		width = max(width, len([]rune(r.name)))
 	}
 	for _, r := range c.items {
-		mark, color := "✔", green
-		switch r.status {
-		case "Error":
-			mark, color = "✘", red
-		case "Warning":
-			mark, color = "!", yellow
-		case "Working":
-			mark, color = "·", yellow
-		}
 		spent := ""
 		if d := r.last.Sub(r.first); d >= 100*time.Millisecond {
 			spent = "  " + duration(d)
 		}
-		line := fmt.Sprintf("%-*s  ", width, r.name) + l.paint(l.out, color, r.state(), "") + l.paint(l.out, gray, spent, "")
-		l.tell(l.paint(l.out, gray, g, "") + l.paint(l.out, color, mark, " ") + line)
+		l.tell(c.indent() + l.paint(l.out, green, "·", " ") + l.paint(l.out, gray, fmt.Sprintf("%-*s  ", width, r.name), "") +
+			l.paint(l.out, r.color(), r.state(), "") + l.paint(l.out, gray, spent, ""))
 	}
+}
+
+// color is the color of the state of a resource by its outcome: green once it reached a state it stays in, red for an
+// error, yellow for a warning, and gray while it works or for a job that exited 0.
+func (r *resource) color() string {
+	switch {
+	case r.status == "Error":
+		return red
+	case r.status == "Warning":
+		return yellow
+	case r.status == "Working" || r.text == "Exited":
+		return gray
+	}
+	return green
 }
 
 // state is the last text of a resource, and for an error or a warning the details where Compose says why.
@@ -266,10 +263,10 @@ func (c *composeRun) draw() {
 	}
 	text += "  " + duration(l.now().Sub(c.start))
 	// The call that runs leads the line, as its line leads the output once it ends.
-	lead := gutter
+	lead := under
 	if c.call != nil {
 		lead = "    "
-		text = "↳ " + c.call.tool + " " + c.call.kind + " " + c.call.subject + ": " + text
+		text = "↳ " + command(c.call.tool, c.call.kind, c.call.subject) + ": " + text
 	}
 	_, width := l.size()
 	if runes := []rune(lead + "⠋ " + text); len(runes) > width {

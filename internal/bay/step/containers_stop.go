@@ -19,11 +19,15 @@ func (s ContainersStop) Run(ctx context.Context, st *bay.State) error {
 	if err := warnConsumers(ctx, st); err != nil {
 		return err
 	}
-	// The line comes first, so on a terminal the project heads the screen of Compose.
-	st.Say(s, project)
+	// The count is only for the line: a docker that cannot count still stops.
+	n, countErr := ws.Engine.ContainerCount(ctx, project, true)
 	if err := ws.Engine.ComposeStop(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
+		// The line names the project that failed: the call under it does not.
+		st.Say(s, bay.Name(project))
 		return err
 	}
+	// The result fills the line of the step once Compose ends, above what Compose printed.
+	st.Say(s, projectResult(n, countErr, project))
 	if !st.Stack.Checkout.Main() {
 		return nil
 	}
@@ -62,4 +66,13 @@ func warnConsumers(ctx context.Context, st *bay.State) error {
 		st.Workspace.Log.Warn(c.loses() + " until bay start " + st.Stack.Checkout.Branch)
 	}
 	return err
+}
+
+// projectResult is the result of a step of Compose on a project: 30 containers of orbit, or the project alone when docker
+// could not count them.
+func projectResult(n int, err error, project string) string {
+	if err != nil {
+		return bay.Name(project)
+	}
+	return bay.Counted(n, "container") + " of " + bay.Name(project)
 }

@@ -14,16 +14,23 @@ func (ContainersRemove) Label() string { return "containers remove" }
 
 func (s ContainersRemove) Run(ctx context.Context, st *bay.State) error {
 	project := st.Stack.Project()
-	// The line comes first, so on a terminal the project heads the screen of Compose.
-	st.Say(s, project)
+	// The count is only for the line: a docker that cannot count still removes, and --force still falls back.
+	n, countErr := st.Workspace.Engine.ContainerCount(ctx, project, false)
 	err := st.Workspace.Engine.ComposeDown(ctx, project, st.Stack.Path(), st.Stack.DotenvNames())
-	if err == nil || !st.Force || ctx.Err() != nil {
+	if err == nil {
+		// The result fills the line of the step once Compose ends, above what Compose printed.
+		st.Say(s, projectResult(n, countErr, project))
+		return nil
+	}
+	if !st.Force || ctx.Err() != nil {
+		// The line names the project that failed: the call under it does not.
+		st.Say(s, bay.Name(project))
 		return err
 	}
 	if err := st.Workspace.Engine.RemoveProject(ctx, project); err != nil {
 		return err
 	}
-	st.Say(s, "removed by label")
+	st.Say(s, projectResult(n, countErr, project)+", removed by label")
 	return nil
 }
 

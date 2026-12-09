@@ -196,7 +196,8 @@ func (c *Checkouts) worktree(ctx context.Context, block string) (Checkout, bool,
 				branch = b[1]
 			}
 			return Checkout{Path: path, Branch: branch, Created: data.Branch, Dock: data.Dock, Offset: data.Offset,
-				Modes: data.Modes, Sources: data.Sources, Base: data.Base, DetachedAt: head(block)}, true, nil
+				Modes: data.Modes, Sources: data.Sources, Base: data.Base, Owns: data.Owns, Brought: data.Brought,
+				DetachedAt: head(block)}, true, nil
 		}
 	}
 	if ctx.Err() != nil {

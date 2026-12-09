@@ -231,11 +231,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
     {
       "name": "undock",
       "usage": "undock [BRANCH | DOCK]",
-      "desc": "Take the Compose project of the checkout down and remove it, keeping the checkout",
+      "desc": "Take the Compose project of the checkout down, and the worktree and branch bay dock created",
       "file": "internal/cli/maintenance.go",
       "runs": [
         { "workflow": "BaysUndock", "note": "default" },
-        { "workflow": "BaysUndockReleased", "note": "with --worktree, on a worktree bay undock already left" }
+        { "workflow": "BaysUndockReleased", "note": "with --remove-worktree, on a worktree bay undock already left" }
       ]
     },
     {
@@ -292,9 +292,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
     {
       "name": "inspect",
       "usage": "inspect [BRANCH | DOCK]",
-      "desc": "Print the state of a docked worktree",
+      "desc": "Print the state of a docked worktree, or of main and the docks that share from it",
       "file": "internal/cli/inspect.go",
-      "direct": "Reads the state file of the checkout."
+      "direct": "Reads the state file of the checkout, or on main the state files of every dock."
     },
     {
       "name": "print-urls",
@@ -478,7 +478,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "label": "bays undock released",
       "file": "internal/bay/workflow/maintenance.go",
       "command": true,
-      "desc": "bay undock --worktree on a worktree that bay undock left: only the checks and the worktree remain.",
+      "desc": "bay undock --remove-worktree on a worktree that bay undock left: only the checks and the worktree remain.",
       "runs": [
         { "step": "WorktreeCheckSafe" },
         { "step": "WorktreeRemove" }
@@ -602,7 +602,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "WorktreeRemove",
       "label": "worktree remove",
       "file": "internal/bay/workflow/maintenance.go",
-      "desc": "Releases the checkout from bay, then with --worktree removes it and its branch.",
+      "desc": "Releases the checkout from bay, then removes it and its branch, under --remove-worktree or when bay dock created them.",
       "runs": [
         { "step": "WorktreeRelease" },
         { "step": "WorktreeRemove" }
@@ -655,7 +655,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     {
       "name": "WorktreeCheckSafe",
       "file": "internal/bay/step/worktree_check_safe.go",
-      "desc": "Refuses main. With `--worktree` and without `--force`, refuses uncommitted changes and commits on no remote. `merged` makes the commits safe.",
+      "desc": "Refuses main. With `--remove-worktree` and without `--force`, refuses uncommitted changes and commits on no remote. With neither flag, marks a worktree `bay dock` created as `Owned`. Sets `KeepBranch` for a branch `bay dock` did not create, under any flag. `merged` makes the commits safe.",
       "writes": "nothing"
     },
     {
@@ -692,7 +692,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "WorktreeRemove",
       "mutating": true,
       "file": "internal/bay/step/worktree_remove.go",
-      "desc": "With `--worktree`, removes the worktree and its branch: `-d`, or `-D` with `--force` or a merged branch."
+      "desc": "With `--remove-worktree`, or `Owned`, checks for work again and removes the worktree, then its branch: `-D` for a merged branch, one `bay dock` created, or `--force`, else `-d`. An `Owned` worktree with work stays, with a warning. A branch `bay dock` did not create stays. One `bay dock` created that the worktree left stays, with a warning."
     },
     {
       "name": "CargoResolveModes",
@@ -740,7 +740,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "CargoBringFiles",
       "mutating": true,
       "file": "internal/bay/step/cargo_bring_files.go",
-      "desc": "Each entry of `cargo.files`: `share` links it to the file of main, `copy` copies it. A pair `{source, target}` writes `target`, which git must ignore."
+      "desc": "Each entry of `cargo.files`: `share` links it to the file of main, `copy` copies it. A pair `{source, target}` writes `target`, which git must ignore. Records the sha256 of each copy in `brought` of the state file."
     },
     {
       "name": "CargoRewriteFiles",

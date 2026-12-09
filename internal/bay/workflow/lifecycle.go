@@ -97,8 +97,8 @@ func BaysLink() workflow {
 
 // hint and releasedHint are the lines BaysCleanupHint adds.
 const (
-	hint         = "The worktree stays for diagnosis. Clean up with:"
-	releasedHint = "The stack is gone and the checkout stays. Make the stack again with:"
+	hint         = "The worktree stays for diagnosis."
+	releasedHint = "The stack is gone and the checkout stays."
 )
 
 // BaysCleanupHint runs bay dock, bay run or bay reset. Once the worktree exists, an error gets the command that removes
@@ -112,16 +112,16 @@ func BaysCleanupHint(ctx context.Context, st *bay.State, run func() error) error
 	var message string
 	switch {
 	case kept(ctx, st):
-		rm := "bay undock " + st.Branch + " --worktree --force"
+		rm := "bay undock " + st.Branch + " --remove-worktree --force"
 		if st.Adopt {
 			rm = "bay undock " + st.Branch
 		}
-		message = err.Error() + "\n" + hint + " " + rm
+		message = err.Error() + "\n" + hint + " Run " + rm
 	case st.Reset != nil && st.Released:
-		message = err.Error() + "\n" + releasedHint + " bay dock " + st.Branch
+		message = err.Error() + "\n" + releasedHint + " Run bay dock " + st.Branch
 		// bay dock adopts a checkout by the branch it has checked out.
 		if _, detached := worktree.NewGit(st.Reset.Path).Run(ctx, "symbolic-ref", "-q", "HEAD"); detached != nil {
-			message = err.Error() + "\n" + releasedHint + " git switch <branch> in " + st.Reset.Path +
+			message = err.Error() + "\n" + releasedHint + " Run git switch <branch> in " + st.Reset.Path +
 				", then bay dock <branch>"
 		}
 	default:

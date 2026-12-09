@@ -10,7 +10,6 @@ A worktree:
 
 ```console
 $ bay stop feat/warp-drive
-  0.1s  containers stop               orbit-feat-warp-drive
   0.1s  compose    relay              Stopped
   0.1s  compose    portal             Stopped
   0.1s  compose    bridge             Stopped
@@ -19,7 +18,8 @@ $ bay stop feat/warp-drive
   0.1s  compose    courier            Stopped
   0.1s  compose    fleet              Stopped
   0.1s  compose    launchpad          Stopped
-  0.1s  docker     compose stop       orbit-feat-warp-drive  50ms
+  0.1s  docker     compose stop       50ms
+  0.1s  containers stop               8 containers of orbit-feat-warp-drive
 ```
 
 Exit code: 0. The 8 containers stay, stopped: `bay ls` shows `0/8`, and `bay start feat/warp-drive` runs the same ones again.
@@ -28,7 +28,6 @@ Main, while the worktrees use its services in mode `share`:
 
 ```console
 $ bay stop develop
-  0.1s  containers stop               orbit
   0.1s  compose    relay              Stopped
   0.1s  compose    blueprints-portal  Stopped
   0.1s  compose    blueprints-bridge  Stopped
@@ -59,7 +58,8 @@ $ bay stop develop
   0.1s  compose    gliese             Stopped
   0.1s  compose    proxima            Stopped
   0.1s  compose    terra              Stopped
-  0.1s  docker     compose stop       orbit  50ms
+  0.1s  docker     compose stop       50ms
+  0.1s  containers stop               30 containers of orbit
 bay: the worktrees lose customs, comms, hangar, cartographer, archive, survey-north, survey-south, terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost of main until bay start in main dock
 ```
 
@@ -90,8 +90,8 @@ The containers, the network and the volumes stay, so `bay start` runs the same c
 
 ## Types
 
-| Type                 | Used for                                       |
-| -------------------- | ---------------------------------------------- |
-| `bay.Stack`          | The project and the path                       |
-| `worktree.Checkouts` | The worktrees and their modes, for the warning |
-| `engine.Engine`      | `ComposeStop`                                  |
+| Type                 | Used for                                          |
+| -------------------- | ------------------------------------------------- |
+| `bay.Stack`          | The project and the path                          |
+| `worktree.Checkouts` | The worktrees and their modes, for the warning    |
+| `engine.Engine`      | `ContainerCount`, for the line, and `ComposeStop` |

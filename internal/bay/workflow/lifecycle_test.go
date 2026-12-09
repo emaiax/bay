@@ -45,10 +45,11 @@ func (l *log) List(label, summary, _ string, items []string) {
 	}
 	l.Step(label, summary+": "+strings.Join(items, ", "))
 }
-func (l *log) Close()                          {}
-func (l *log) Nest(string) (io.Writer, func()) { return nil, func() {} }
-func (l *log) Plan(lines ...string)            { l.lines = append(l.lines, lines...) }
-func (l *log) has(line string) bool            { return slices.Contains(l.lines, line) }
+func (l *log) Close()                                {}
+func (l *log) Nest(string) (io.Writer, func())       { return nil, func() {} }
+func (l *log) Command(string, string, string) func() { return func() {} }
+func (l *log) Plan(lines ...string)                  { l.lines = append(l.lines, lines...) }
+func (l *log) has(line string) bool                  { return slices.Contains(l.lines, line) }
 
 const shopConfig = `version: 1
 project: shop
@@ -154,7 +155,7 @@ func mutations(calls []string) []string {
 	var found []string
 	for _, c := range calls {
 		name, _, _ := strings.Cut(c, " ")
-		if !slices.Contains([]string{"ComposeConfig", "PlainComposeConfig", "Running", "ContainerStates", "Containers",
+		if !slices.Contains([]string{"ComposeConfig", "PlainComposeConfig", "Running", "ContainerStates", "ContainerCount", "Containers",
 			"Volumes", "VolumeSizes", "ProjectContainers", "ProjectVolumes", "NetworkContainers"}, name) {
 			found = append(found, c)
 		}
@@ -220,7 +221,7 @@ func TestBaysDock(t *testing.T) {
 	if m := mutations(fake.Calls); !slices.Equal(m, wantCalls) {
 		t.Errorf("mutating calls = %v, want %v", m, wantCalls)
 	}
-	if !l.has("[cargo connect services] connect dock shop-feat-x_bay to main") {
+	if !l.has("[cargo connect services] dock shop-feat-x_bay to 1 service of main") {
 		t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 	}
 	wantDone := []string{"worktree create", "cargo run before", "cargo bring files", "cargo rewrite files",
@@ -248,6 +249,10 @@ cargo:
 	st, _, l := shopWith(t, pairConfig, map[string]string{"web/.env.development": "API=http://localhost:13000/api\n",
 		"seed.example": "branch\n", "tools.example": "tools\n"},
 		map[string]string{"web/.env.development.local": "API=http://personal\n", "seed.example": "main\n"})
+	// The summary names the branch of the main checkout.
+	if out, err := exec.Command("git", "-C", st.Workspace.Repo.Main, "switch", "-q", "-c", "develop").CombinedOutput(); err != nil {
+		t.Fatalf("git switch: %v\n%s", err, out)
+	}
 	if err := BaysDock().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
@@ -269,10 +274,9 @@ cargo:
 	if link, err := os.Readlink(filepath.Join(path, "tools.local")); err != nil || link != filepath.Join(main, "tools.example") {
 		t.Errorf("tools.local links to %q (%v), want the source of main", link, err)
 	}
-	for _, line := range []string{"[cargo bring files] copied seed.local (from seed.example) from the worktree",
-		"[cargo bring files] linked tools.local (from tools.example) from main",
-		"[cargo rewrite files] web/.env.development.local: bay block, 1 port moved",
-		"[cargo rewrite files]   localhost:13000 -> localhost:13010"} {
+	for _, line := range []string{"[cargo bring files] from develop to dock feat-x: [copied] seed.local (from seed.example) " +
+		"from the worktree, [linked] tools.local (from tools.example)",
+		"[cargo rewrite files] bay block in 1 file: web/.env.development.local  :13000 -> :13010"} {
 		if !l.has(line) {
 			t.Errorf("log lacks %q:\n%s", line, strings.Join(l.lines, "\n"))
 		}
@@ -302,7 +306,7 @@ func TestBaysDockKeepsAFailedWorktreeWithTheHint(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 	suffix := "\nDone: worktree create, cargo run before, cargo bring files, cargo rewrite files, worktree write override\n" +
-		"The worktree stays for diagnosis. Clean up with: bay undock feat/x --worktree --force"
+		"The worktree stays for diagnosis. Run bay undock feat/x --remove-worktree --force"
 	if !strings.HasSuffix(err.Error(), suffix) || strings.Count(err.Error(), "The worktree stays") != 1 {
 		t.Errorf("err = %v", err)
 	}
@@ -444,7 +448,7 @@ func TestBaysDockSkipsACopyVolumeMissingInMain(t *testing.T) {
 		if err := BaysDock().Run(t.Context(), st); err != nil {
 			t.Fatal(err)
 		}
-		line := "[cargo copy volumes] data, fresh: not in main"
+		line := "[cargo copy volumes] [fresh] data: not in main"
 		var copies []string
 		for _, c := range mutations(fake.Calls) {
 			if strings.Contains(c, "Volume") || strings.HasPrefix(c, "Stop") || strings.HasPrefix(c, "Start") {
@@ -588,7 +592,7 @@ func TestBaysDockSaysTheStopAroundACopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"[cargo copy volumes] 1 copied from main",
-		"[cargo copy volumes] stop 1 container of main during the copy", "[cargo copy volumes] data from main",
+		"[cargo copy volumes] stop 1 container of main during the copy", "[cargo copy volumes] [copied] data",
 		"[cargo copy volumes] start 1 container of main again"}
 	var got []string
 	for _, line := range l.lines {
@@ -610,13 +614,13 @@ func TestCargoCopyVolumesNamesCopiedAndFresh(t *testing.T) {
 		want        []string
 	}{
 		{"copied and fresh", "    data: {mode: copy}\n", []string{"shop_data"}, []string{"1 copied from main, 2 fresh that compose up creates",
-			"stop 1 container of main during the copy", "data from main", "start 1 container of main again", "cache, fresh",
-			"logs, fresh"}},
+			"stop 1 container of main during the copy", "[copied] data", "start 1 container of main again", "[fresh] cache",
+			"[fresh] logs"}},
 		{"copied alone", "    data: {mode: copy}\n", []string{"shop_data", "shop-feat-x_cache", "shop-feat-x_logs"},
-			[]string{"1 copied from main", "stop 1 container of main during the copy", "data from main",
+			[]string{"1 copied from main", "stop 1 container of main during the copy", "[copied] data",
 				"start 1 container of main again"}},
-		{"fresh alone", "    data: {mode: share}\n", nil, []string{"2 fresh that compose up creates", "cache, fresh",
-			"logs, fresh"}},
+		{"fresh alone", "    data: {mode: share}\n", nil, []string{"2 fresh that compose up creates", "[fresh] cache",
+			"[fresh] logs"}},
 		{"none", "    data: {mode: share}\n", []string{"shop-feat-x_cache", "shop-feat-x_logs"}, []string{"skip: no volume"}},
 	}
 	for _, tc := range cases {

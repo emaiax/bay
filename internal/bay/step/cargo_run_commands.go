@@ -2,7 +2,8 @@ package step
 
 import (
 	"context"
-	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/cargo"
@@ -11,10 +12,11 @@ import (
 // The commands of before and after that the cargo run steps run: on dock, those of dock and of the mode of each item;
 // on undock, those of undock.
 
-// hook is one list of before or after commands, by its name: "db.before:fresh", "idp.after:undock".
+// hook is one list of before or after commands, by its name: "db.before:fresh", "idp.after:undock". id is the cargo
+// item and key the event or the mode it runs on.
 type hook struct {
-	name     string
-	commands []string
+	name, id, key string
+	commands      []string
 }
 
 // hooks gives the commands of an event, item by item in the order of the config. On dock, before.dock comes before
@@ -41,7 +43,7 @@ func hooks(st *bay.State, after bool, event string) []hook {
 			for _, key := range keys {
 				for _, h := range lists {
 					if h.On == key && len(h.Commands) > 0 {
-						found = append(found, hook{item.ID + "." + kind(after) + ":" + key, h.Commands})
+						found = append(found, hook{item.ID + "." + kind(after) + ":" + key, item.ID, key, h.Commands})
 					}
 				}
 			}
@@ -71,19 +73,24 @@ func runHooks(ctx context.Context, st *bay.State, step interface{ Label() string
 	ws := st.Workspace
 	shell := cargo.Shell{Env: st.Stack.Environ(vars), Dir: st.Stack.Path(), In: ws.In, Out: ws.Out, Err: ws.Err,
 		Debug: ws.Log.Debug}
-	// The output of the commands goes under the step, one stream, so their lines keep their order. flush prints a last
-	// line with no newline before the next line of bay.
-	flush := func() {}
+	// The output of the commands goes under the step, one stream, so their lines keep their order. Each command is a
+	// process of the step, its output under it. flush prints a last line with no newline before the next line of bay.
+	flush, item := func() {}, ""
 	if w, done := ws.Log.Nest(step.Label()); w != nil {
 		flush = done
 		shell.Out, shell.Err = w, w
-		shell.Begin = func(command string) {
+		shell.Begin = func(command string) func() {
 			done()
-			fmt.Fprintln(w, "$ "+command) //nolint:errcheck // a log line
+			end := ws.Log.Command(step.Label(), item, command)
+			return func() {
+				done()
+				end()
+			}
 		}
 	}
+	st.Say(step, hookSummary(found))
 	for _, h := range found {
-		st.Say(step, h.name)
+		item = h.id
 		err := shell.Run(ctx, h.name, h.commands)
 		flush()
 		if err != nil {
@@ -93,6 +100,30 @@ func runHooks(ctx context.Context, st *bay.State, step interface{ Label() string
 		}
 	}
 	return nil
+}
+
+// hookSummary names the items whose commands run, grouped by the event or the mode they run on, each in the order it
+// first runs: "fresh: db_data, db" or "dock: idp; fresh: db_data".
+func hookSummary(found []hook) string {
+	var keys []string
+	items := map[string][]string{}
+	for _, h := range found {
+		if !slices.Contains(keys, h.key) {
+			keys = append(keys, h.key)
+		}
+		if !slices.Contains(items[h.key], h.id) {
+			items[h.key] = append(items[h.key], h.id)
+		}
+	}
+	parts := make([]string, len(keys))
+	for i, key := range keys {
+		names := make([]string, len(items[key]))
+		for j, id := range items[key] {
+			names[j] = bay.Name(id)
+		}
+		parts[i] = key + ": " + strings.Join(names, ", ")
+	}
+	return strings.Join(parts, "; ")
 }
 
 func planHooks(st *bay.State, step interface{ Label() string }, after bool, event string) error {

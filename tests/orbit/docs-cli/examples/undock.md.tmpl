@@ -12,14 +12,14 @@ The plan of the same command:
 
 {{ exitCode "bay undock feat/star-map --dry-run" }}
 
-With `--worktree`, on `feat/warp-drive`:
+With `--remove-worktree`, on `feat/warp-drive`:
 
-{{ example "bay undock feat/warp-drive --worktree" }}
+{{ example "bay undock feat/warp-drive --remove-worktree" }}
 
-{{ exitCode "bay undock feat/warp-drive --worktree" }} Compose created the volumes of the project: `launchpad_data` for the `launchpad` of the worktree, and those of the services that the override scales to 0. bay removes them with the project.
+{{ exitCode "bay undock feat/warp-drive --remove-worktree" }} Compose created the volumes of the project: `launchpad_data` for the `launchpad` of the worktree, and those of the services that the override scales to 0. bay removes them with the project.
 
 The plan of the same command:
 
-{{ example "bay undock feat/warp-drive --worktree --dry-run" }}
+{{ example "bay undock feat/warp-drive --remove-worktree --dry-run" }}
 
-{{ exitCode "bay undock feat/warp-drive --worktree --dry-run" }} `-d` refuses a branch with commits on no remote. `--force` switches to `-D`.
+{{ exitCode "bay undock feat/warp-drive --remove-worktree --dry-run" }} `-d` refuses a branch with commits on no remote. `--force` switches to `-D`.

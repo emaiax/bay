@@ -30,7 +30,6 @@ var steadies = []struct {
 }{
 	{regexp.MustCompile(`\bUp (?:` + uptime + `)`), "Up 30 seconds"},
 	{regexp.MustCompile(`\bExited \((\d+)\) (?:` + uptime + `) ago`), "Exited (${1}) 30 seconds ago"},
-	{regexp.MustCompile(` containers up in (?:\d+m)?\d+s\b`), " containers up in 10s"},
 	{regexp.MustCompile(`\(was [0-9a-fA-F]{7,40}\)`), "(was 1a2b3c4)"},
 	{regexp.MustCompile(`^time="[^"]+"`), `time="2026-11-24T10:00:00-03:00"`},
 	// The time of a line of bay events.

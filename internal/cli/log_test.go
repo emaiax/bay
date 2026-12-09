@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -108,7 +109,7 @@ func TestLogTree(t *testing.T) {
 cargo
   · run before         no before command
   ✓ rewrite files      a/.env (localhost:1 -> localhost:2)
-    b/.env (localhost:3 -> localhost:4)
+    · b/.env (localhost:3 -> localhost:4)
 
 network
   ✓ create             x_bay
@@ -163,6 +164,9 @@ func TestLogFailedStep(t *testing.T) {
 		{"a failed step with no line gets one, in the tree", true, func(l *Log) {
 			l.Engine("docker", "network create", "x_bay", time.Millisecond)
 		}, "network\n  ✗ create\n    ↳ docker network create x_bay  1ms\n"},
+		{"a refusal before anything ran prints no tree", true, func(*Log) {}, ""},
+		{"a refusal before anything ran keeps its line off a terminal", false, func(*Log) {},
+			"  0.0s  network    create             failed\n"},
 		{"a step that printed ✓ and failed gets ✗ in place, in the tree", true, func(l *Log) {
 			l.Step("network create", "x_bay")
 			l.Engine("docker", "network create", "x_bay", time.Millisecond)
@@ -287,8 +291,8 @@ func TestLogList(t *testing.T) {
 		tree        bool
 		want        string
 	}{
-		{"in the tree, a line per call", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n    db\n    s3\n" +
-			"    redis\n    ↳ docker volume rm x_db  1ms\n    ↳ docker volume rm x_s3  1ms\n    ↳ docker volume rm x_redis  1ms\n"},
+		{"in the tree, a line per call", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n    · db\n    · s3\n" +
+			"    · redis\n    ↳ docker volume rm x_db  1ms\n    ↳ docker volume rm x_s3  1ms\n    ↳ docker volume rm x_redis  1ms\n"},
 		{"off a terminal, one line each with the full name", "info", false, "  0.0s  docker     volume rm          x_db  1ms\n" +
 			"  0.0s  docker     volume rm          x_s3  1ms\n  0.0s  docker     volume rm          x_redis  1ms\n" +
 			"  0.0s  cargo      drop volumes       3 volumes\n  0.0s  cargo      drop volumes       x_db\n" +
@@ -333,12 +337,12 @@ func TestLogProgress(t *testing.T) {
 	}{
 		{"shows nothing under --quiet", "error", true, ""},
 		{"nests the resources under the step in the tree", "info", true, "containers\n  ✓ start\n" +
-			"    │ ! Warning: slow\n" +
-			"    │ ✔ network default     Created\n" +
-			"    │ ✔ web                 Healthy\n" +
-			"    │ ✔ db                  Started\n" +
-			"    │ · image busybox:1.36  Pulling\n" +
-			"    │ ✘ db-2                Error\n"},
+			"    ! Warning: slow\n" +
+			"    · network default     Created\n" +
+			"    · web                 Healthy\n" +
+			"    · db                  Started\n" +
+			"    · image busybox:1.36  Pulling\n" +
+			"    · db-2                Error\n"},
 		{"prints each resource that is done off a terminal", "info", false,
 			"  0.0s  docker     network create     a  1ms\n" +
 				"  0.0s  compose    network default    Created\n" +
@@ -388,7 +392,7 @@ func TestLogFailedStepAfterCompose(t *testing.T) {
 	event(engine.ComposeLine{ID: "Container p-web-1", Status: "Error", Text: "Error"})
 	done()
 	l.End("containers start", time.Millisecond, errors.New("boom"))
-	want := "containers\n  ✓ start              up\n    │ ✘ web  Error\n\x1b[2A\r  ✗\x1b[2B\r"
+	want := "containers\n  ✓ start              up\n    · web  Error\n\x1b[2A\r  ✗\x1b[2B\r"
 	if out.String() != want {
 		t.Errorf("got\n%q\nwant\n%q", out.String(), want)
 	}
@@ -422,10 +426,10 @@ func TestLogNest(t *testing.T) {
 		want        string
 	}{
 		{"nests the lines under the step in the tree", "info", true,
-			"cargo\n  ✓ run after          db after fresh\n    │ $ make migrate\n    │ applied 001\n    │ 100%\n    │\n    │ done"},
+			"cargo\n  ✓ run after          db after fresh\n    ↳ make migrate\n      · applied 001\n      · 100%\n      · done"},
 		{"prints lines of the step off a terminal", "info", false,
 			"  0.0s  cargo      run after          db after fresh\n" +
-				"  0.0s  cargo      run after          $ make migrate\n" +
+				"  0.0s  cargo      run after          $ db: make migrate\n" +
 				"  0.0s  cargo      run after          applied 001\n" +
 				"  0.0s  cargo      run after          100%\n" +
 				"  0.0s  cargo      run after\n" +
@@ -440,10 +444,12 @@ func TestLogNest(t *testing.T) {
 			l.Begin("cargo run after")
 			l.Step("cargo run after", "db after fresh")
 			w, done := l.Nest("cargo run after")
-			for _, part := range []string{"$ make migrate\napp", "lied 001 \t\n", "10%\r50%\r100%\n", "old\r   \n", "done"} {
+			end := l.Command("cargo run after", "db", "make migrate")
+			for _, part := range []string{"app", "lied 001 \t\n", "10%\r50%\r100%\n", "old\r   \n", "done"} {
 				w.Write([]byte(part)) //nolint:errcheck // a buffer
 			}
 			done()
+			end()
 			if got := strings.TrimSuffix(out.String(), "\n"); got != tc.want {
 				t.Errorf("got\n%s\nwant\n%s", got, tc.want)
 			}
@@ -455,8 +461,8 @@ func TestLogNest(t *testing.T) {
 	}
 }
 
-// A job that exited 0 fails up --wait but not bay: its error prints gray with no mark of failure, while any other
-// error of Compose stays red.
+// A job that exited 0 fails up --wait but not bay: its error prints after a green ·, while any other error of Compose
+// gets a red !.
 func TestLogProgressJobExitedZero(t *testing.T) {
 	var out bytes.Buffer
 	l := NewLog(&out, &bytes.Buffer{}, "info", false, true)
@@ -467,8 +473,8 @@ func TestLogProgressJobExitedZero(t *testing.T) {
 	event(engine.ComposeLine{Message: "container p-job-1 exited (0)", Level: "error"})
 	event(engine.ComposeLine{Message: "container p-web-1 exited (1)", Level: "error"})
 	done()
-	if s := out.String(); !strings.Contains(s, gray+"· container p-job-1 exited (0)"+reset) ||
-		!strings.Contains(s, red+"! "+reset+"container p-web-1 exited (1)") {
+	if s := out.String(); !strings.Contains(s, green+"·"+reset+" "+gray+"container p-job-1 exited (0)"+reset) ||
+		!strings.Contains(s, red+"!"+reset+" "+gray+"container p-web-1 exited (1)") {
 		t.Errorf("out %q", s)
 	}
 }
@@ -485,7 +491,7 @@ func TestLogProgressAfterAnEngineCall(t *testing.T) {
 	event, done := l.Progress("p")
 	event(engine.ComposeLine{ID: "Container p-web-1", Status: "Done", Text: "Started"})
 	done()
-	want := "containers\n  ✓ start              up\n    ↳ docker network connect p_bay  0ms\n    │ ✔ web  Started\n"
+	want := "containers\n  ✓ start              up\n    ↳ docker network connect p_bay  0ms\n    · web  Started\n"
 	if got := out.String(); got != want {
 		t.Errorf("got\n%q\nwant\n%q", got, want)
 	}
@@ -503,8 +509,8 @@ func TestLogSummaryAfterCompose(t *testing.T) {
 	done()
 	l.List("cargo connect services", "started 1 service in main", "", []string{"terra"})
 	l.Step("cargo connect services", "connected terra to x_bay")
-	want := "cargo\n  ✓ connect services   starting terra in main\n    │ ✔ terra  Started\n    │\n" +
-		"    │ => started 1 service in main\n    terra\n    connected terra to x_bay\n"
+	want := "cargo\n  ✓ connect services   starting terra in main\n    · terra  Started\n" +
+		"    · started 1 service in main\n    · terra\n    · connected terra to x_bay\n"
 	if got := out.String(); got != want {
 		t.Errorf("got\n%q\nwant\n%q", got, want)
 	}
@@ -529,6 +535,79 @@ func TestLogWarningInAStep(t *testing.T) {
 	}
 	if l.rows != rows+1 {
 		t.Errorf("rows %d, want %d: the ↳ line only", l.rows, rows+1)
+	}
+}
+
+// A warning or an error colors only bay:. On a terminal the command a ". Run " names goes on a line of its own; off one
+// the message stays one line, for a script to read it whole.
+func TestLogHint(t *testing.T) {
+	message := "feat/x is already docked at ~/w. Run bay start feat/x"
+	var tree bytes.Buffer
+	l := NewLog(&tree, &tree, "info", false, true)
+	l.forceColor = true
+	l.Error(message)
+	l.Warn("main stops\nthe docks lose terra. Run bay start develop")
+	want := red + "bay:" + reset + " feat/x is already docked at ~/w.\n     " + bold + "Run" + reset + ": bay start feat/x\n" +
+		yellow + "bay:" + reset + " main stops\n     the docks lose terra.\n     " + bold + "Run" + reset + ": bay start develop\n"
+	if tree.String() != want {
+		t.Errorf("terminal:\ngot  %q\nwant %q", tree.String(), want)
+	}
+	var lines bytes.Buffer
+	l = NewLog(&lines, &lines, "info", false, false)
+	l.Error(message)
+	if want := "bay: " + message + "\n"; lines.String() != want {
+		t.Errorf("off a terminal: got %q, want %q", lines.String(), want)
+	}
+}
+
+// A hook command that writes nothing keeps the live line, and gets its line with its time once it ends.
+func TestLogCommandWithNoOutput(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
+	l.tree = true
+	at := l.start
+	l.now = func() time.Time { at = at.Add(200 * time.Millisecond); return at }
+	l.Begin("cargo run before")
+	l.Step("cargo run before", "fresh: db")
+	end := l.Command("cargo run before", "db", "just snapshot")
+	if l.lv.call != "↳ just snapshot" {
+		t.Errorf("live line call %q, want the command", l.lv.call)
+	}
+	end()
+	if want := "cargo\n  ✓ run before         fresh: db\n    ↳ just snapshot  200ms\n"; out.String() != want {
+		t.Errorf("got %q, want %q", out.String(), want)
+	}
+}
+
+// A hook command that writes, as a prompt does, prints its line and keeps the live line off the screen until it ends,
+// so what a user types stays. A failure of the step then gets a ✗ line of its own, under the rows the user typed.
+func TestLogCommandLeavesTheScreenToTheUser(t *testing.T) {
+	var out lockedBuffer
+	l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
+	l.tree = true
+	l.Begin("cargo run before")
+	l.Step("cargo run before", "fresh: db")
+	w, done := l.Nest("cargo run before")
+	end := l.Command("cargo run before", "db", "read -p 'Drop db? ' a")
+	w.Write([]byte("Drop db? ")) //nolint:errcheck // a buffer
+	if want := "cargo\n  ✓ run before         fresh: db\n    ↳ read -p 'Drop db? ' a\n"; out.String() != want {
+		t.Errorf("got %q, want %q", out.String(), want)
+	}
+	// The prompt has no newline: it prints once it stalls, before the user answers.
+	time.Sleep(2 * stall)
+	if want := "      · Drop db?\n"; !strings.HasSuffix(out.String(), want) {
+		t.Errorf("got %q, want the prompt %q", out.String(), want)
+	}
+	done()
+	out.Reset()
+	l.living(func(lv *liveLine) { lv.since = time.Now().Add(-time.Minute); l.drawLive() })
+	if out.Len() != 0 {
+		t.Errorf("live line drew %q while the command ran", out.String())
+	}
+	end()
+	l.End("cargo run before", time.Second, errors.New("db failed"))
+	if want := "  ✗ run before\n"; out.String() != want {
+		t.Errorf("failure got %q, want %q", out.String(), want)
 	}
 }
 
@@ -574,16 +653,18 @@ func TestLogIdleStep(t *testing.T) {
 	}
 }
 
-// The tree paints a count bold, a resource cyan and the items of a list gray. Off a terminal the marks go.
+// The tree paints the phase bold in its hue, a summary gray with its count and its resource strong, and each item of a
+// list gray after a green ·. Off a terminal the marks go.
 func TestLogMarks(t *testing.T) {
 	summary := bay.Count("2") + " services reachable on " + bay.Name("x_bay")
 	var tree bytes.Buffer
 	l := NewLog(&tree, &tree, "info", false, true)
 	l.tree, l.forceColor = true, true
 	l.List("cargo connect services", summary, "", []string{"db", "s3"})
-	want := magenta + "cargo" + reset + "\n  " + green + "✓" + reset + " " + bold + pad("connect services") + reset + bold +
-		"2" + reset + " services reachable on " + cyan + "x_bay" + reset + "\n    " + gray + "db" + reset + "\n    " + gray +
-		"s3" + reset + "\n"
+	item := "    " + green + "·" + reset + " " + gray
+	want := bold + orange + "cargo" + reset + "\n  " + green + "✓" + reset + " " + bold + pad("connect services") + reset +
+		gray + reset + bold + "2" + reset + gray + " services reachable on " + reset + bold + "x_bay" + reset + gray + reset +
+		"\n" + item + "db" + reset + "\n" + item + "s3" + reset + "\n"
 	if tree.String() != want {
 		t.Errorf("tree:\ngot  %q\nwant %q", tree.String(), want)
 	}
@@ -682,8 +763,8 @@ func TestLogCallsGoUnderTheirLine(t *testing.T) {
 	l := NewLog(&tree, &tree, "info", false, false)
 	l.tree = true
 	run(l)
-	want := "containers\n  ✓ start              7 of 8 containers up in 3s\n    reconnect dock a_bay to main\n" +
-		"    ↳ docker network connect a_bay terra  10ms\n    reconnect dock b_bay to main\n" +
+	want := "containers\n  ✓ start              7 of 8 containers up in 3s\n    · reconnect dock a_bay to main\n" +
+		"    ↳ docker network connect a_bay terra  10ms\n    · reconnect dock b_bay to main\n" +
 		"    ↳ docker network connect b_bay terra  20ms\n"
 	if tree.String() != want {
 		t.Errorf("tree:\ngot  %q\nwant %q", tree.String(), want)
@@ -698,5 +779,85 @@ func TestLogCallsGoUnderTheirLine(t *testing.T) {
 		"  0.0s  containers start              reconnect dock b_bay to main\n"
 	if lines.String() != want {
 		t.Errorf("lines:\ngot  %q\nwant %q", lines.String(), want)
+	}
+}
+
+// lockedBuffer is a buffer a timer of the log writes to while the test reads it.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+func (b *lockedBuffer) Len() int { return len(b.String()) }
+
+func (b *lockedBuffer) Reset() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.buf.Reset()
+}
+
+// A quiet list, as resolve sources with every share from main, hides at info in the tree, shows with ✓ and its items
+// under --verbose, and keeps its line alone off a terminal.
+func TestLogQuietList(t *testing.T) {
+	cases := []struct {
+		name, level string
+		tree        bool
+		want        string
+	}{
+		{"hidden at info", "info", true, ""},
+		{"shown under --verbose", "debug", true, "cargo\n  ✓ resolve sources    from dock main\n    · db\n    · bundle\n"},
+		{"its line alone off a terminal", "info", false, "  0.0s  cargo      resolve sources    from dock main\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			l := NewLog(&out, &out, tc.level, false, false)
+			l.tree, l.now = tc.tree, func() time.Time { return l.start }
+			l.Begin("cargo resolve sources")
+			l.List("cargo resolve sources", "quiet: from dock main", "", []string{"db", "bundle"})
+			l.End("cargo resolve sources", time.Millisecond, nil)
+			if out.String() != tc.want {
+				t.Errorf("got\n%q\nwant\n%q", out.String(), tc.want)
+			}
+		})
+	}
+}
+
+// A step that has no line when Compose starts gets a bare one, for Compose to go under, and its result fills that line
+// in place once Compose ends. A failure then marks the filled line ✗ in place too.
+func TestLogStepLineFilledAfterCompose(t *testing.T) {
+	for _, fails := range []bool{false, true} {
+		var out bytes.Buffer
+		l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
+		l.tree = true
+		l.Begin("containers start")
+		event, done := l.Progress("p")
+		event(engine.ComposeLine{ID: "Container p-web-1", Status: "Healthy", Text: "Healthy"})
+		done()
+		l.Step("containers start", "1 of 1 containers up")
+		l.Step("containers start", "reconnect dock x_bay to main")
+		var err error
+		want := "containers\n  ✓ start\n    · web  Healthy\n\x1b[2A\r  ✓ start              1 of 1 containers up\x1b[K\x1b[2B\r" +
+			"    · reconnect dock x_bay to main\n"
+		if fails {
+			err = errors.New("boom")
+			want += "\x1b[3A\r  ✗\x1b[3B\r"
+		}
+		l.End("containers start", time.Millisecond, err)
+		if out.String() != want {
+			t.Errorf("fails %v: got\n%q\nwant\n%q", fails, out.String(), want)
+		}
 	}
 }

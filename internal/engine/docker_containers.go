@@ -69,3 +69,16 @@ func (d Docker) ProjectContainers(ctx context.Context, project string) ([]string
 	out, err := d.run(ctx, "", nil, "ps", "-a", "--filter", projectLabel(project), "--format", "{{.Names}}")
 	return strings.Fields(out), err
 }
+
+func (d Docker) ContainerCount(ctx context.Context, project string, up bool) (int, error) {
+	args := []string{"ps", "-a", "-q", "--filter", projectLabel(project)}
+	if up {
+		// Filters on one key match any of their values.
+		args = append(args, "--filter", "status=running", "--filter", "status=restarting", "--filter", "status=paused")
+	}
+	out, err := d.run(ctx, "", nil, args...)
+	if err != nil {
+		return 0, err
+	}
+	return len(strings.Fields(out)), nil
+}

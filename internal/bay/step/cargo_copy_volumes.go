@@ -44,13 +44,13 @@ func (s CargoCopyVolumes) Run(ctx context.Context, st *bay.State) error {
 	copied := 0
 	for _, p := range pairs {
 		if p.missing {
-			lines = append(lines, p.key+", fresh: not in main")
+			lines = append(lines, "[fresh] "+p.key+": not in main")
 		} else {
 			copied++
 		}
 	}
 	for _, key := range fresh {
-		lines = append(lines, key+", fresh")
+		lines = append(lines, "[fresh] "+key)
 	}
 	if copied == 0 && len(lines) == 0 {
 		st.Skip(s, "no volume")
@@ -126,7 +126,7 @@ func (s CargoCopyVolumes) DryRun(ctx context.Context, st *bay.State) error {
 	for i, p := range pairs {
 		lines[i] = "would copy volume " + p.from + " to " + p.to
 		if p.missing {
-			// As the run says it: <key>, fresh: not in main.
+			// As the run says it: [fresh] <key>: not in main.
 			lines[i] = "would leave " + p.key + " fresh: not in main"
 		}
 	}
@@ -146,7 +146,7 @@ func copyVolumes(ctx context.Context, st *bay.State, step CargoCopyVolumes, pair
 		if err := ws.Engine.CopyVolume(ctx, p.from, p.to); err != nil {
 			return err
 		}
-		st.Say(step, p.key+" from main")
+		st.Say(step, "[copied] "+p.key)
 	}
 	return nil
 }

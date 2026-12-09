@@ -99,7 +99,7 @@ func TestEnvExportUnsetsStaleVariables(t *testing.T) {
 func TestPrintURLs(t *testing.T) {
 	main, _ := shop(t)
 	code, out, _ := runShop(t, main, shopFake(), "print-urls", "feat/x")
-	want := "feat/x, dock 1, feat-x.shop.localhost\n\n  web  :3000   http://feat-x.shop.localhost:13100\n" +
+	want := "dock: feat/x, host: feat-x.shop.localhost\n\n  web  :3000   http://feat-x.shop.localhost:13100\n" +
 		"  db   :5432   http://feat-x.shop.localhost:15532\n"
 	if code != 0 || out != want {
 		t.Errorf("code %d, out %q, want %q", code, out, want)
@@ -411,8 +411,22 @@ func TestInspect(t *testing.T) {
 		}, []string{"feat/x"}, 0, []string{"branch feat/x", "dock 1", "offset 100", "project shop-feat-x",
 			"host feat-x.shop.localhost", "path ~/.worktrees/feat-x", "base -", "state ~/.git/worktrees/feat-x/bay", "",
 			"ITEM MODE FROM", "db share main via feat/m"}, ""},
-		{"main", func(t *testing.T) string { main, _ := shop(t); return main }, []string{"main"}, 1, nil,
-			"bay: main has no state file: bay inspect reads the state of a docked worktree\n"},
+		{"main", func(t *testing.T) string { main, _ := shop(t); return main }, []string{"main"}, 0, []string{
+			"branch main", "dock 0 (main)", "offset none", "project shop", "host shop.localhost", "path ~", "base -",
+			"state -"}, ""},
+		{"main by its dock, with docks that share from it", func(t *testing.T) string {
+			main, _ := shop(t)
+			writeState(t, main, `{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {"db": "share", "web": "fresh"}}`)
+			return main
+		}, []string{"0"}, 0, []string{"branch main", "dock 0 (main)", "offset none", "project shop", "host shop.localhost",
+			"path ~", "base -", "state -", "", "ITEM SHARED WITH", "db feat/x"}, ""},
+		{"main with a dock that shares through another", func(t *testing.T) string {
+			main, _ := shop(t)
+			writeState(t, main, `{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {"db": "share", "web": "share"}, `+
+				`"sources": {"db": {"via": ["feat/m"]}, "web": {"from": "feat/m"}}}`)
+			return main
+		}, []string{"main"}, 0, []string{"branch main", "dock 0 (main)", "offset none", "project shop", "host shop.localhost",
+			"path ~", "base -", "state -"}, ""},
 		{"no state file", func(t *testing.T) string {
 			main, _ := shop(t)
 			if err := os.Remove(filepath.Join(main, ".git", "worktrees", "feat-x", "bay")); err != nil {
@@ -460,6 +474,22 @@ func TestInspect(t *testing.T) {
 	}
 }
 
+// bay inspect main --json builds the object of main, since no state file holds it.
+func TestInspectMainJSON(t *testing.T) {
+	main, _ := shop(t)
+	writeState(t, main, `{"branch": "feat/x", "dock": 1, "offset": 100, "modes": {"db": "share"}}`)
+	d, out, errOut := deps(t)
+	d.Cwd, d.Engine, d.Env["HOME"] = main, shopFake(), main
+	if code := Run(t.Context(), []string{"inspect", "main", "--json"}, d); code != 0 {
+		t.Fatalf("code %d, err %q", code, errOut)
+	}
+	want := "{\n  \"branch\": \"main\",\n  \"dock\": 0,\n  \"project\": \"shop\",\n  \"host\": \"shop.localhost\",\n" +
+		"  \"path\": \"" + main + "\",\n  \"shared\": {\n    \"db\": [\n      \"feat/x\"\n    ]\n  }\n}\n"
+	if out.String() != want {
+		t.Errorf("got\n%s\nwant\n%s", out, want)
+	}
+}
+
 func writeState(t *testing.T, main, body string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), []byte(body), 0o644); err != nil {
@@ -467,7 +497,7 @@ func writeState(t *testing.T, main, body string) {
 	}
 }
 
-// On a terminal print-urls paints the branch bold, the dock, the host and each :port gray, and each URL cyan. Off one,
+// On a terminal print-urls paints the branch and the host strong, each :port gray, and each URL blue. Off one,
 // TestPrintURLs reads the same bytes as before.
 func TestURLLines(t *testing.T) {
 	ink := func(color, text string) string { return color + text + reset }
@@ -480,23 +510,23 @@ func TestURLLines(t *testing.T) {
 		want         []string
 	}{
 		{"color", "feat/x", false, ink, []string{
-			bold + "feat/x" + reset + gray + ", dock 1, feat-x.shop.localhost" + reset,
+			gray + "dock: " + reset + bold + "feat/x" + reset + gray + ", host: " + reset + bold + "feat-x.shop.localhost" + reset,
 			"",
-			"  web  " + gray + ":3000" + reset + "   " + cyan + "http://feat-x.shop.localhost:13100" + reset,
-			"       " + gray + ":3001" + reset + "   " + cyan + "http://feat-x.shop.localhost:13101" + reset,
+			"  web  " + gray + ":3000" + reset + "   " + blue + "http://feat-x.shop.localhost:13100" + reset,
+			"       " + gray + ":3001" + reset + "   " + blue + "http://feat-x.shop.localhost:13101" + reset,
 		}},
 		{"main in color", "develop", true, ink, []string{
-			bold + "develop" + reset + gray + " (main), dock 1, feat-x.shop.localhost" + reset,
+			gray + "dock: " + reset + bold + "develop (main)" + reset + gray + ", host: " + reset + bold + "feat-x.shop.localhost" + reset,
 			"",
-			"  web  " + gray + ":3000" + reset + "   " + cyan + "http://feat-x.shop.localhost:13100" + reset,
-			"       " + gray + ":3001" + reset + "   " + cyan + "http://feat-x.shop.localhost:13101" + reset,
+			"  web  " + gray + ":3000" + reset + "   " + blue + "http://feat-x.shop.localhost:13100" + reset,
+			"       " + gray + ":3001" + reset + "   " + blue + "http://feat-x.shop.localhost:13101" + reset,
 		}},
-		{"plain", "develop", true, plain, []string{"develop (main), dock 1, feat-x.shop.localhost", "",
+		{"plain", "develop", true, plain, []string{"dock: develop (main), host: feat-x.shop.localhost", "",
 			"  web  :3000   http://feat-x.shop.localhost:13100", "       :3001   http://feat-x.shop.localhost:13101"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := urlLines(tc.branch, tc.main, "dock 1", "feat-x.shop.localhost", links, tc.ink)
+			got := urlLines(tc.branch, tc.main, "feat-x.shop.localhost", links, tc.ink)
 			if !slices.Equal(got, tc.want) {
 				t.Errorf("got\n%q\nwant\n%q", got, tc.want)
 			}
@@ -504,10 +534,10 @@ func TestURLLines(t *testing.T) {
 	}
 }
 
-// On a terminal bay env paints each KEY cyan.
+// On a terminal bay env paints each KEY blue.
 func TestEnvLinesInColor(t *testing.T) {
 	ink := func(color, text string) string { return color + text + reset }
-	if got := EnvLines(worktree.Vars{{Name: "BAY_DOCK", Value: "1"}}, ink); got != cyan+"BAY_DOCK"+reset+"=1\n" {
+	if got := EnvLines(worktree.Vars{{Name: "BAY_DOCK", Value: "1"}}, ink); got != blue+"BAY_DOCK"+reset+"=1\n" {
 		t.Errorf("env %q", got)
 	}
 }

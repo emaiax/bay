@@ -47,7 +47,8 @@ func NetworkDown() workflow {
 	return workflow{Name: "network down", Steps: []pipeline.Step[bay.State]{step.NetworkRemove{}}}
 }
 
-// WorktreeRemove releases the checkout from bay, then with --worktree removes it and its branch.
+// WorktreeRemove releases the checkout from bay, then removes it and its branch, under --remove-worktree or when bay
+// dock created them.
 func WorktreeRemove() workflow {
 	return workflow{Name: "worktree remove", Steps: []pipeline.Step[bay.State]{
 		step.WorktreeRelease{}, step.WorktreeRemove{},
@@ -63,7 +64,8 @@ func BaysUndock() workflow {
 	}}
 }
 
-// BaysUndockReleased is bay undock --worktree on a worktree that bay undock left: only the checks and the worktree remain.
+// BaysUndockReleased is bay undock --remove-worktree on a worktree that bay undock left: only the checks and the
+// worktree remain.
 func BaysUndockReleased() workflow {
 	return workflow{Name: "bays undock released", Steps: []pipeline.Step[bay.State]{
 		step.WorktreeCheckSafe{}, step.WorktreeRemove{},

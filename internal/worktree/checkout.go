@@ -45,6 +45,10 @@ type Checkout struct {
 	Modes      Modes
 	Sources    Sources
 	Base       string
+	// Owns is what bay dock created, from the state file: nil when it does not say.
+	Owns *Owns
+	// Brought is the hash of each file the cargo copied, from the state file: nil when it does not say.
+	Brought map[string]string
 }
 
 // Main says whether the checkout is main.

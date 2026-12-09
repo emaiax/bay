@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/config"
@@ -21,11 +20,11 @@ func TestSummary(t *testing.T) {
 	states := []engine.ContainerState{{Service: "db", State: "running"}, {Service: "sidekiq", State: "exited",
 		Status: "Exited (17) 3 minutes ago"}, {Service: "web", State: "exited", Status: "Exited (137) 1 second ago", OOM: true},
 		{Service: "job", State: "created"}}
-	want := "1 of 4 containers up in 7m42s. Exited: sidekiq (17), web (137, out of memory)"
-	if got := summary(states, 7*time.Minute+41500*time.Millisecond); got != want {
+	want := "1 of 4 containers up. Exited: sidekiq (17), web (137, out of memory)"
+	if got := summary(states); got != want {
 		t.Errorf("summary = %q, want %q", got, want)
 	}
-	if got := summary(states[:1], 400*time.Millisecond); got != "1 of 1 containers up in 0s" {
+	if got := summary(states[:1]); got != "1 of 1 containers up" {
 		t.Errorf("summary = %q", got)
 	}
 }
@@ -42,6 +41,7 @@ func (l *lines) List(string, string, string, []string) {}
 func (l *lines) Close()                                {}
 func (l *lines) Plan(plan ...string)                   { *l = append(*l, plan...) }
 func (l *lines) Nest(string) (io.Writer, func())       { return nil, func() {} }
+func (l *lines) Command(string, string, string) func() { return func() {} }
 
 // gitRepo is an empty main checkout with no worktree, so no dock shares anything from it.
 func gitRepo(t *testing.T) worktree.Repo {
@@ -68,9 +68,9 @@ func TestContainersStartWaitsUnlessNoWait(t *testing.T) {
 		log            []string
 	}{
 		{"wait", false, false, []string{"MissingNetworks shop-feat-x", "ComposeUp shop-feat-x <dir>", "ContainerStates shop-feat-x"},
-			[]string{"[containers start] docker compose up -d --wait, this can take minutes", "[containers start] 1 of 1 containers up in 0s"}},
+			[]string{"[containers start] 1 of 1 containers up"}},
 		{"no wait", true, false, []string{"MissingNetworks shop-feat-x", "ComposeUpNoWait shop-feat-x <dir>"},
-			[]string{"[containers start] docker compose up -d, without --wait", "[containers start] " + noWaitSummary(0)}},
+			[]string{"[containers start] " + noWaitSummary}},
 		{"wait dry run", false, true, []string{"MissingNetworks shop-feat-x"}, []string{"would run docker compose -p shop-feat-x up -d --wait"}},
 		{"no wait dry run", true, true, []string{"MissingNetworks shop-feat-x"}, []string{"would run docker compose -p shop-feat-x up -d"}},
 	}

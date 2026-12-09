@@ -12,8 +12,8 @@ hide "$BAY" run $branch --yes
 hide "$BAY" stop $branch
 check "stop keeps the 8 containers, stopped" "exited=8" "$(container_states $project)"
 contains "start runs them again" "7 of 8 containers up" "$("$BAY" start $branch 2>&1)"
-output=$("$BAY" undock $branch --worktree 2>&1) && exit_code=0 || exit_code=$?
-exits "undock --worktree exits 0" 0 "$output"
+hide "$BAY" undock $branch --remove-worktree && exit_code=0 || exit_code=$?
+check "undock --remove-worktree exits 0" 0 "$exit_code"
 check "undock removes the worktree" no "$(worktree_exists $project)"
 
 # prune removes a worktree whose branch is pushed and merged into develop.
@@ -21,8 +21,8 @@ hide "$BAY" dock $merged_branch --yes
 git -C .worktrees/$merged_project commit -q --allow-empty -m "smoke"
 git -C .worktrees/$merged_project push -q -u origin $merged_branch
 git merge -q --no-ff -m "merge $merged_branch" $merged_branch
-output=$("$BAY" prune --yes 2>&1) && exit_code=0 || exit_code=$?
-exits "prune --yes exits 0" 0 "$output"
+hide "$BAY" prune --yes && exit_code=0 || exit_code=$?
+check "prune --yes exits 0" 0 "$exit_code"
 check "prune removes the merged worktree" no "$(worktree_exists $merged_project)"
 
 check "no project of the smoke is left" "" "$(docker compose ls -aq | grep '^orbit-feat-smoke-' || true)"

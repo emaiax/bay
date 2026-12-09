@@ -2,6 +2,7 @@ package worktree
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,6 +33,38 @@ func (r Repo) DeleteBranch(ctx context.Context, branch string, force bool) (Resu
 // Changes gives the output of git status --porcelain, empty when the checkout is clean.
 func (c Checkout) Changes(ctx context.Context) (string, error) {
 	return NewGit(c.Path).Run(ctx, "status", "--porcelain")
+}
+
+// Files gives the files git status lists by their path in the checkout: the untracked ones one by one, and the tracked
+// ones that changed. git writes each path as it is, NUL ended, so no name needs unquoting.
+func (c Checkout) Files(ctx context.Context) (untracked, changed []string, err error) {
+	r, err := NewGit(c.Path).Capture(ctx, nil, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames")
+	if err != nil {
+		return nil, nil, err
+	}
+	if !r.OK {
+		return nil, nil, fmt.Errorf("git status in %s: %s", c.Path, strings.TrimSpace(r.Err))
+	}
+	for _, entry := range strings.Split(r.Out, "\x00") {
+		switch {
+		case len(entry) < 4:
+		case entry[:2] == "??":
+			untracked = append(untracked, entry[3:])
+		default:
+			changed = append(changed, entry[3:])
+		}
+	}
+	return untracked, changed, nil
+}
+
+// UnpushedSince gives the commits since base that no remote has, one line each: the commits of the branch alone, even
+// in a repo with no remote.
+func (c Checkout) UnpushedSince(ctx context.Context, base string) (string, error) {
+	head, err := c.Head(ctx)
+	if err != nil {
+		return "", err
+	}
+	return NewGit(c.Path).Run(ctx, "log", "--oneline", head, "--not", "--remotes", base)
 }
 
 // Unpushed gives the commits no remote has, one line each.
@@ -133,7 +166,7 @@ func (c *Checkouts) Released(ctx context.Context, arg string) (Checkout, bool, e
 		if data, err := state.Read(); err != nil || data != nil {
 			continue
 		}
-		checkout := Checkout{Path: m[1], Branch: b[1], Created: b[1], Dock: NoDock}
+		checkout := Checkout{Path: m[1], Branch: b[1], Created: b[1], Dock: NoDock, Brought: state.KeptBrought()}
 		if checkout.Is(arg) {
 			return checkout, true, nil
 		}

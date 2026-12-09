@@ -2,9 +2,33 @@
 
 This file defines every `bay` command, its flags, exit codes and `--dry-run` behavior.
 
-Commands accept a branch, `BAY_NAME` or dock number, defaulting to the current directory's checkout. A dock number is digits with no leading zero, and `0` is main: `01` is a branch. A number with no checkout on its dock names the docked worktree of that branch, if any. When a dock and a worktree with that branch both exist and differ, the command exits 2: run it from inside the worktree instead. Exit codes: 0 success, 1 error, 2 wrong usage or invalid config, 130 interrupted (Ctrl-C). Every command accepts `--verbose`, `--quiet` and `--debug` (`docs/spec/runtime.md`). An argument before `--` that is not valid UTF-8 is wrong usage.
+## Common CLI behavior
 
-A boolean option such as `--yes` is on as `--yes` and off as `--no-yes` or `--skip-yes`, with `-` or `_` between words. A value after `=` or as the next argument decides it in any of the three forms: `true`, `TRUE`, `t` or `T` turn it on, `false`, `FALSE`, `f` or `F` turn it off, so `bay prune --yes false` asks. Any other value after `=` is wrong usage. The last of the forms wins.
+### Target resolution
+
+Commands that target a checkout accept a branch, `BAY_NAME` or dock number, defaulting to the current directory's checkout.
+
+- A dock number is digits with no leading zero (`0` is main; `01` is a branch).
+- A number with no checkout on that dock falls back to the docked worktree whose branch has that name, if any.
+- If a dock and a worktree with that branch both exist and refer to different checkouts, `bay` exits 2 (run the command from inside the worktree instead).
+
+### Exit codes
+
+| Code  | Meaning                       |
+| ----- | ----------------------------- |
+| `0`   | Success                       |
+| `1`   | Operational error             |
+| `2`   | Wrong usage or invalid config |
+| `130` | Interrupted (Ctrl-C)          |
+
+### Global flags and boolean syntax
+
+- Every command accepts `--verbose`, `--quiet` and `--debug` (`docs/spec/runtime.md`).
+- Any argument before `--` that is not valid UTF-8 is wrong usage (exit 2).
+- A boolean flag like `--yes` is enabled by `--yes` and disabled by `--no-yes` or `--skip-yes` (accepting `-` or `_` between words).
+- A value after `=` or as the next argument overrides all three forms: `true`, `TRUE`, `t` or `T` enable it; `false`, `FALSE`, `f` or `F` disable it (so `bay prune --yes false` asks). Any other value after `=` is wrong usage (exit 2). The last form wins.
+
+### Command overview
 
 | Command          | Actions                                                                                                                                           |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,205 +38,307 @@ A boolean option such as `--yes` is on as `--yes` and off as `--no-yes` or `--sk
 | `bay start`      | `network` up, `services` up, `containers` up                                                                                                      |
 | `bay stop`       | `docker compose stop` (containers stay)                                                                                                           |
 | `bay undock`     | All `down` actions in reverse order: `containers`, `volumes`, `network`, `worktree`                                                               |
-| `bay prune`      | Runs `bay undock --worktree` on clean merged worktrees (with `--yes`)                                                                             |
+| `bay prune`      | Runs `bay undock --remove-worktree` on clean merged worktrees (with `--yes`)                                                                      |
 | `bay link`       | `network` up, `services` up                                                                                                                       |
 | `bay ps`         | None, reads containers                                                                                                                            |
 | `bay ls`         | None, reads checkouts and containers                                                                                                              |
 | `bay switch`     | None, reads checkouts and prints the path of one                                                                                                  |
 | `bay print-urls` | None, reads Compose files                                                                                                                         |
 | `bay env`        | None, prints `docs/spec/runtime.md` variables                                                                                                     |
-| `bay inspect`    | None, reads the state file                                                                                                                        |
+| `bay inspect`    | None, reads the state file, or on main the state files of every dock                                                                              |
 | `bay exec`       | None, runs a command with `docs/spec/runtime.md` variables                                                                                        |
 | `bay events`     | None, reads `docker events`                                                                                                                       |
 | `bay init`       | None, reads `docker compose config` and writes a draft config                                                                                     |
 | `bay version`    | None, prints the version                                                                                                                          |
 
+### Shell completion
 
-`bay completion <bash|zsh|fish|powershell>` prints the completion script of a shell. It is hidden: `bay help` does not list it. Completion reads git and the config only, so it never waits on Docker or the network:
+`bay completion <bash|zsh|fish|powershell>` prints the shell completion script. It is hidden from `bay help`. Completion reads git and the config only, so it never waits on Docker or the network.
 
-| Completes                              | With                                                                  |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| A command                              | The 17 commands and their descriptions                                |
-| A branch or dock argument              | The branch and the dock of main and of each docked worktree           |
-| The argument of `bay switch`           | The same, then the branch of each undocked worktree                   |
-| The branch of `bay dock` and `bay run` | The local branches and those of `origin`                              |
-| `--inherit` and `--inherits`           | `<id>=<mode>` of each `ask` item, after the last `,` for `--inherits` |
-| `bay help`                             | The 17 commands                                                       |
+| Completes                              | With                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| A command                              | The 19 commands and their descriptions                                 |
+| A branch or dock argument              | The branch and dock of main and of each docked worktree                |
+| The argument of `bay switch`           | The same, followed by the branch of each undocked worktree             |
+| The branch of `bay dock` and `bay run` | Local branches and `origin` branches                                   |
+| `--inherit` and `--inherits`           | `<id>=<mode>` of each `ask` item (after the last `,` for `--inherits`) |
+| `bay help`                             | The 19 commands                                                        |
 
-Completion reads the line as `bay` runs it. A first word that is an option, such as `bay --debug dock <TAB>`, runs `bay help` with every word, so it completes as `bay help`: the commands, then nothing. `--version` first completes as `bay version`. A help flag (`-h`, `-?`, `--help`, `-D`) runs `bay help` alone, and a line `bay` would refuse, with an unknown option or a `--` outside `bay exec`, completes nothing, never a branch or a file. Put an option after the command, as in `bay dock --debug <TAB>`.
+Completion parses the line the same way `bay` executes it:
+
+- A leading option (such as `bay --debug dock <TAB>`) runs `bay help`, so it completes command names, then nothing. Put options after the command (`bay dock --debug <TAB>`).
+- Leading `--version` completes as `bay version`.
+- A help flag (`-h`, `-?`, `--help`, `-D`) completes as `bay help`.
+- A line `bay` would reject (unknown option, or `--` outside `bay exec`) completes nothing, never a branch or file.
 
 ## `bay dock <branch> [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--yes] [--dry-run]`
 
-Creates the worktree and its stack without starting containers.
+Creates the worktree and its Compose stack without starting containers.
 
-`--inherit` takes one `<id>=<mode>` and repeats. `--inherits` takes several split at `,`, and repeats too. Both can appear in one command: the items of `--inherit` come first, then those of `--inherits`. Exit 2 for an item set twice in either flag (`db is set twice: fresh in --inherit and share in --inherits`), an empty part of `--inherits` (`db=fresh,,idp=fresh`), a part with no `=`, an unknown id or a mode the item cannot take. A service item in mode `share` can name the dock it shares from, `<id>=share@<branch>` or `<id>=share@<dock>`, in place of main: `docs/spec/ports.md`, section "Services shared from a dock". On a terminal, the question for an `ask` item offers those docks too: `docs/spec/config.md`, section "Answers for `ask`". `bay run` and `bay reset` take both flags the same way.
+### Mode flags
+
+`bay dock`, `bay run` and `bay reset` share `--inherit` and `--inherits`:
+
+- `--inherit` takes one `<id>=<mode>` and repeats.
+- `--inherits` takes comma-separated `<id>=<mode>` entries and also repeats. Both flags can be combined (`--inherit` entries apply first, then `--inherits`).
+- Exit 2 on duplicate item (`db is set twice: fresh in --inherit and share in --inherits`), empty part (`db=fresh,,idp=fresh`), missing `=`, unknown id, or disallowed mode.
+- A service item in mode `share` accepts a source dock (`<id>=share@<branch>` or `<id>=share@<dock>`): see `docs/spec/ports.md`, "Services shared from a dock". On a terminal, interactive `ask` menus offer those docks too (`docs/spec/config.md`, "Answers for `ask`").
+
+### Steps
 
 1. Validate config and locate main's Compose file (exit 2 on config error).
 2. Validate branch name (`git check-ref-format --branch`, exit 1 on failure). If another non-main worktree already has the branch checked out, adopt it instead of running `git worktree add` (exit 1 if it already belongs to `bay` or has its own override/symlink). Otherwise exit 1 if `.worktrees/<BAY_PROJECT>` exists or main has the branch checked out.
 3. Run `git fetch origin`.
-4. Read main's `docker compose config` and resolve each `ask` item (flag, prompt, or `mode`).
+4. Read main's `docker compose config` and resolve each `ask` item (flag, prompt, or default `mode`).
 5. Pick the ref: local branch, else `origin/<branch>`, else new branch from `origin/<base>`.
 6. Exit 1 if the ref commits the override file. Exit 1 if main lacks a `share` volume (`docs/spec/config.md`, rule 5), then ensure main's `share` services are running (`docs/spec/ports.md`).
 7. Pick the lowest free dock from 1 and a collision-free port offset (`docs/spec/ports.md`).
 8. Run all `up` actions except `containers`, including `before` and `after` commands.
-9. Print URLs (`bay print-urls` format) and `Variables: bay env <branch>`.
+9. Print URLs (`bay print-urls` format).
 
-If step 8 fails, `bay` keeps the worktree for diagnosis and prints the cleanup command (`bay undock <branch> --worktree --force`, or `bay undock <branch>` if adopted).
+### Failure and dry-run
 
-`--dry-run` runs steps 1 to 7 (including `git fetch origin`) and prints what step 8 would do without creating anything or running `before`/`after` commands. To preview the override, Compose reads only the ref's tracked files without resolving untracked env files. It still exits 1 on a fixed-name volume collision with main.
+- **Failure in step 8**: keeps the worktree for diagnosis and prints the cleanup command (`bay undock <branch> --remove-worktree --force`, or `bay undock <branch>` if adopted).
+- **`--dry-run`**: runs steps 1 to 7 (including `git fetch origin`) and prints what step 8 would do without creating anything or running hooks. To preview the override, Compose reads only tracked files of the ref without resolving untracked env files. Still exits 1 on a fixed-name volume collision with main.
 
 ## `bay run <branch> [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--yes] [--dry-run] [--wait | --no-wait]`
 
-Runs `bay dock`, then `containers` up, printing URLs after startup. Failure keeps the worktree and prints the cleanup command. `--dry-run` appends `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` under `--no-wait`, or under `containers.wait: false` with no `--wait`.
+Runs `bay dock`, then `containers` up, printing URLs after startup. Failure keeps the worktree and prints the cleanup command.
 
-`--no-wait` runs `docker compose up -d` without `--wait`, which returns once Compose started the containers, before any healthcheck passes. `--wait` is on by default unless `containers.wait` of the config is `false` (`docs/spec/config.md`). `--no-wait` turns it off, and so does `--skip-wait`. `--wait` turns it back on over the config. Without `--wait`, `bay` cannot tell a one-shot job that exited 0 from a service that failed, so it counts no containers: the `containers` up summary says it did not wait (`docs/spec/runtime.md`). The services of main in mode `share` start with `--wait` whatever the flag says (`docs/spec/ports.md`). `bay dock` and `bay reset` start no container of the worktree, so neither takes the flag.
+- **`--wait` / `--no-wait`**: `--wait` is on by default unless `containers.wait` is `false` (`docs/spec/config.md`). `--no-wait` (or `--skip-wait`) runs `docker compose up -d` without `--wait`, returning before healthchecks pass; `--wait` overrides `containers.wait: false`.
+- **Without `--wait`**: `bay` cannot distinguish one-shot exit 0 from failed services, so it counts no containers and notes that it did not wait (`docs/spec/runtime.md`). Main's `share` services always start with `--wait` (`docs/spec/ports.md`). `bay dock` and `bay reset` do not start worktree containers and do not accept `--wait`/`--no-wait`.
+- **`--dry-run`**: appends `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` when waiting is disabled.
 
 ## `bay reset [<branch> | <dock>] [--inherit <id>=<mode>]... [--inherits <id>=<mode>[,<id>=<mode>...]]... [--keep-volumes] [--skip-hooks] [--force] [--yes] [--dry-run]`
 
-Makes the stack of a worktree again from the current config. Without `--keep-volumes` it removes the data of the worktree and asks every mode again. With `--keep-volumes` the volumes stay, and only moves that need no data pass.
+Rebuilds a worktree's stack from the current config. Without `--keep-volumes`, it removes the worktree's containers and volumes and re-prompts every mode. With `--keep-volumes`, volumes stay and only non-destructive mode changes are allowed.
 
-Without `--keep-volumes`:
+### Full reset (default)
 
-1. Exit 1 on main, and while another dock shares an item from the worktree, as `bay undock` does. `--force` turns that refusal into its warning, turns a failed `before.undock` command into a warning, and falls back to removing the containers by Compose project label if Compose cannot read the worktree, as in `bay undock`.
-2. Run the checks of `bay dock` on the checkout, which it adopts by its path, but `git fetch origin`, since it keeps the commit the checkout has: the modes from `--inherit`, then the prompt or `mode`, never from the old state file, though an item that stays in `share` keeps the dock it shares from unless `--inherit <id>=share` takes it back to main, the override not committed at the commit the checkout has, main's `share` volumes there, main's `share` services running, and the targets of the pairs of `files`. A failed check exits before anything is removed.
-3. Ask `bay reset removes the containers of <branch> and its volumes <volumes>, then makes them again. Go on?`. `--yes` answers yes. No terminal answers no, and a no exits 1 with `nothing removed`.
-4. Run the `down` actions of `bay undock` but `worktree`, with its `before.undock` and `after.undock` commands for the modes the worktree had: the containers, the volumes and the network go. A file of `files` whose item moves between `share` and `copy` goes too, when the new mode finds its source, so a link becomes a copy and the other way round. A file of an item new in the config stays. Then the state file and the override go. The checkout and its branch stay.
-5. Run the rest of `bay dock` on the checkout. The dock and the port offset stay, so the URLs stay, unless a port of the current config is taken: then the worktree gets other ports. The project and the `base` of the state file stay, also on a renamed branch or a detached HEAD. `before` and `after` commands run as in `bay dock`, for the new modes.
-6. Print URLs. `bay start` starts the containers.
+1. Exit 1 on main, or while another dock shares an item from this worktree (same check as `bay undock`). `--force` turns that refusal into a warning, turns a failed `before.undock` hook into a warning, and falls back to removing containers by Compose project label if Compose cannot read the worktree.
+2. Run `bay dock` checks against the existing checkout (adopting by path, skipping `git fetch origin` to keep the current commit): resolve modes from flags, prompt or `mode` (ignoring old state file modes, though an item staying in `share` keeps its recorded source unless `--inherit <id>=share` resets it to main), verify the override is not committed, check main's `share` volumes and services, and validate `files` pair targets. Any failure exits before removing anything.
+3. Prompt `bay reset removes the containers of <branch> and its volumes <volumes>, then makes them again. Go on?`. `--yes` confirms; non-TTY declines; declining exits 1 with `nothing removed`.
+4. Run `bay undock` `down` actions except `worktree`, running `before.undock` and `after.undock` for the old modes: removes containers, volumes, network, state file and override. Files switching between `share` and `copy` are removed when the new mode finds its source; files for newly added config items stay. The checkout and branch stay.
+5. Run the remaining `bay dock` actions on the checkout. Dock, port offset, project and `base` are preserved (even on a renamed branch or detached HEAD), unless a port in the new config collides, in which case new ports are assigned. Runs `before` and `after` hooks for the new modes.
+6. Print URLs (`bay start` starts the containers).
 
-A failure after step 4 removed the state file prints `bay dock <branch>`, which makes the stack again: bay no longer sees the worktree. On a detached HEAD it prints `git switch <branch> in <path>, then bay dock <branch>`. `--dry-run` asks the modes, skips the question of step 3, prints the plan of steps 4 and 5 and changes nothing.
+Notes for full reset:
 
-`--skip-hooks` runs no `before` or `after` command in steps 4 and 5, of any mode or event: the provider a hook registers with keeps the old registration. It is the negation of `--hooks`, on by default, and `--no-hooks` does the same. Under `--dry-run`, each hook step prints `skip: --skip-hooks`.
+- **Failure after step 4**: prints `bay dock <branch>` (or `git switch <branch> in <path>, then bay dock <branch>` on a detached HEAD) since the state file was already removed.
+- **`--skip-hooks`**: skips all `before` and `after` hooks in steps 4 and 5 (external registrations stay as they were). Negation of `--hooks` (default on); `--no-hooks` does the same. Under `--dry-run`, each hook step prints `skip: --skip-hooks`.
+- **`--dry-run`**: resolves modes, skips the step 3 confirmation, prints planned actions for steps 4 and 5, and changes nothing.
 
-With `--keep-volumes`, it copies no volume, runs no `before`/`after` command and starts no container (`bay start` applies the result). No container goes down, so only an item that leaves `fresh` counts for the docks that share from the worktree, refused as in `bay undock` unless `--force`:
+### Keep-volumes reset (`--keep-volumes`)
+
+Copies no volumes, runs no hooks and starts no containers (`bay start` applies the result). Because containers stay up, only an item leaving `fresh` triggers the shared-consumer refusal (overridable with `--force`).
 
 1. Exit 1 on main.
-2. Resolve modes: `--inherit` and `--inherits`, then state file, then prompt or `mode` for new `ask` items, then `mode`. Removed items leave the state file. An item that keeps `share` from the state file keeps its source too, without following its chain again.
-3. Exit 1 before writing anything if a change requires data or commands: a volume moving to `copy`/`fresh`, a new `copy` volume, a file changing mode, or any item whose new mode has `before`/`after` commands, or whose move needs its `dock` or `undock` commands (suggesting `bay reset <branch>` without `--keep-volumes`). Moving a volume to `share` or `skip` is allowed.
+2. Resolve modes: `--inherit`/`--inherits`, then state file, then prompt or `mode` for new `ask` items, then `mode`. Removed items drop from the state file. An item keeping `share` from the state file keeps its source without re-walking the chain.
+3. Exit 1 before writing anything if a change requires data or hooks: a volume moving to `copy`/`fresh`, a new `copy` volume, a file changing mode, an item whose new mode has `before`/`after` hooks, or an item move requiring `dock`/`undock` hooks (suggesting `bay reset <branch>` without `--keep-volumes`). Moving a volume to `share` or `skip` is allowed.
 4. Exit 1 if main lacks a `share` volume (`docs/spec/config.md`, rule 5), then ensure main's `share` services are running (`docs/spec/ports.md`).
-5. Bring new `files`, rewrite dotenv files, override and state file (keeping branch, dock, offset and base).
-6. Run `network` up and `services` up (services that left `share` stay attached until `bay undock`).
+5. Bring new `files`, rewrite dotenv files, Compose override and state file (preserving branch, dock, offset and base).
+6. Run `network` up and `services` up (services leaving `share` stay attached until `bay undock`).
 7. Print URLs.
 
 `--dry-run` runs steps 1 to 4 and prints what steps 5 and 6 would write.
 
 ## `bay start [<branch> | <dock>] [--wait | --no-wait]`
 
-Exits 1 if main lacks a volume the worktree has in mode `share` (`docs/spec/config.md`, rule 5), starts main's `share` services that are down, and those an item shares from a dock in that dock, with no question, runs `network` up, `services` up and `containers` up, and prints URLs. `--no-wait` and `containers.wait` act as in `bay run`: without `--wait`, `containers` up runs `docker compose up -d` and returns once Compose started the containers. A source the state file records that is no longer docked, or no longer runs the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`.
+Connects shared services and starts the checkout's containers, then prints URLs.
+
+- Exits 1 if main lacks a `share` volume (`docs/spec/config.md`, rule 5).
+- Starts down `share` services in main or in their source dock without prompting, then runs `network` up, `services` up and `containers` up.
+- If a recorded source dock is no longer docked or no longer runs the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`.
+- `--no-wait` and `containers.wait` work as in `bay run`.
 
 ## `bay stop [<branch> | <dock>]`
 
-Runs `docker compose stop`, keeping containers, networks and volumes. On main, warns `the worktrees lose <services> of main until bay start in main dock` if any worktree shares those services. In a worktree, warns `<dock> loses <items> until bay start <branch>` for each dock that shares items from it, and stops it anyway: `bay start` undoes it.
+Runs `docker compose stop`, keeping containers, networks and volumes.
 
-## `bay undock [<branch> | <dock>] [--worktree] [--force] [--dry-run]`
+- On main: warns `the worktrees lose <services> of main until bay start in main dock` if any worktree shares those services.
+- On a worktree: warns `<dock> loses <items> until bay start <branch>` for each dock sharing items from it, then stops anyway (`bay start` restores them).
 
-Removes the stack's Docker resources, state file and override, keeping the checkout and branch. `--worktree` also removes the worktree and branch.
+## `bay undock [<branch> | <dock>] [--remove-worktree | --keep-worktree] [--force] [--dry-run]`
 
+Removes the stack's Docker resources, state file and Compose override. It also removes the worktree and the branch that `bay dock` created, and keeps what was there before: bay steps into a worktree that exists and out of it cleanly, and a worktree it made is its own to remove.
+
+The state file records what `bay dock` created, as `"owns": {"worktree": <bool>, "branch": <bool>}`, and the hash of each file the cargo copied, as `"brought": {"<path>": "sha256:<hex>"}`. `bay reset` carries `owns` over and records `brought` again, keeping the hash of a copy it keeps. A state file without `owns`, from before it existed, keeps the worktree and the branch. bay never deletes a branch the state file says `bay dock` did not create, under any flag and in `bay prune` too.
+
+| Before `bay dock <branch>`                  | `bay dock` creates                       | `bay undock <branch>` removes                                                          |
+| ------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| The branch exists nowhere                   | The worktree and the branch, from main   | The worktree, and the branch when `git branch -d` takes it                             |
+| The branch exists only on `origin`          | The worktree and a local tracking branch | The worktree, and the local branch when `git branch -d` takes it                       |
+| The branch exists locally, with no worktree | The worktree                             | The worktree. The branch stays: `[kept] branch <branch>: it was there before bay dock` |
+| A worktree has the branch                   | Nothing: it adopts the worktree          | Nothing: the worktree and the branch stay                                              |
+
+### Steps
+
+0. Exit 1 if another dock records this dock as `from` for any item, printing one line per consumer: `feat/mid shares db from this dock. Undock or reset it first, or pass --force`. (Intermediate `via` docks do not block.)
 1. Exit 1 on main.
-2. With `--worktree`, exit 1 if there are uncommitted changes (printing the files).
-3. With `--worktree`, exit 1 if there are unpushed commits (printing the commits).
-4. Run the `before.undock` commands of each item (`docs/spec/config.md`). A failure exits 1 before anything is removed.
-5. Run `containers`, `volumes` and `network` down, then the `after.undock` commands, where a failure is a warning, then `worktree` down. If `git branch -d` refuses, keep the branch, print the reason and `git branch -D`, and exit 0.
+2. With `--remove-worktree`, exit 1 if the worktree holds uncommitted changes (listing files): a tracked file that changed, or an untracked file that is not as the cargo brought it. An untracked file that still links to its source, or a copy whose bytes match the hash the state file records for it, is bay's own, even when the file in main changed after the dock. One the user edited, or made where main had none, is work. A copy that holds what its source in main holds now is bay's too. A state file with no hashes, from before them, compares with main alone. A worktree an earlier `bay undock` kept keeps its hashes in `bay-brought` next to where the state file was, for `--remove-worktree`. Files git ignores are no work: `git worktree remove` takes them.
+3. With `--remove-worktree`, exit 1 if commits since `base` that no remote has exist (listing commits).
+4. Run `before.undock` hooks (`docs/spec/config.md`). Failure exits 1 before removing anything.
+5. Run `containers`, `volumes` and `network` down (disconnecting source containers from the network and leaving them running), then `after.undock` hooks (failures warn), then `worktree` down, which checks steps 2 and 3 again, since the hooks and the containers may have written files. A branch `bay dock` created goes with `git branch -D`, since step 3 found its commits on a remote. Another branch goes with `git branch -d`: if it refuses, keep the branch, print the reason and `git branch -D`, and exit 0. A branch the worktree was switched to after `bay dock` stays (`[kept] branch <branch>: bay dock created <created>, not it`), and a detached HEAD has no branch to delete. The branch `bay dock` created stays too, as it may hold work, with a warning: `kept branch <created>, which bay dock created: the worktree was on <branch>. Delete it with git branch -d <created>` (`a detached HEAD` in place of the branch).
+6. On a worktree that `bay dock` created, without either flag, steps 2 and 3 do not exit: `worktree` down keeps a worktree with work, and its branch, and warns `<branch> keeps its worktree, which has uncommitted changes. Once that work is safe, run bay undock <branch> --remove-worktree` (or `commits on no remote`). When the branch would stay anyway, or HEAD is detached, the warning names `git worktree remove --force <path>` instead: the kept worktree has no state file, so a later `bay undock` no longer knows whose branch it was.
 
-- Before step 1, exit 1 while another dock shares an item from this one, one line per dock: `feat/mid shares db from this dock. Undock or reset it first, or pass --force`. A dock is a source when a consumer records it as `from`: a dock its chain only passed through is not. `--force` warns `feat/mid loses db. Run bay link feat/mid once this dock runs it again, or bay reset feat/mid` and goes on. The consumer keeps its state file, and its item stays down until the source runs it again and `bay link` reconnects it, or the consumer is reset.
-- Undocking a dock that shares an item from another disconnects that dock's containers from its network in step 5, as main's, and leaves them running.
-- `--dry-run` runs steps 1 to 3 and prints `dry run: nothing removed` plus the planned commands of steps 4 and 5 and their removals.
-- `--force` skips steps 2 and 3 (never step 1), turns a failed `before.undock` command, or a Compose error that keeps those commands from running, into a warning, uses `git branch -D`, and falls back to removing containers and networks by Compose project label if Compose cannot read the worktree.
-- A worktree left behind by `bay undock` without `--worktree` has no state file: `bay ls` lists it with no dock, `bay prune` skips it. `bay undock <branch> --worktree` still removes it if it sits under `.worktrees/` with a branch checked out (steps 1 to 3, then worktree and branch only); without `--worktree` or a branch it exits 1 with `no worktree for`. `bay dock` can re-adopt it.
+### Flags and edge cases
+
+- **`--remove-worktree`**: removes the worktree and its branch whoever created them, after steps 2 and 3. `--worktree` is its old name, still taken and left out of `bay help`.
+- **`--keep-worktree`**: keeps the worktree and its branch, even ones `bay dock` created. `--no-worktree` is its old form. Given with `--remove-worktree`, exits 2.
+- **`--force`**: turns step 0 into a warning (`feat/mid loses db. Run bay link feat/mid once this dock runs it again, or bay reset feat/mid`), skips steps 2 and 3 under `--remove-worktree` (never step 1, and never step 6: without `--remove-worktree`, a worktree with work stays), turns `before.undock` failures or Compose read errors blocking hooks into warnings, uses `git branch -D`, and falls back to removing containers and networks by Compose project label if Compose cannot read the worktree.
+- **`--dry-run`**: runs steps 0 to 3 and prints `dry run: nothing removed` plus planned commands and removals for steps 4 and 5.
+- **Run from inside the worktree**: when `bay undock` or `bay prune` removes the worktree the shell is in, the function of `bay shell-init` `cd`s to main. Without it, bay warns `the shell is in the worktree bay removed. Run cd <main>`.
+- **Leftover worktree (no state file)**: `bay ls` omits it without `--all` and `bay prune` skips it. `bay undock <branch> --remove-worktree` still removes it if it sits under `.worktrees/` with a branch checked out (steps 1 to 3, then worktree and branch only); without `--remove-worktree` or a branch it exits 1 with `no worktree for`. `bay dock` can re-adopt it.
 
 ## `bay prune [--yes]`
 
-Removes worktrees of merged branches.
+Removes clean worktrees whose branch is merged.
 
 1. Run `git fetch --prune origin`.
-2. Find clean worktrees whose branch is merged into `origin/<base>` (requiring its own upstream and a commit after its starting commit) or whose upstream is `[gone]` (for squash merges, requiring every changed file to match `origin/<base>`). A state file without a starting commit only matches `[gone]`. Exit 1 if the base cannot be read.
-3. Keep a candidate that a docked worktree prune keeps shares an item from, with `bay prune keeps <branch>: <dock> shares <items> from it` on stderr, until no such candidate is left. A consumer that prune removes too does not keep its source.
-4. Without `--yes`, print the list. With `--yes`, run `bay undock --worktree` on each, with its `undock` commands (skipping the unpushed check and using `git branch -D`). Failures are printed without stopping the rest; exit 1 if any failed.
+2. Find clean worktrees whose branch is merged into `origin/<base>` (requiring its own upstream and a commit after `base`) or whose upstream is `[gone]` (for squash merges, requiring every changed file to match `origin/<base>`). A state file without `base` matches only `[gone]`. Exit 1 if the base cannot be read.
+3. Exclude any candidate that another kept docked worktree shares an item from, logging `bay prune keeps <branch>: <dock> shares <items> from it` on stderr, repeating until none remain. A consumer also being pruned does not block its source.
+4. Without `--yes`, print the list. With `--yes`, run `bay undock --remove-worktree` on each (running `undock` hooks, skipping the unpushed check, using `git branch -D`). A branch the state file says `bay dock` did not create stays. Continue past individual failures and exit 1 if any failed.
 
 ## `bay ps [<branch> | <dock>] [--share]`
 
-Prints one row per container of the checkout (service, `<BAY_PROJECT>`, state, Docker status, appending `, out of memory` on OOM kill), sorted by service. `--share` adds the `share` containers: main's, then for an item shared from a dock, that dock's, under its `<BAY_PROJECT>` (no-op on main). An item whose source is no longer docked, or no longer runs it `fresh`, gets a warning that names `bay reset` instead. Prints `<BAY_PROJECT> has no container` when empty. Always exits 0.
+Lists containers of the checkout, sorted by service: service, `<BAY_PROJECT>`, state and Docker status (appending `, out of memory` on OOM kill). Always exits 0.
+
+- Prints `<BAY_PROJECT> has no container` when empty.
+- `--share` appends shared containers: main's, then any dock-shared containers under their source `<BAY_PROJECT>` (no-op on main). A missing or non-`fresh` source prints a warning mentioning `bay reset`.
 
 ## `bay print-urls [<branch> | <dock>]`
 
-Prints `<branch>, dock <n>, <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`). Reads Compose files and dock directly, so containers can be down. `share` and `skip` services are omitted, but a service shared from a dock, printed with the URL of that dock: `http://<BAY_HOST of the source>:<its port>`. On a terminal without `NO_COLOR`, the branch is bold, ` (main)`, the dock, the host and each `:port` are gray, and each URL is cyan, as in the URLs that `bay dock`, `bay run`, `bay start` and `bay reset` print after their steps. Off a terminal the bytes carry no color.
+Prints `<branch>, dock <n>, <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`).
+
+- Reads Compose files and dock state directly, so containers can be down.
+- Omits `skip` services and services shared from main; services shared from a dock print using the source dock's URL (`http://<source BAY_HOST>:<source port>`).
+- On a terminal without `NO_COLOR`, the branch is bold, ` (main)`, the dock, the host and each `:port` are gray, and each URL is cyan (matching the URLs printed after `bay dock`, `bay run`, `bay start` and `bay reset`). Off a terminal, output carries no color.
 
 ## `bay link [<branch> | <dock>]`
 
-Exit 1 on main. Starts main's `share` services that are down, and those an item shares from a dock in that dock, with no question, then runs `network` up and `services` up (reconnecting containers after a recreate in main or in the source dock; already-connected containers are not an error). A source that no longer serves the item exits 1, as in `bay start`. Without `share` services, logs `network create` and `cargo connect services` as skipped, `isolated`, and exits 0.
+Reconnects shared services to a worktree's network (for example after a container recreate in main or a source dock).
+
+- Exits 1 on main, or if a recorded source dock no longer serves the item (same error as `bay start`).
+- Starts down `share` services in main or their source dock without prompting, then runs `network` up and `services` up (already-connected containers are not an error).
+- Without `share` services, logs `network create` and `cargo connect services` as skipped (`isolated`) and exits 0.
 
 ## `bay env [<branch> | <dock>] [--export]`
 
-Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`. On a terminal without `NO_COLOR`, each `VAR` of the `VAR=value` lines is cyan. The `--export` line never carries color, since `eval` reads it.
+Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`. On a terminal without `NO_COLOR`, each `VAR` in `VAR=value` is cyan; `--export` never carries color since `eval` reads it.
 
 ## `bay inspect [<branch> | <dock>] [--json]`
 
-Prints the state of a docked worktree, read from its state file, with no Docker or Compose call. First an aligned table of `branch`, `dock`, `offset` (`none, the ports follow the dock` for a state file from before offsets), `project`, `host`, `path` and the path of the state file as `state`, both with `~` for the home directory, and `base` (`-` when the file has none). Then, when the worktree has items, a blank line and one row per item in the order of the state file: `ITEM`, `MODE`, and `FROM` for an item in mode `share`, `main` or the dock it shares from by branch, with `via <branch>, ...` for the docks its chain passed through. `--json` prints the state file as it is on disk, the legacy `slot` included, with a newline at the end. A worktree whose state file is broken is not found, as in every command: `bay ls` prints its error. Main has no state file: exit 1 with `main has no state file: bay inspect reads the state of a docked worktree`. A worktree with no state file exits 1 with `<branch> has no state file. Run bay dock <branch> to dock it`.
+Prints the state of a docked worktree from its state file, or of main, without calling Docker or Compose.
+
+### Output
+
+- **Summary table**: aligned `branch`, `dock`, `offset` (`none, the ports follow the dock` for legacy state files without offsets), `project`, `host`, `path` and `state` (both using `~` for home), and `base` (`-` if absent).
+- **Items table** (when items exist, after a blank line): `ITEM`, `MODE`, and `FROM` for `share` items (`main` or source branch, plus `via <branch>, ...` for intermediate docks), in state file order.
+- **`--json`**: prints the raw state file from disk (including legacy `slot`) with a trailing newline.
+- **Main** (`bay inspect 0`, or the branch of main, such as `bay inspect main`): main has no state file. The summary table shows its branch, `dock` `0 (main)`, `offset` `none`, `project`, `host`, `path`, `base` `-` and `state` `-`. In place of the items table, `ITEM` and `SHARED WITH`: each item a dock shares straight from main, in the order the docks list it, with those docks. An item a dock shares from another dock is left out. With none, the table is left out. `--json` prints an object of `branch`, `dock`, `project`, `host`, `path` and `shared` (item to list of docks, items sorted by name).
+
+### Errors
+
+- Broken state file: treated as not found (same as every command; `bay ls` reports the error).
+- Undocked worktree: exits 1 with `<branch> has no state file. Run bay dock <branch> to dock it`.
 
 ## `bay exec [<branch> | <dock>] -- <command>`
 
-Runs `<command>` from the worktree root with `docs/spec/runtime.md` variables. In a worktree, a variable that its `.env` sets is not in the environment of `<command>`, even when the shell has it: a program that loads `.env` itself reads the worktree's value, and one that reads only its environment gets none (`docs/spec/runtime.md`, "The `.env` of a worktree beats the shell").
+Replaces the `bay` process with `<command>` run from the worktree root with `docs/spec/runtime.md` variables. In a worktree, variables set by its root `.env` are stripped from the environment (`docs/spec/runtime.md`, "The `.env` of a worktree beats the shell").
 
 ## `bay events [<branch> | <dock>] [--since <time>] [--until <time>]`
 
-Prints each event Docker reports for the containers, volumes and networks of the checkout, one line each: local time, type, action, name, and `exit <code>` or `signal <n>` when the event has one. A container belongs to the checkout by its `com.docker.compose.project` label, a volume or a network by the `<BAY_PROJECT>_` prefix of its name, so a volume with a `name:` of its own is left out. The `exec_*` events of healthchecks, three per probe, are left out too. `--since` and `--until` go to `docker events` as they are: a date or a duration back from now. Without `--until` it waits for more until Ctrl-C, which exits 130, or until its output closes. An empty `--since=` or `--until=` exits 2. Docker does not report who asked for an event, and it keeps only its recent events, so `--since` cannot reach far back.
+Streams Docker events for the checkout's containers, volumes and networks, one line per event: local time, type, action, name, and `exit <code>` or `signal <n>` when present.
+
+- **Scope**: containers match by `com.docker.compose.project` label; volumes and networks match by `<BAY_PROJECT>_` prefix (volumes with a custom `name:` are excluded). Healthcheck `exec_*` events are filtered out.
+- **Time window**: `--since` and `--until` pass through to `docker events` (date or duration). Without `--until`, streams until Ctrl-C (exit 130) or closed output. Empty `--since=` or `--until=` exits 2.
+- Docker keeps only recent events and does not report who triggered them, so `--since` cannot reach far back.
 
 ## `bay ls [--volumes] [--modes] [--path] [--containers] [--all]`
 
-Prints main and each docked worktree of `git worktree list`: dock, branch, `<BAY_HOST>`, and running/total containers, by dock. A worktree with no state file, made by `git worktree add` or left by `bay undock`, shows only with `--all`, after the docked ones, by branch with `-` for dock, host, containers, volumes and modes. A checkout on a detached HEAD shows `(detached <commit>) <folder>` in place of its branch, the commit short to 7 characters and the folder the last part of its path. A docked one keeps its branch first: `feat/x (detached <commit>)`. An undocked one sorts after the undocked ones with a branch, by folder. The row of the checkout that holds the current directory, the one a command with no branch acts on, starts with `*`, green on a terminal, and every other line starts with two spaces. Optional flags add volume sizes (`--volumes`, off by default because `docker system df -v` is slow), item modes (`--modes`), checkout path with `~` (`--path`), per-service container rows with state/exit code (`--containers`, none for a worktree with no state file), and the worktrees with no state file (`--all`). Worktrees with a broken state file, and prunable ones, are skipped, the broken ones with a warning. With or without `--all`, a worktree with no state file whose Compose project, by the name `bay` would give it, has containers gets a warning, unless a docked checkout owns that project: `bay: <branch> runs <project> but has no state file. Run bay dock <branch> to adopt it, or docker compose -p <project> down -v to remove it`. The name comes from the current branch, so a worktree renamed or detached after it lost its state file gets no warning.
+Lists main and each docked worktree from `git worktree list`, ordered by dock: dock, branch, `<BAY_HOST>` and running/total containers.
 
-Once a docked worktree shares an item from or through another dock, two columns follow the others. `SHARES FROM` names each such item, the dock of its source and the docks its chain went through: `db ← 2 via 3`. An item that reaches main through a dock reads `db ← main via 3`. `SHARED BY` counts the docks that share an item from that one: `1 dock`, `2 docks`. A source no longer docked shows its branch in place of its dock. Without such a worktree, the columns are not there, so `bay ls` prints as before.
+### Flags
+
+| Flag           | Adds                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| `--volumes`    | Volume sizes (off by default because `docker system df -v` is slow)                          |
+| `--modes`      | Mode of each cargo item                                                                      |
+| `--path`       | Checkout path with `~` for home                                                              |
+| `--containers` | Per-service container rows with state/exit code (omitted for undocked worktrees)             |
+| `--all`        | Undocked worktrees (no state file), sorted by branch after docked ones, with `-` for missing |
+
+### Formatting and warnings
+
+- **Current checkout**: prefixed with `*` (green on a terminal); all other rows start with two spaces.
+- **Detached HEAD**: undocked shows `(detached <7-char commit>) <folder>` (sorted after branched undocked worktrees, by folder); docked shows `<branch> (detached <7-char commit>)`.
+- **Sharing columns**: shown only when at least one docked worktree shares from or through another dock:
+  - `SHARES FROM`: `<item> ← <dock> via <dock>` (or `<item> ← main via <dock>`). A missing source shows its branch instead of dock number.
+  - `SHARED BY`: count of consumers (`1 dock`, `2 docks`).
+- **Skipped and orphan warnings**: prunable worktrees and broken state files are skipped (broken ones with a warning). With or without `--all`, an undocked worktree whose expected Compose project has containers (not owned by another docked checkout) warns: `bay: <branch> runs <project> but has no state file. Run bay dock <branch> to adopt it, or docker compose -p <project> down -v to remove it` (only when on a branch, not renamed/detached).
 
 ## `bay switch [<branch> | <dock>] [--all]`
 
-Prints the absolute path of a checkout on stdout, and nothing else there, for a shell function to `cd` into: a command cannot change the directory of the shell that runs it. `bay shell-init` prints that function. It reads git and the state files only, never the config, Docker or the network, so it runs at once.
+Prints the absolute path of a checkout on stdout (and nothing else) for `bay shell-init` to `cd` into. Reads only git and state files, never config, Docker or the network.
 
-| Call                                    | What it prints                                                                                                                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bay switch <branch>` or `<dock>`       | The path of that checkout, found as every command finds one: `bay switch 0` is main. One that does not exist exits 1                                                                 |
-| `bay switch` on a terminal              | A menu of main and the docked worktrees, by dock, with dock, branch and path with `~`, and the cursor on the current checkout. The pick is printed. Ctrl-C prints nothing, exits 130 |
-| `bay switch --all` on a terminal        | The same menu with every checkout of `git worktree list`: the undocked ones follow by branch, with `-` for dock, so `bay dock` can run in one after the switch                       |
-| `bay switch` with no terminal for stdin | Exits 2: `bay switch needs a branch or a dock when stdin is not a terminal`                                                                                                          |
+| Call                              | Behavior                                                                                                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bay switch <branch>` or `<dock>` | Prints that checkout's path (`bay switch 0` is main). Exits 1 if not found. `--all` has no effect                                                                            |
+| `bay switch` on a terminal        | Interactive menu of main and docked worktrees (by dock, showing dock, branch, `~` path; cursor on current checkout). Prints picked path. Ctrl-C prints nothing and exits 130 |
+| `bay switch --all` on a terminal  | Same menu, adding undocked worktrees sorted by branch with `-` for dock                                                                                                      |
+| `bay switch` with non-TTY stdin   | Exits 2: `bay switch needs a branch or a dock when stdin is not a terminal`                                                                                                  |
 
-With a branch or a dock, `--all` changes nothing. The menu draws on stderr, so it shows while the function reads stdout. When stdout is a terminal, no function reads it: after the path, `bay switch` prints `bay switch prints the path. Run eval "$(bay shell-init zsh)" in your shell rc to cd there` on stderr, with `bash` for a `$SHELL` of bash and `bay shell-init fish | source` for fish.
+The interactive menu draws on stderr so shell capture reads only stdout. When stdout is a terminal (no shell wrapper capturing it), `bay switch` prints a hint on stderr: `bay switch prints the path. Run eval "$(bay shell-init zsh)" in your shell rc to cd there` (adapting for `bash` or `bay shell-init fish | source`).
 
 ## `bay shell-init <bash|zsh|fish>`
 
-Prints a function named `bay` for that shell, for `eval "$(bay shell-init zsh)"` in the shell rc, or `bay shell-init fish | source` in fish. On `bay switch`, the function runs the binary with `command bay` and changes to the path it printed, when the command exits 0 and the output is a directory. Any other output, such as the help of `bay switch --help`, prints as it came. Any other command goes to the binary as it is. The function looks only at the first word, so a global option before `switch`, as in `bay --debug switch 1`, runs the binary without a `cd`. A shell bay has no function for exits 2. It is hidden: `bay help` does not list it.
+Prints a `bay` shell function for `eval "$(bay shell-init zsh)"` (or `bay shell-init fish | source`). Hidden from `bay help`.
+
+- Intercepts `bay switch` (when `switch` is the first argument, so `bay --debug switch 1` skips `cd`), runs `command bay`, and `cd`s into the output when exit code is 0 and stdout is a directory.
+- Intercepts `bay undock` and `bay prune` the same way: asks `bay switch 0` for the path of main first, runs `command bay` with `BAY_SHELL_INIT=1` when it got one, and when the current directory is gone after it, `cd`s there. Keeps the exit code. Without a path of main, bay prints its own hint.
+- Passes non-directory output (such as `bay switch --help`) and all other commands straight through.
+- Unknown shell exits 2.
 
 ## `bay init [--global] [--dry-run]`
 
-Writes the first config of the repo, a draft for the operator to finish: `.bay.yaml` in main, or `~/.config/bay/<repo>.yaml` with `--global`. It reads no config, so it runs before there is one.
+Generates a draft config (`.bay.yaml` in main, or `~/.config/bay/<repo>.yaml` with `--global`) before any config exists.
 
-1. Exit 1 if any config of `docs/spec/config.md` "Where bay looks for the config" exists: `a config exists already: <path>. bay init writes only the first one`.
-2. Read `docker compose config` in main, as a user runs it there. Exit 1 if its project name is no DNS label.
-3. Write the draft, and print `wrote <path>: <n> services and <n> volumes in mode fresh. Set the mode of each one, then run bay dock <branch>`. `--dry-run` prints the draft instead and writes nothing.
+### Steps
 
-The draft holds:
+1. Exit 1 if any config from `docs/spec/config.md` ("Where bay looks for the config") already exists: `a config exists already: <path>. bay init writes only the first one`.
+2. Read `docker compose config` in main. Exit 1 if its project name is not a valid DNS label (such as `my_shop`: set `name:` in the Compose file first).
+3. Write the draft and print `wrote <path>: <n> services and <n> volumes in mode fresh. Set the mode of each one, then run bay dock <branch>`. With `--dry-run`, print the draft to stdout without writing.
 
-| Key        | Value                                                                                                                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| first line | `# yaml-language-server: $schema=<URL of schema/v1/config.json>`, for the editor                                                                                                                                |
-| `version`  | `1`                                                                                                                                                                                                             |
-| `project`  | The Compose project name of main, as `bay` runs main with `-p <project>`. Exit 1 when it is no DNS label, such as `my_shop`: set `name:` in the Compose file first                                              |
-| `base`     | The branch of `origin/HEAD`, left out when git cannot read it                                                                                                                                                   |
-| `cargo`    | One `services` item per service and one `volumes` item per named volume, each `mode: fresh`, with `name` only when it is not the id. A comment above each list names its modes. No `files`, `before` or `after` |
+### Draft contents
 
-An item id is the name of its service or volume. A volume whose id would set the same `BAY_INHERIT_` variable as a service gets `_volume` added, as `redis_volume` with `name: redis`. A volume with a name of its own, such as an external one, would be the same volume in every worktree: it is left out, named in a comment. A service id gets `_service` added the same way. A draft with every item `fresh` docks the heaviest stack: set `share` on what the worktree can use from main before the first `bay dock`.
+| Key        | Value                                                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| first line | `# yaml-language-server: $schema=<URL of schema/v1/config.json>`                                                                          |
+| `version`  | `1`                                                                                                                                       |
+| `project`  | Main's Compose project name                                                                                                               |
+| `base`     | Branch of `origin/HEAD` (omitted if git cannot read it)                                                                                   |
+| `cargo`    | One `services` entry per service and one `volumes` entry per named volume, all `mode: fresh`, with comments. No `files`, `before`/`after` |
+
+Naming rules in the draft:
+
+- Item ids default to the service or volume name (`name` is emitted only when different from id).
+- If a volume id collides with a service's `BAY_INHERIT_` variable, `_volume` is appended (e.g. `redis_volume` with `name: redis`); colliding service ids get `_service`.
+- Volumes with a fixed `name:` (such as external volumes) are omitted and listed in a comment.
+- Every item starts `fresh` (the heaviest stack); switch shareable items to `share` before the first `bay dock`.
 
 ## `bay help [<command>]`, `bay --help`, `bay`
 
-With no command, prints two groups of commands, each in the order of `specs()` in `internal/cli/commands.go`, then `Options` and `Usage`. `bay help` and `bay --help` print it on stdout and exit 0. `bay` alone prints it on stderr and exits 2, as wrong usage:
+With no command, prints two command groups (in the order of `specs()` in `internal/cli/commands.go`), followed by `Options` and `Usage`. `bay help` and `bay --help` print to stdout and exit 0; bare `bay` prints to stderr and exits 2.
 
 | Group             | Commands                                                                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Bay commands`    | What `bay` does on its own, and what it reads back: `init`, `dock`, `undock`, `run`, `reset`, `prune`, `link`, `ls`, `switch`, `env`, `print-urls`, `inspect`, `version`, `help` |
-| `Engine commands` | What runs the containers of one checkout, or a command beside them: `start`, `stop`, `ps`, `exec`                                                                                |
+| `Engine commands` | What runs the containers of one checkout, or a command beside them: `start`, `stop`, `ps`, `events`, `exec`                                                                      |
 
-A description longer than the terminal is cut with `...`. `bay help <command>` prints the usage, the options and the description of that command.
-
-Only the exact name of a command, or its method such as `print_urls`, runs it: no prefix, and no empty name. Any other name prints `Could not find command "<name>".`, with the closest commands under `Did you mean?` when there are any, and exits 2. `bay help <name>` does the same.
+- Descriptions longer than the terminal width are truncated with `...`.
+- `bay help <command>` prints usage, options and description for that command.
+- Commands match only by exact name or method (e.g. `print_urls`), never by prefix or empty string. Unknown names print `Could not find command "<name>".` (with `Did you mean?` suggestions if any) and exit 2.
 
 ## `bay version`, `bay --version`
 
-Prints `<release>+<commit>` and exits 0, inside a repo or not: `v0.1.0+4f0782a`. `<release>` is the release bay was built from, `v0.0.0` without one. `<commit>` is the short commit of the build, with `-dirty` when the flake built a tree with uncommitted changes. Without a known commit, bay prints `<release>` alone.
+Prints `<release>+<commit>` and exits 0 (inside a repo or not), such as `v0.1.0+4f0782a`. `<release>` defaults to `v0.0.0`; `<commit>` is the short build commit (with `-dirty` for uncommitted flake builds, or omitted if unknown).

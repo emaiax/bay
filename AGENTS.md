@@ -42,6 +42,7 @@ just shell                         # then go run ./cmd/bay help <command> to ins
 | Change any file in `cmd/` or `internal/`         | `docs/go.md`                                                                                                           |
 | Change `scenario/orbit/` or Docker-touching code | `tests/orbit/README.md`. `just orbit-smoke` runs on request and before a release, not on each PR                       |
 | Change what a command prints                     | Edit `docs/cli/<command>.md` by hand to match. `just orbit-docs` re-records them on request and before a release       |
+| Change a color, a glyph or the layout of the log | `docs/log-design.html` and `docs/spec/runtime.md`, section "Terminal output"; then `just colors`                       |
 | Change a script in `tests/orbit/`                | `tests/orbit/README.md`. Run its smoke or recorder suite only on request                                               |
 | Open a PR                                        | `docs/go.md`: `just check` (`go test` + `golangci-lint`) must pass                                                     |
 

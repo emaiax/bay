@@ -10,23 +10,20 @@ With `db` in mode `fresh`, so the worktree runs its own six databases, and `db_d
 
 ```console
 $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
-  0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  worktree   create             origin/develop -> orbit-feat-colony-ship
-  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship
+  0.1s  cargo      resolve sources    from dock main
+  0.1s  worktree   create             worktree orbit-feat-colony-ship from origin/develop
+  0.1s  worktree   create             checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship
+  0.1s  worktree   create             state file with dock 2 and the modes of 12 items
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
-  0.1s  cargo      bring files        linked .tool-versions from develop
-  0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:14000 -> localhost:18406
-  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:17406
-  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 3 ports moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:18080 -> localhost:22486
-  0.1s  cargo      rewrite files        localhost:18081 -> localhost:22487
-  0.1s  cargo      rewrite files        localhost:15432 -> localhost:19838
-  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:17406
+  0.1s  cargo      bring files        from main to dock feat-colony-ship
+  0.1s  cargo      bring files        [kept] idp-users.yaml
+  0.1s  cargo      bring files        [linked] .tool-versions
+  0.1s  cargo      bring files        [linked] apps/sol/.tool-versions
+  0.1s  cargo      rewrite files      bay block in 4 files
+  0.1s  cargo      rewrite files      apps/bridge/.env        :14000 -> :18406, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env        :13000 -> :17406, 5 vars
+  0.1s  cargo      rewrite files      apps/sol/.env           :18080 -> :22486, :18081 -> :22487, :15432 -> :19838, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env.local  :13000 -> :17406
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-colony-ship_bay  50ms
   0.1s  network    create             orbit-feat-colony-ship_bay
@@ -37,37 +34,37 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  docker     network connect    orbit-feat-colony-ship_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-colony-ship_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-colony-ship_bay survey-south  50ms
-  0.1s  cargo      connect services   connect dock orbit-feat-colony-ship_bay to main
+  0.1s  cargo      connect services   dock orbit-feat-colony-ship_bay to 7 services of main
   0.1s  cargo      copy volumes       6 copied from main, 5 fresh that compose up creates
   0.1s  docker     stop               6 containers  50ms
   0.1s  cargo      copy volumes       stop 6 containers of main during the copy
   0.1s  docker     volume create      orbit-feat-colony-ship_terra_data  50ms
   0.1s  docker     volume copy        orbit_terra_data to orbit-feat-colony-ship_terra_data  50ms
-  0.1s  cargo      copy volumes       terra_data from main
+  0.1s  cargo      copy volumes       [copied] terra_data
   0.1s  docker     volume create      orbit-feat-colony-ship_proxima_data  50ms
   0.1s  docker     volume copy        orbit_proxima_data to orbit-feat-colony-ship_proxima_data  50ms
-  0.1s  cargo      copy volumes       proxima_data from main
+  0.1s  cargo      copy volumes       [copied] proxima_data
   0.1s  docker     volume create      orbit-feat-colony-ship_barnard_data  50ms
   0.1s  docker     volume copy        orbit_barnard_data to orbit-feat-colony-ship_barnard_data  50ms
-  0.1s  cargo      copy volumes       barnard_data from main
+  0.1s  cargo      copy volumes       [copied] barnard_data
   0.1s  docker     volume create      orbit-feat-colony-ship_sirius_data  50ms
   0.1s  docker     volume copy        orbit_sirius_data to orbit-feat-colony-ship_sirius_data  50ms
-  0.1s  cargo      copy volumes       sirius_data from main
+  0.1s  cargo      copy volumes       [copied] sirius_data
   0.1s  docker     volume create      orbit-feat-colony-ship_gliese_data  50ms
   0.1s  docker     volume copy        orbit_gliese_data to orbit-feat-colony-ship_gliese_data  50ms
-  0.1s  cargo      copy volumes       gliese_data from main
+  0.1s  cargo      copy volumes       [copied] gliese_data
   0.1s  docker     volume create      orbit-feat-colony-ship_trappist_data  50ms
   0.1s  docker     volume copy        orbit_trappist_data to orbit-feat-colony-ship_trappist_data  50ms
-  0.1s  cargo      copy volumes       trappist_data from main
+  0.1s  cargo      copy volumes       [copied] trappist_data
   0.1s  docker     start              6 containers  50ms
   0.1s  cargo      copy volumes       start 6 containers of main again
-  0.1s  cargo      copy volumes       archive_data, fresh
-  0.1s  cargo      copy volumes       hangar_data, fresh
-  0.1s  cargo      copy volumes       launchpad_data, fresh
-  0.1s  cargo      copy volumes       survey_north_data, fresh
-  0.1s  cargo      copy volumes       survey_south_data, fresh
-  0.1s  cargo      run after          db_data.after:copy
-  0.1s  cargo      run after          $ sh db/uplink.sh
+  0.1s  cargo      copy volumes       [fresh] archive_data
+  0.1s  cargo      copy volumes       [fresh] hangar_data
+  0.1s  cargo      copy volumes       [fresh] launchpad_data
+  0.1s  cargo      copy volumes       [fresh] survey_north_data
+  0.1s  cargo      copy volumes       [fresh] survey_south_data
+  0.1s  cargo      run after          copy: db_data; fresh: db
+  0.1s  cargo      run after          $ db_data: sh db/uplink.sh
   0.1s  cargo      run after           Network orbit-feat-colony-ship_default Creating
   0.1s  cargo      run after           Network orbit-feat-colony-ship_default Created
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Creating
@@ -117,16 +114,14 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after          ALTER SUBSCRIPTION
   0.1s  cargo      run after          ALTER SUBSCRIPTION
   0.1s  cargo      run after          ALTER SUBSCRIPTION
-  0.1s  cargo      run after          db.after:fresh
-  0.1s  cargo      run after          $ docker compose up -d --wait terra
+  0.1s  cargo      run after          $ db: docker compose up -d --wait terra
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Running
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Healthy
-  0.1s  cargo      run after          $ just migrate
+  0.1s  cargo      run after          $ db: just migrate
   0.1s  cargo      run after          applied 001_add_outposts
   0.1s  cargo      run after          applied 002_add_missions
   0.1s  cargo      run after          applied 003_add_frontier_worlds
-  0.1s  containers start              docker compose up -d --wait, this can take minutes
   0.1s  compose    gliese             Running
   0.1s  compose    trappist           Running
   0.1s  compose    terra              Running
@@ -224,10 +219,10 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  compose    gliese             Healthy
   0.1s  compose    relay              Healthy
   0.1s  compose    barnard-outpost    Healthy
-  0.1s  docker     compose up         orbit-feat-colony-ship  50ms
-  0.1s  containers start              18 of 19 containers up in 10s. Exited: probe (0)
+  0.1s  docker     compose up         -d --wait  50ms
+  0.1s  containers start              18 of 19 containers up. Exited: probe (0)
 
-feat/colony-ship, dock 2, feat-colony-ship.orbit.localhost
+dock: feat/colony-ship, host: feat-colony-ship.orbit.localhost
 
   barnard           :5432   http://feat-colony-ship.orbit.localhost:19840
   barnard-outpost   :3000   http://feat-colony-ship.orbit.localhost:17408
@@ -245,8 +240,6 @@ feat/colony-ship, dock 2, feat-colony-ship.orbit.localhost
   terra             :5432   http://feat-colony-ship.orbit.localhost:19838
   trappist          :5432   http://feat-colony-ship.orbit.localhost:19843
   trappist-outpost  :3000   http://feat-colony-ship.orbit.localhost:17411
-
-Variables: bay env feat/colony-ship
 ```
 
 Exit code: 0. The `...` stand for the lines of `docker compose`. `db/uplink.sh`, the `after` of `db_data` in mode `copy`, starts the copied databases and points each colony at the upstream of this project: one `ALTER SUBSCRIPTION` per colony. The `after` of `db` in mode `fresh` then starts `terra` and runs `just migrate`. The URLs and the hint come after the start: the `report` of `internal/cli/lifecycle.go` prints them once the workflow returns. The databases have URLs here, since the worktree runs them.
@@ -324,7 +317,7 @@ Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
 
 ## Errors and --dry-run
 
-- `workflow.BaysCleanupHint` wraps both `workflow.BaysRun` and `workflow.BaysDock`. Once `step.WorktreeCreate` made the worktree, any error keeps it, names the steps that finished, and adds the cleanup hint once: `bay undock feat/warp-drive --worktree --force`, or `bay undock feat/warp-drive` for an adopted worktree. Where `bay run` stops decides what is left:
+- `workflow.BaysCleanupHint` wraps both `workflow.BaysRun` and `workflow.BaysDock`. Once `step.WorktreeCreate` made the worktree, any error keeps it, names the steps that finished, and adds the cleanup hint once: `bay undock feat/warp-drive --remove-worktree --force`, or `bay undock feat/warp-drive` for an adopted worktree. Where `bay run` stops decides what is left:
 
   ```mermaid
   stateDiagram-v2
@@ -335,7 +328,7 @@ Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
     state "workflow.CargoCopy done: volumes, after commands" as copied
     state "step.ContainersStart done: containers up" as running
     state "nothing to clean up" as nothing
-    state "worktree kept: bay undock feat/warp-drive --worktree --force" as kept
+    state "worktree kept: bay undock feat/warp-drive --remove-worktree --force" as kept
     [*] --> planned
     planned --> built
     built --> docked

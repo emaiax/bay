@@ -1,6 +1,7 @@
 package worktree
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -86,6 +87,85 @@ func TestStateWrite(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(path); string(got) != "{\n  \"branch\": \"a\",\n  \"dock\": 1,\n  \"modes\": {\n  }\n}\n" {
 		t.Errorf("no modes = %q", got)
+	}
+}
+
+// What bay dock created goes last and reads back. A file without it reads as nil, and one with half of it is no state.
+func TestStateOwns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bay")
+	s := State{Path: path}
+	if err := s.Write(StateData{Branch: "a", Dock: 1, Base: "abc", Owns: &Owns{Worktree: true}}); err != nil {
+		t.Fatal(err)
+	}
+	want := "{\n  \"branch\": \"a\",\n  \"dock\": 1,\n  \"modes\": {\n  },\n  \"base\": \"abc\",\n" +
+		"  \"owns\": {\n    \"worktree\": true,\n    \"branch\": false\n  }\n}\n"
+	if got, _ := os.ReadFile(path); string(got) != want {
+		t.Errorf("=\n%s\nwant\n%s", got, want)
+	}
+	if d, err := s.Read(); err != nil || d.Owns == nil || *d.Owns != (Owns{Worktree: true}) {
+		t.Errorf("read = %+v, %v", d, err)
+	}
+	if err := os.WriteFile(path, []byte(`{"branch": "a", "dock": 1, "modes": {}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := s.Read(); err != nil || d.Owns != nil {
+		t.Errorf("a file from before owns = %+v, %v", d, err)
+	}
+	if err := os.WriteFile(path, []byte(`{"branch": "a", "dock": 1, "modes": {}, "owns": {"worktree": true}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Read(); err == nil {
+		t.Error("owns without branch read as a state")
+	}
+}
+
+// A state file keeps the hash of each file the cargo copied, and one from before it has none.
+func TestStateBrought(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bay")
+	s := State{Path: path}
+	brought := map[string]string{"b.txt": "sha256:bb", "a.txt": "sha256:aa"}
+	if err := s.Write(StateData{Branch: "a", Dock: 1, Brought: brought}); err != nil {
+		t.Fatal(err)
+	}
+	want := "{\n  \"branch\": \"a\",\n  \"dock\": 1,\n  \"modes\": {\n  },\n" +
+		"  \"brought\": {\n    \"a.txt\": \"sha256:aa\",\n    \"b.txt\": \"sha256:bb\"\n  }\n}\n"
+	if got, _ := os.ReadFile(path); string(got) != want {
+		t.Errorf("=\n%s\nwant\n%s", got, want)
+	}
+	if d, err := s.Read(); err != nil || !maps.Equal(d.Brought, brought) {
+		t.Errorf("read = %+v, %v", d, err)
+	}
+	if err := s.Write(StateData{Branch: "a", Dock: 1, Brought: map[string]string{}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); strings.Contains(string(got), "brought") {
+		t.Errorf("an empty brought is written:\n%s", got)
+	}
+	if err := s.KeepBrought(brought); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.KeptBrought(); !maps.Equal(got, brought) {
+		t.Errorf("kept = %v", got)
+	}
+	if err := s.KeepBrought(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.KeptBrought(); got != nil {
+		t.Errorf("kept after none = %v", got)
+	}
+	if err := os.WriteFile(path, []byte(`{"branch": "a", "dock": 1, "modes": {}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := s.Read(); err != nil || d.Brought != nil {
+		t.Errorf("a file from before brought = %+v, %v", d, err)
+	}
+	for _, bad := range []string{`["a"]`, `{"a": 1}`, `"a"`} {
+		if err := os.WriteFile(path, []byte(`{"branch": "a", "dock": 1, "modes": {}, "brought": `+bad+`}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Read(); err == nil {
+			t.Errorf("brought %s read as a state", bad)
+		}
 	}
 }
 

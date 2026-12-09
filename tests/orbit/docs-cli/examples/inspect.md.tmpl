@@ -11,3 +11,9 @@ The state file itself, for `jq`:
 {{ example "bay inspect feat/warp-drive --json" }}
 
 {{ exitCode "bay inspect feat/warp-drive --json" }}
+
+Main has no state file. `bay inspect 0`, or the branch of main, prints what bay derives for it, then the items that docks share from it:
+
+{{ example "bay inspect 0" }}
+
+{{ exitCode "bay inspect 0" }} A dock that shares an item from another dock is left out: that item comes from the other dock. `--json` prints its branch, dock, project, host and path as one object, with `shared` by item, its keys sorted.

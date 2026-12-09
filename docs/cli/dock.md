@@ -10,22 +10,20 @@ Main runs, `feat/warp-drive` exists on no remote, and `--yes` takes the mode of 
 
 ```console
 $ bay dock feat/warp-drive --yes
-  0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  worktree   create             origin/develop -> orbit-feat-warp-drive
-  0.1s  worktree   create             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+  0.1s  cargo      resolve sources    from dock main
+  0.1s  worktree   create             worktree orbit-feat-warp-drive from origin/develop
+  0.1s  worktree   create             checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
+  0.1s  worktree   create             state file with dock 1 and the modes of 12 items
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
-  0.1s  cargo      bring files        linked .tool-versions from develop
-  0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:14000 -> localhost:22524
-  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
-  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 2 ports moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
-  0.1s  cargo      rewrite files        localhost:18081 -> localhost:26605
-  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
+  0.1s  cargo      bring files        from main to dock feat-warp-drive
+  0.1s  cargo      bring files        [kept] idp-users.yaml
+  0.1s  cargo      bring files        [linked] .tool-versions
+  0.1s  cargo      bring files        [linked] apps/sol/.tool-versions
+  0.1s  cargo      rewrite files      bay block in 4 files
+  0.1s  cargo      rewrite files      apps/bridge/.env        :14000 -> :22524, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env        :13000 -> :21524, 5 vars
+  0.1s  cargo      rewrite files      apps/sol/.env           :18080 -> :26604, :18081 -> :26605, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env.local  :13000 -> :21524
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
@@ -47,30 +45,28 @@ $ bay dock feat/warp-drive --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  50ms
-  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
   0.1s  cargo      copy volumes       11 fresh that compose up creates
-  0.1s  cargo      copy volumes       archive_data, fresh
-  0.1s  cargo      copy volumes       barnard_data, fresh
-  0.1s  cargo      copy volumes       gliese_data, fresh
-  0.1s  cargo      copy volumes       hangar_data, fresh
-  0.1s  cargo      copy volumes       launchpad_data, fresh
-  0.1s  cargo      copy volumes       proxima_data, fresh
-  0.1s  cargo      copy volumes       sirius_data, fresh
-  0.1s  cargo      copy volumes       survey_north_data, fresh
-  0.1s  cargo      copy volumes       survey_south_data, fresh
-  0.1s  cargo      copy volumes       terra_data, fresh
-  0.1s  cargo      copy volumes       trappist_data, fresh
+  0.1s  cargo      copy volumes       [fresh] archive_data
+  0.1s  cargo      copy volumes       [fresh] barnard_data
+  0.1s  cargo      copy volumes       [fresh] gliese_data
+  0.1s  cargo      copy volumes       [fresh] hangar_data
+  0.1s  cargo      copy volumes       [fresh] launchpad_data
+  0.1s  cargo      copy volumes       [fresh] proxima_data
+  0.1s  cargo      copy volumes       [fresh] sirius_data
+  0.1s  cargo      copy volumes       [fresh] survey_north_data
+  0.1s  cargo      copy volumes       [fresh] survey_south_data
+  0.1s  cargo      copy volumes       [fresh] terra_data
+  0.1s  cargo      copy volumes       [fresh] trappist_data
   0.1s  cargo      run after          skip: no after command
 
-feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
+dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   bridge     :8081   http://feat-warp-drive.orbit.localhost:26605
   launchpad  :6379   http://feat-warp-drive.orbit.localhost:24903
   portal     :8080   http://feat-warp-drive.orbit.localhost:26604
   relay      :4000   http://feat-warp-drive.orbit.localhost:22524
   sol        :3000   http://feat-warp-drive.orbit.localhost:21524
-
-Variables: bay env feat/warp-drive
 ```
 
 Exit code: 0. git brings `idp-users.yaml`, so `bay` keeps it. Both `.tool-versions` get a link to the file of main, and each `apps/*/.env` the ports of dock 1 in place of those of main, then the `vars` of `.bay.yaml`. The services in mode `share` or `skip` get no URL: they run in main or not at all, so the worktree runs only `launchpad`, `relay`, `portal`, `bridge`, `sol` and the workers. The containers stay down: `bay start feat/warp-drive` starts them.
@@ -212,22 +208,20 @@ A worktree that git has already, outside `.worktrees/`, made with `git worktree 
 
 ```console
 $ bay dock feat/star-map --yes
-  0.1s  cargo      resolve sources    skip: every share from main
-  0.1s  worktree   create             feat/star-map, checked out already
-  0.1s  worktree   create             ~/code/orbit-star-map
+  0.1s  cargo      resolve sources    from dock main
+  0.1s  worktree   create             worktree orbit-star-map
+  0.1s  worktree   create             checked out already in ~/code/orbit-star-map
+  0.1s  worktree   create             state file with dock 3 and the modes of 12 items
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        kept idp-users.yaml in the worktree
-  0.1s  cargo      bring files        linked .tool-versions from develop
-  0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:14000 -> localhost:26867
-  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:25867
-  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 2 ports moved, 5 vars set
-  0.1s  cargo      rewrite files        localhost:18080 -> localhost:30947
-  0.1s  cargo      rewrite files        localhost:18081 -> localhost:30948
-  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
-  0.1s  cargo      rewrite files        localhost:13000 -> localhost:25867
+  0.1s  cargo      bring files        from main to dock feat-star-map
+  0.1s  cargo      bring files        [kept] idp-users.yaml
+  0.1s  cargo      bring files        [linked] .tool-versions
+  0.1s  cargo      bring files        [linked] apps/sol/.tool-versions
+  0.1s  cargo      rewrite files      bay block in 4 files
+  0.1s  cargo      rewrite files      apps/bridge/.env        :14000 -> :26867, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env        :13000 -> :25867, 5 vars
+  0.1s  cargo      rewrite files      apps/sol/.env           :18080 -> :30947, :18081 -> :30948, 5 vars
+  0.1s  cargo      rewrite files      apps/portal/.env.local  :13000 -> :25867
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-star-map_bay  50ms
   0.1s  network    create             orbit-feat-star-map_bay
@@ -249,30 +243,28 @@ $ bay dock feat/star-map --yes
   0.1s  docker     network connect    orbit-feat-star-map_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-star-map_bay survey-south  50ms
-  0.1s  cargo      connect services   connect dock orbit-feat-star-map_bay to main
+  0.1s  cargo      connect services   dock orbit-feat-star-map_bay to 18 services of main
   0.1s  cargo      copy volumes       11 fresh that compose up creates
-  0.1s  cargo      copy volumes       archive_data, fresh
-  0.1s  cargo      copy volumes       barnard_data, fresh
-  0.1s  cargo      copy volumes       gliese_data, fresh
-  0.1s  cargo      copy volumes       hangar_data, fresh
-  0.1s  cargo      copy volumes       launchpad_data, fresh
-  0.1s  cargo      copy volumes       proxima_data, fresh
-  0.1s  cargo      copy volumes       sirius_data, fresh
-  0.1s  cargo      copy volumes       survey_north_data, fresh
-  0.1s  cargo      copy volumes       survey_south_data, fresh
-  0.1s  cargo      copy volumes       terra_data, fresh
-  0.1s  cargo      copy volumes       trappist_data, fresh
+  0.1s  cargo      copy volumes       [fresh] archive_data
+  0.1s  cargo      copy volumes       [fresh] barnard_data
+  0.1s  cargo      copy volumes       [fresh] gliese_data
+  0.1s  cargo      copy volumes       [fresh] hangar_data
+  0.1s  cargo      copy volumes       [fresh] launchpad_data
+  0.1s  cargo      copy volumes       [fresh] proxima_data
+  0.1s  cargo      copy volumes       [fresh] sirius_data
+  0.1s  cargo      copy volumes       [fresh] survey_north_data
+  0.1s  cargo      copy volumes       [fresh] survey_south_data
+  0.1s  cargo      copy volumes       [fresh] terra_data
+  0.1s  cargo      copy volumes       [fresh] trappist_data
   0.1s  cargo      run after          skip: no after command
 
-feat/star-map, dock 3, feat-star-map.orbit.localhost
+dock: feat/star-map, host: feat-star-map.orbit.localhost
 
   bridge     :8081   http://feat-star-map.orbit.localhost:30948
   launchpad  :6379   http://feat-star-map.orbit.localhost:29246
   portal     :8080   http://feat-star-map.orbit.localhost:30947
   relay      :4000   http://feat-star-map.orbit.localhost:26867
   sol        :3000   http://feat-star-map.orbit.localhost:25867
-
-Variables: bay env feat/star-map
 ```
 
 Exit code: 0. bay writes its files there and runs no `git worktree add`.
@@ -294,7 +286,7 @@ bay: develop is checked out in ~/code/bay/scenario/orbit. Work there, or use ano
 ```console
 $ bay dock feat/warp-drive --yes
   0.1s  worktree   find target        failed
-bay: ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive is a worktree of bay already. Run bay start feat/warp-drive
+bay: feat/warp-drive is already docked at ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive. Run bay start feat/warp-drive
 ```
 
 Exit code: 1 for each.
@@ -329,16 +321,16 @@ flowchart LR
 
 1. No checkout holds the branch: the worktree goes to `.worktrees/<project>-<name>` of main, `.worktrees/orbit-feat-warp-drive` for `feat/warp-drive`. `<name>` is the branch in lowercase, with every character other than `a-z`, `0-9` and `-` turned into `-`. `step.WorktreeCreate` runs `git worktree add` there.
 2. A git worktree outside main holds the branch, with no state file of bay: `bay dock` adopts it. It works in that directory and runs no `git worktree add`, as `~/code/orbit-star-map` in the example above. `bay undock` of an adopted worktree removes the stack and keeps the directory and the branch.
-3. `step.WorktreeCreate` writes the state file, with the dock, the offset and the modes. That file is what makes a worktree one of bay: every other command reads it.
+3. `step.WorktreeCreate` writes the state file, with the dock, the offset, the modes, and `owns`: whether it created the worktree and the branch, which `bay undock` removes. `step.CargoBringFiles` adds `brought`, the sha256 of each file it copied, so `bay undock` tells a copy the user edited from one whose source in main changed. That file is what makes a worktree one of bay: every other command reads it.
 
 `bay dock` refuses a directory that has a stack already, or that it cannot tell the origin of:
 
 | Situation                                                          | Message, exit 1                                                                          | Why it stops, and what to run                                                                                                                                                                                                   |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The worktree of the branch has a state file of bay                 | `<path> is a worktree of bay already. Run bay start <branch>`                            | The stack exists. A second `bay dock` would pick another dock, rewrite the env files and the override, and copy the volumes over it. Run `bay start <branch>` to start it, or `bay reset <branch>` after a change to the config |
+| The worktree of the branch has a state file of bay                 | `<branch> is already docked at <path>. Run bay start <branch>`                           | The stack exists. A second `bay dock` would pick another dock, rewrite the env files and the override, and copy the volumes over it. Run `bay start <branch>` to start it, or `bay reset <branch>` after a change to the config |
 | Main has the branch checked out                                    | `<branch> is checked out in <main>. Work there, or use another branch`                   | git refuses one branch in two worktrees, so `git worktree add` would fail anyway. Switch main to another branch first, or pick another branch                                                                                   |
 | An adopted worktree has its own Compose override                   | `<override> exists, and bay writes its own. Remove it, then run bay dock <branch> again` | Compose reads that file, so it would win over the override of bay, or bay would write through a symlink into a tracked file                                                                                                     |
-| `.worktrees/<project>-<name>` exists, and git ties no branch to it | `<path> exists. Run bay undock <branch> --worktree, or pick another branch`              | It is left from a removal that did not finish. `bay dock` never writes over a directory it cannot account for                                                                                                                   |
+| `.worktrees/<project>-<name>` exists, and git ties no branch to it | `<path> exists. Run bay undock <branch> --remove-worktree, or pick another branch`       | It is left from a removal that did not finish. `bay dock` never writes over a directory it cannot account for                                                                                                                   |
 
 ```mermaid
 flowchart TD
@@ -358,7 +350,7 @@ The example above shows the first two refusals, `bay dock develop` and the secon
 
 ## Entry
 
-The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, then `Variables: bay env <branch>`, except with `--dry-run`.
+The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, except with `--dry-run`.
 
 | Option                                                        | State                                                                                                | Read by                         |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
@@ -406,7 +398,7 @@ flowchart LR
 
 | #  | Step                            | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Writes                                                         |
 | -- | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1  | `step.WorktreeFindTarget`       | `Run`    | The worktree that has the branch, wherever it is, with `Adopt`, or `<main>/.worktrees/<BAY_PROJECT>`. Before the fetch and the questions, fails with `no Compose file in <main>`, `<branch> is not a valid branch name`, `<path> is a worktree of bay already`, `<override> exists, and bay writes its own`, or `<path> exists. Run bay undock <branch> --worktree, or pick another branch`                                                                                     | `Path`, `Adopt`                                                |
+| 1  | `step.WorktreeFindTarget`       | `Run`    | The worktree that has the branch, wherever it is, with `Adopt`, or `<main>/.worktrees/<BAY_PROJECT>`. Before the fetch and the questions, fails with `no Compose file in <main>`, `<branch> is not a valid branch name`, `<branch> is already docked at <path>`, `<override> exists, and bay writes its own`, or `<path> exists. Run bay undock <branch> --remove-worktree, or pick another branch`                                                                             | `Path`, `Adopt`                                                |
 | 2  | `step.WorktreeCheckBranch`      | `Run`    | The branch is free in every checkout but the one adopted. Before the fetch and the questions, fails with `<branch> is checked out in <path>. Work there, or use another branch`                                                                                                                                                                                                                                                                                                 | nothing                                                        |
 | 3  | `step.WorktreeFetchOrigin`      | `Run`    | `git fetch origin`, with `--dry-run` too                                                                                                                                                                                                                                                                                                                                                                                                                                        | remote-tracking refs                                           |
 | 4  | `step.CargoResolveModes`        | `Run`    | The mode of each cargo: `--inherit` and `--inherits`, then the question, which offers share from main and from each dock that runs the item, then the config. The first to read `bay.Workspace.MainCompose`, which runs `docker compose config` in main once                                                                                                                                                                                                                    | `Modes`                                                        |
@@ -419,7 +411,7 @@ flowchart LR
 | 11 | `step.StackBuild`               | `Run`    | The `bay.Stack` of the new worktree. With `--dry-run`, exports the ref into `Export` for Compose to read                                                                                                                                                                                                                                                                                                                                                                        | `Stack`                                                        |
 | 12 | `step.WorktreeCreate`           | `DryRun` | `git worktree add`, unless adopted, the state file, the exclude line of the override                                                                                                                                                                                                                                                                                                                                                                                            | worktree, `<git dir of the worktree>/bay`, `.git/info/exclude` |
 | 13 | `step.CargoRunBefore`           | `DryRun` | The `before` commands of each cargo for `dock`, then for its mode, through `cargo.Shell`. A failure stops `bay dock` before it brings a file or touches main                                                                                                                                                                                                                                                                                                                    | what the commands do                                           |
-| 14 | `step.CargoBringFiles`          | `DryRun` | Each entry of `files`: `share` links it, `copy` copies it, a file the worktree already has stays, such as one the ref tracks. `cargo.FileCargo.Placement` decides                                                                                                                                                                                                                                                                                                               | files of the worktree                                          |
+| 14 | `step.CargoBringFiles`          | `DryRun` | Each entry of `files`: `share` links it, `copy` copies it, a file the worktree already has stays, such as one the ref tracks. `cargo.FileCargo.Placement` decides. Records the sha256 of each copy in `brought` of the state file                                                                                                                                                                                                                                               | files of the worktree, state file                              |
 | 15 | `step.CargoRewriteFiles`        | `DryRun` | Each entry of `files` with `dotenv: true`, copied from main or created, then the ports (with `host: true`, the host of each http URL too), `vars` and the bay block                                                                                                                                                                                                                                                                                                             | env files                                                      |
 | 16 | `step.WorktreeWriteOverride`    | `DryRun` | The Compose override: project, ports of the dock, `scale: 0` on `share` services, network, `share` volumes. Fails first, also under `--dry-run`, on a port moved outside 1 to 65535                                                                                                                                                                                                                                                                                             | the override                                                   |
 | 17 | `step.WorktreeCheckOverride`    | `DryRun` | A plain `docker compose` in the worktree reads the override, or fails with `Compose does not read <override>:`. Its `DryRun` is empty                                                                                                                                                                                                                                                                                                                                           | nothing                                                        |
@@ -431,7 +423,7 @@ flowchart LR
 ## Errors and --dry-run
 
 - A failure in `workflow.WorktreePrepare` leaves nothing behind.
-- From `step.WorktreeCreate` on, `workflow.BaysCleanupHint` keeps the worktree and adds `The worktree stays for diagnosis. Clean up with: bay undock <branch> --worktree --force`, or `bay undock <branch>` for an adopted worktree, which keeps it.
+- From `step.WorktreeCreate` on, `workflow.BaysCleanupHint` keeps the worktree and adds `The worktree stays for diagnosis. Run bay undock <branch> --remove-worktree --force`, or `bay undock <branch>` for an adopted worktree, which keeps it.
 - With `--dry-run`, `workflow.BaysDock` makes a temporary directory before `workflow.WorktreePrepare` and removes it at the end, after an error too. `step.StackBuild` exports the ref there, so Compose never reads the untracked files of main.
 
 Where `bay dock` stops decides what is left:
@@ -445,7 +437,7 @@ stateDiagram-v2
   state "workflow.CargoCopy done: volumes, after commands" as copied
   state "report of internal/cli done: the URLs" as reported
   state "nothing to clean up" as nothing
-  state "worktree kept: bay undock feat/warp-drive --worktree --force" as kept
+  state "worktree kept: bay undock feat/warp-drive --remove-worktree --force" as kept
   [*] --> planned
   planned --> built
   built --> docked
@@ -472,7 +464,7 @@ stateDiagram-v2
 | `compose.Ports`                                                          | The published ports of the files, moved by the offset: the ports of the override and of the dotenv files                                                                                                   |
 | `compose.Files`                                                          | The Compose file of main and the name of the override, which `step.WorktreeFindTarget`, `step.WorktreeCheckRef`, `step.WorktreeCreate`, `step.WorktreeWriteOverride` and `step.WorktreeCheckOverride` read |
 | `cargo.Render`, `cargo.Files`, `cargo.PathProblem`, `cargo.CleanPath`    | The dotenv files, the globs of `files` and the rules of their paths                                                                                                                                        |
-| `cli.URLs`                                                               | The URLs that `report` prints before the `bay env` line, once the workflow returns                                                                                                                         |
+| `cli.URLs`                                                               | The URLs that `report` prints once the workflow returns                                                                                                                                                    |
 | `cargo.Shell`                                                            | Runs the `before` and `after` commands, and expands the `vars` of the dotenv files with bash                                                                                                               |
 | `worktree.Name`, `worktree.Project`, `worktree.Network`, `worktree.Host` | `BAY_NAME`, `BAY_PROJECT`, the network and the host                                                                                                                                                        |
 | `engine.Engine`, `engine.Docker`, `engine.Podman`                        | Every call to Docker or Podman                                                                                                                                                                             |

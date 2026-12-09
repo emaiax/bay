@@ -29,8 +29,7 @@ $ bay start feat/warp-drive
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
-  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
-  0.1s  containers start              docker compose up -d --wait, this can take minutes
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
   0.1s  compose    volume barnard_data Created
   0.1s  compose    volume terra_data  Created
   0.1s  compose    volume trappist_data Created
@@ -75,18 +74,16 @@ $ bay start feat/warp-drive
   0.1s  compose    bridge             Healthy
   0.1s  compose    courier            Healthy
   0.1s  compose    relay              Healthy
-  0.1s  docker     compose up         orbit-feat-warp-drive  50ms
-  0.1s  containers start              7 of 8 containers up in 10s. Exited: probe (0)
+  0.1s  docker     compose up         -d --wait  50ms
+  0.1s  containers start              7 of 8 containers up. Exited: probe (0)
 
-feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
+dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   bridge     :8081   http://feat-warp-drive.orbit.localhost:26605
   launchpad  :6379   http://feat-warp-drive.orbit.localhost:24903
   portal     :8080   http://feat-warp-drive.orbit.localhost:26604
   relay      :4000   http://feat-warp-drive.orbit.localhost:22524
   sol        :3000   http://feat-warp-drive.orbit.localhost:21524
-
-Variables: bay env feat/warp-drive
 ```
 
 Exit code: 0. `probe` runs once and exits 0, which `docker compose up --wait` reports as a failure: bay waits for the other services alone and counts the job as done.
@@ -97,7 +94,6 @@ Main, after `bay stop develop`:
 $ bay start develop
   0.1s  network    create             skip: isolated
   0.1s  cargo      connect services   skip: main
-  0.1s  containers start              docker compose up -d --wait, this can take minutes
   0.1s  compose    archive            Started
   0.1s  compose    comms              Started
   0.1s  compose    hangar             Started
@@ -213,10 +209,10 @@ $ bay start develop
   0.1s  compose    barnard            Healthy
   0.1s  compose    cartographer       Healthy
   0.1s  compose    sirius-outpost     Healthy
-  0.1s  docker     compose up         orbit  50ms
-  0.1s  containers start              29 of 30 containers up in 10s. Exited: probe (0)
+  0.1s  docker     compose up         -d --wait  50ms
+  0.1s  containers start              29 of 30 containers up. Exited: probe (0)
 
-develop (main), main dock, orbit.localhost
+dock: develop (main), host: orbit.localhost
 
   archive            :9000   http://orbit.localhost:19000
                      :9001   http://orbit.localhost:19001
@@ -249,15 +245,13 @@ develop (main), main dock, orbit.localhost
   terra              :5432   http://orbit.localhost:15432
   trappist           :5432   http://orbit.localhost:15437
   trappist-outpost   :3000   http://orbit.localhost:13005
-
-Variables: bay env develop
 ```
 
 Exit code: 0. Main has no network of its own to dock, so both steps skip.
 
 ## Entry
 
-The Cobra command `start` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysStart` with a `*bay.State` that holds `Workspace`, `Stack` and `NoWait`, from `--wait` or else `containers.wait` of the config. Once it returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, then `Variables: bay env <branch>`. No `--dry-run`.
+The Cobra command `start` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysStart` with a `*bay.State` that holds `Workspace`, `Stack` and `NoWait`, from `--wait` or else `containers.wait` of the config. Once it returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them. No `--dry-run`.
 
 ## Workflows
 

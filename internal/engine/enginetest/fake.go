@@ -77,6 +77,17 @@ func (f *Fake) ContainerStates(_ context.Context, project string) ([]engine.Cont
 	return f.States[project], nil
 }
 
+func (f *Fake) ContainerCount(_ context.Context, project string, up bool) (int, error) {
+	f.record("ContainerCount", project)
+	n := 0
+	for _, s := range f.States[project] {
+		if !up || s.State == "running" || s.State == "restarting" || s.State == "paused" {
+			n++
+		}
+	}
+	return n, f.Fail["ContainerCount"]
+}
+
 func (f *Fake) Running(_ context.Context, project, service string) ([]string, error) {
 	f.record("Running", project, service)
 	return f.RunningIDs[project+"/"+service], f.Fail["Running"]
