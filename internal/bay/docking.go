@@ -14,7 +14,9 @@ import (
 func (loaded Cargo) WriteOverride(override dock.Override) (string, error) {
 	name := loaded.Hangar.Repo.ComposeFiles().Override()
 
-	return name, os.WriteFile(filepath.Join(loaded.Dock.Path, name), []byte(override.YAML()), 0o666)
+	return name, inWorktree(loaded.Dock.Path, name, func(root *os.Root) error {
+		return root.WriteFile(name, []byte(override.YAML()), 0o666)
+	})
 }
 
 // Released is what Cargo.Release removed: the state file, and the override when the worktree had one

@@ -60,7 +60,21 @@ func (debug Debug) Write(argv []string, code int, errMessage string) (string, er
 		}
 	}
 	path := filepath.Join(debug.Root, File)
-	return path, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o666)
+	// Through the root, so a .bay.env that a branch versions as a link out of the worktree is refused
+	if err := writeInRoot(debug.Root, File, []byte(strings.Join(lines, "\n")+"\n")); err != nil {
+		return path, fmt.Errorf("cannot write %s: %w", path, err)
+	}
+	return path, nil
+}
+
+// writeInRoot writes data into the file name of the directory root, and never out of it through a link
+func writeInRoot(root, name string, data []byte) error {
+	opened, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer opened.Close() //nolint:errcheck // the error of the write is the one to report
+	return opened.WriteFile(name, data, 0o666)
 }
 
 // contextLines gives one BAY_CONTEXT_<KEY> per field of the state that is set, keyed by the snake case of the field.

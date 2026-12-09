@@ -4,10 +4,52 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/emaiax/bay/internal/git"
 )
+
+// The branch makes conf a link out of the worktree after bay dock copied conf/users.local: bay refuses to read the
+// file through the link, and keeps the one out of the worktree
+func TestRecordBroughtRefusesAPathUnderALinkOut(t *testing.T) {
+	hangar, main := targetRepo(t)
+	path := filepath.Join(main, ".worktrees", "docked")
+	leak := filepath.Join(filepath.Dir(main), "leak")
+	if err := os.Mkdir(leak, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(leak, "users.local"), []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(leak, filepath.Join(path, "conf")); err != nil {
+		t.Fatal(err)
+	}
+	loaded := hangar.Load(Dock{Worktree: git.Worktree{Path: path, Branch: "docked"}, Slot: 2,
+		Brought: map[string]string{"conf/users.local": "old"}})
+	_, err := loaded.RecordBrought(t.Context(), nil, nil)
+	if err == nil || !strings.HasPrefix(err.Error(), "files: cannot write conf/users.local in the worktree: ") {
+		t.Errorf("RecordBrought err = %v, want one that names conf/users.local", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(leak, "users.local")); err != nil || string(got) != "mine\n" {
+		t.Errorf("the file out of the worktree = %q, %v, want it kept", got, err)
+	}
+}
+
+// The branch versions conf as a file after bay dock copied conf/users.local: the copy is gone, so its hash goes
+func TestRecordBroughtDropsACopyWhoseDirectoryBecameAFile(t *testing.T) {
+	hangar, main := targetRepo(t)
+	path := filepath.Join(main, ".worktrees", "docked")
+	if err := os.WriteFile(filepath.Join(path, "conf"), []byte("a file\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	loaded := hangar.Load(Dock{Worktree: git.Worktree{Path: path, Branch: "docked"}, Slot: 2,
+		Brought: map[string]string{"conf/users.local": "old"}})
+	brought, err := loaded.RecordBrought(t.Context(), map[string]string{"app.env": "new"}, nil)
+	if want := map[string]string{"app.env": "new"}; err != nil || !maps.Equal(brought, want) {
+		t.Errorf("RecordBrought = %v, %v, want %v", brought, err, want)
+	}
+}
 
 func TestBringAndRecordBrought(t *testing.T) {
 	hangar, main := targetRepo(t)

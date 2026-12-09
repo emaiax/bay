@@ -108,6 +108,8 @@ bay: .bay.yaml: version 2 is unknown, use one of 1
    - An existing file in the worktree is kept for `share` and plain `copy`. `bay dock` and `bay reset` rewrite a `dotenv: true` file.
    - Globs resolve in main, match dotfiles, and exclude directories, `.git` and `.worktrees/`.
    - A name or glob that matches nothing in main is skipped with a log line.
+   - `bay` writes, links and removes a file only inside the worktree: a path that leaves it through a symlink, such as a directory the branch versions as a link elsewhere, exits 1 with `files: cannot write <name> in the worktree`.
+   - The same rule covers the Compose override `bay dock` writes, and the copies `bay dock`, `bay reset` and `bay undock` read in the worktree to tell a file bay brought from one the user changed.
 5. **Sharing volumes (`mode: share`)**:
    - A `share` volume belongs to main: `bay undock` never removes it.
    - `bay dock`, `bay run`, `bay reset` and `bay start` check that the volume exists in main before they start any `share` service in main. If it is missing, they exit 1 before mutating anything: `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`.
@@ -203,6 +205,7 @@ For each file, `bay`:
 5. Evaluates each `vars` value through `bash` with `docs/spec/runtime.md` variables (so `$((BAY_PORT_APP_4000 + 1))` expands), then replaces the first matching key or appends it. `vars` wins over step 4. Expansion keeps `bay`'s shell environment even for variables set by `.env`.
 6. Appends `# bay:begin`..`# bay:end` with `COMPOSE_PROJECT_NAME`, `BAY_HOST` and each `BAY_PORT_*`.
 7. Replaces a symlink instead of writing through it to main.
+8. Gives the file the mode of the file it read in step 2, or `0600` when there is none, so a `0600` `.env` with a password stays `0600`.
 
 - A key in `vars` cannot start with `BAY_` or be `COMPOSE_PROJECT_NAME`.
 - Plain `copy` files without `dotenv: true` keep main's ports unchanged.

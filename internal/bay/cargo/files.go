@@ -95,8 +95,13 @@ func Hash(path string) (string, error) {
 	}
 	defer file.Close() //nolint:errcheck // a read-only file
 
+	return HashOf(file)
+}
+
+// HashOf is Hash of what reader holds, as a file of the worktree opened through its root
+func HashOf(reader io.Reader) (string, error) {
 	hasher := sha256.New()
-	if _, err := io.Copy(hasher, file); err != nil {
+	if _, err := io.Copy(hasher, reader); err != nil {
 		return "", err
 	}
 

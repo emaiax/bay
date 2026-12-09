@@ -79,8 +79,9 @@ func Run(ctx context.Context, argv []string, deps Deps) int {
 	}
 	runner := &runner{deps: deps, log: log}
 	code, message := runner.execute(ctx, argv)
-	if debug {
-		runner.writeDebug(ctx, argv, code, message)
+	// A command that passed fails when --debug could not write .bay.env; a failed one keeps its code
+	if debug && !runner.writeDebug(ctx, argv, code, message) && code == 0 {
+		code = 1
 	}
 	return code
 }
@@ -235,8 +236,9 @@ func (runner *runner) root() *cobra.Command {
 	return root
 }
 
-// writeDebug writes .bay.env in the root of the worktree of the current directory, or in it when it is in none.
-func (runner *runner) writeDebug(ctx context.Context, argv []string, code int, message string) {
+// writeDebug writes .bay.env in the root of the worktree of the current directory, or in it when it is in none, and
+// says whether it could
+func (runner *runner) writeDebug(ctx context.Context, argv []string, code int, message string) bool {
 	// The file matters most after Ctrl-C, which cancels ctx: its git calls must still run.
 	ctx = context.WithoutCancel(ctx)
 	debug := pipeline.Debug{Root: bay.WorktreeRoot(ctx, runner.deps.Cwd, runner.deps.Environ()), State: runner.state}
@@ -254,7 +256,7 @@ func (runner *runner) writeDebug(ctx context.Context, argv []string, code int, m
 	path, err := debug.Write(argv, code, message)
 	if err != nil {
 		runner.log.Error(err.Error())
-		return
+		return false
 	}
 	if repo, err := bay.FindRepo(ctx, runner.deps.Cwd, runner.deps.Environ()); err == nil {
 		if err := repo.Exclude("/" + pipeline.File); err != nil {
@@ -262,4 +264,5 @@ func (runner *runner) writeDebug(ctx context.Context, argv []string, code int, m
 		}
 	}
 	runner.log.Debug("wrote " + path)
+	return true
 }

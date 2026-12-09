@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/emaiax/bay/internal/bay/cargo"
@@ -14,17 +15,25 @@ import (
 // A link compares its target, and a copy is bay's with the hash of the dock or the bytes of its source.
 func TestBrought(t *testing.T) {
 	dir := t.TempDir()
+	worktree, leak := filepath.Join(dir, "worktree"), filepath.Join(dir, "leak")
 	write := func(name, body string) string {
 		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		return path
 	}
 	source := write("source", "node 22\n")
-	copied := write("copy", "node 20\n")
-	link := filepath.Join(dir, "link")
-	if err := os.Symlink(source, link); err != nil {
+	copied := write("worktree/copy", "node 20\n")
+	outside := write("leak/copy", "node 20\n")
+	if err := os.Symlink(source, filepath.Join(worktree, "link")); err != nil {
+		t.Fatal(err)
+	}
+	// The branch made conf a link out of the worktree
+	if err := os.Symlink(leak, filepath.Join(worktree, "conf")); err != nil {
 		t.Fatal(err)
 	}
 	hash, err := cargo.Hash(copied)
@@ -33,24 +42,28 @@ func TestBrought(t *testing.T) {
 	}
 	same, _ := cargo.Hash(source)
 	cases := []struct {
-		name, path, source, hash string
+		name, file, source, hash string
 		want                     bool
+		err                      string
 	}{
-		{"a link to its source", link, source, "", true},
-		{"a link to another file", link, copied, "", false},
-		{"a link with a hash", link, source, hash, true},
-		{"a copy with its hash, whose source changed", copied, source, hash, true},
-		{"a copy with its hash and no source", copied, "", hash, true},
-		{"a copy with another hash that holds what its source holds", copied, copied, same, true},
-		{"a copy with another hash, not as its source", copied, source, same, false},
-		{"a copy with no hash, as its source", copied, copied, "", true},
-		{"a copy with no hash, not as its source", copied, source, "", false},
-		{"a file with neither", copied, "", "", false},
+		{"a link to its source", "link", source, "", true, ""},
+		{"a link to another file", "link", copied, "", false, ""},
+		{"a link with a hash", "link", source, hash, true, ""},
+		{"a copy with its hash, whose source changed", "copy", source, hash, true, ""},
+		{"a copy with its hash and no source", "copy", "", hash, true, ""},
+		{"a copy with another hash that holds what its source holds", "copy", copied, same, true, ""},
+		{"a copy with another hash, not as its source", "copy", source, same, false, ""},
+		{"a copy with no hash, as its source", "copy", copied, "", true, ""},
+		{"a copy with no hash, not as its source", "copy", source, "", false, ""},
+		{"a file with neither", "copy", "", "", false, ""},
+		{"a file under a link out of the worktree", "conf/copy", outside, hash, false,
+			"files: cannot write conf/copy in the worktree: "},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			if got := brought(test.path, test.source, test.hash); got != test.want {
-				t.Errorf("= %v, want %v", got, test.want)
+			got, err := brought(worktree, test.file, test.source, test.hash)
+			if got != test.want || (err == nil) != (test.err == "") || (err != nil && !strings.HasPrefix(err.Error(), test.err)) {
+				t.Errorf("= %v, %v, want %v, %q", got, err, test.want, test.err)
 			}
 		})
 	}

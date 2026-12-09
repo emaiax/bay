@@ -62,6 +62,28 @@ func TestDebugWrite(t *testing.T) {
 	}
 }
 
+// A .bay.env that a branch versions as a link out of the worktree is refused, and the file it points at stays
+func TestDebugWriteRefusesALinkOutOfTheRoot(t *testing.T) {
+	dir := t.TempDir()
+	root, outside := filepath.Join(dir, "repo"), filepath.Join(dir, "zshrc")
+	if err := os.Mkdir(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(outside, []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../zshrc", filepath.Join(root, ".bay.env")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Debug{Root: root}.Write([]string{"ls"}, 0, "")
+	if err == nil || !strings.HasPrefix(err.Error(), "cannot write "+filepath.Join(root, ".bay.env")+": ") {
+		t.Errorf("err = %v, want one that names the file", err)
+	}
+	if got, _ := os.ReadFile(outside); string(got) != "mine\n" {
+		t.Errorf("the file outside became %q", got)
+	}
+}
+
 func TestSnake(t *testing.T) {
 	for name, want := range map[string]string{"DryRun": "dry_run", "ContainersOf": "containers_of", "URLs": "urls", "HTTPServer": "http_server", "Stack": "stack"} {
 		if got := snake(name); got != want {
