@@ -62,12 +62,12 @@ func TestInitRefusesAProjectThatIsNoLabel(t *testing.T) {
 
 func TestInitGlobal(t *testing.T) {
 	main, fake := plainRepo(t)
-	d, out, errOut := deps(t)
-	d.Cwd, d.Engine = main, fake
-	if code := Run(t.Context(), []string{"init", "--global"}, d); code != 0 {
+	cliDeps, out, errOut := deps(t)
+	cliDeps.Cwd, cliDeps.Engine = main, fake
+	if code := Run(t.Context(), []string{"init", "--global"}, cliDeps); code != 0 {
 		t.Fatalf("init --global = %d\n%s\nerr %s", code, out, errOut)
 	}
-	if _, err := os.Stat(filepath.Join(d.Home, ".config", "bay", filepath.Base(main)+".yaml")); err != nil {
+	if _, err := os.Stat(filepath.Join(cliDeps.Home, ".config", "bay", filepath.Base(main)+".yaml")); err != nil {
 		t.Error(err)
 	}
 	if _, err := os.Stat(filepath.Join(main, ".bay.yaml")); err == nil {

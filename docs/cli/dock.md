@@ -10,12 +10,16 @@ Main runs, `feat/warp-drive` exists on no remote, and `--yes` takes the mode of 
 
 ```console
 $ bay dock feat/warp-drive --yes
+  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
+  0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
   0.1s  cargo      resolve sources    from dock main
   0.1s  worktree   create             worktree orbit-feat-warp-drive from origin/develop
   0.1s  worktree   create             checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
-  0.1s  worktree   create             state file with dock 1 and the modes of 12 items
+  0.1s  dock       write state        feat/warp-drive docked at slot 1
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        from main to dock feat-warp-drive
+  0.1s  cargo      bring files        from develop to dock feat-warp-drive
   0.1s  cargo      bring files        [kept] idp-users.yaml
   0.1s  cargo      bring files        [linked] .tool-versions
   0.1s  cargo      bring files        [linked] apps/sol/.tool-versions
@@ -24,7 +28,7 @@ $ bay dock feat/warp-drive --yes
   0.1s  cargo      rewrite files      apps/portal/.env        :13000 -> :21524, 5 vars
   0.1s  cargo      rewrite files      apps/sol/.env           :18080 -> :26604, :18081 -> :26605, 5 vars
   0.1s  cargo      rewrite files      apps/portal/.env.local  :13000 -> :21524
-  0.1s  worktree   write override     docker-compose.override.yml
+  0.1s  dock       write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
   0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  50ms
@@ -75,11 +79,14 @@ The plan, with nothing created:
 
 ```console
 $ bay dock feat/warp-drive --dry-run --yes
+  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
+  0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
 [cargo resolve sources] skip: every share from main
 dry run: nothing created
 would add worktree ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive from origin/develop
-dock 1, ports of main + 8524
-modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
+would dock feat/warp-drive at slot 1, ports of main + 8524
 [cargo run before] skip: no before command
 would keep idp-users.yaml: already in the worktree
 would share .tool-versions
@@ -208,12 +215,16 @@ A worktree that git has already, outside `.worktrees/`, made with `git worktree 
 
 ```console
 $ bay dock feat/star-map --yes
+  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local
+  0.1s  cargo      resolve modes      [share] tool-versions, bundle, db, infra, archive, survey
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
   0.1s  cargo      resolve sources    from dock main
   0.1s  worktree   create             worktree orbit-star-map
   0.1s  worktree   create             checked out already in ~/code/orbit-star-map
-  0.1s  worktree   create             state file with dock 3 and the modes of 12 items
+  0.1s  dock       write state        feat/star-map docked at slot 3
   0.1s  cargo      run before         skip: no before command
-  0.1s  cargo      bring files        from main to dock feat-star-map
+  0.1s  cargo      bring files        from develop to dock feat-star-map
   0.1s  cargo      bring files        [kept] idp-users.yaml
   0.1s  cargo      bring files        [linked] .tool-versions
   0.1s  cargo      bring files        [linked] apps/sol/.tool-versions
@@ -222,7 +233,7 @@ $ bay dock feat/star-map --yes
   0.1s  cargo      rewrite files      apps/portal/.env        :13000 -> :25867, 5 vars
   0.1s  cargo      rewrite files      apps/sol/.env           :18080 -> :30947, :18081 -> :30948, 5 vars
   0.1s  cargo      rewrite files      apps/portal/.env.local  :13000 -> :25867
-  0.1s  worktree   write override     docker-compose.override.yml
+  0.1s  dock       write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-star-map_bay  50ms
   0.1s  network    create             orbit-feat-star-map_bay
   0.1s  docker     network connect    orbit-feat-star-map_bay terra  50ms
@@ -317,11 +328,11 @@ flowchart LR
 
 ## Where the worktree goes
 
-`bay dock` asks git which checkout holds the branch, then picks the directory before the fetch and the questions, so a refusal creates nothing. `step.WorktreeFindTarget` and `step.WorktreeCheckBranch` decide:
+`bay dock` asks git which worktree holds the branch, then picks the directory before the fetch and the questions, so a refusal creates nothing. `worktree.FindTarget` and `worktree.CheckBranch` decide:
 
-1. No checkout holds the branch: the worktree goes to `.worktrees/<project>-<name>` of main, `.worktrees/orbit-feat-warp-drive` for `feat/warp-drive`. `<name>` is the branch in lowercase, with every character other than `a-z`, `0-9` and `-` turned into `-`. `step.WorktreeCreate` runs `git worktree add` there.
+1. No worktree holds the branch: the worktree goes to `.worktrees/<project>-<name>` of main, `.worktrees/orbit-feat-warp-drive` for `feat/warp-drive`. `<name>` is the branch in lowercase, with every character other than `a-z`, `0-9` and `-` turned into `-`. `worktree.Create` runs `git worktree add` there.
 2. A git worktree outside main holds the branch, with no state file of bay: `bay dock` adopts it. It works in that directory and runs no `git worktree add`, as `~/code/orbit-star-map` in the example above. `bay undock` of an adopted worktree removes the stack and keeps the directory and the branch.
-3. `step.WorktreeCreate` writes the state file, with the dock, the offset, the modes, and `owns`: whether it created the worktree and the branch, which `bay undock` removes. `step.CargoBringFiles` adds `brought`, the sha256 of each file it copied, so `bay undock` tells a copy the user edited from one whose source in main changed. That file is what makes a worktree one of bay: every other command reads it.
+3. `dock.WriteState` writes the state file, with the dock, the offset, the modes, and `owns`: whether it created the worktree and the branch, which `bay undock` removes. `cargo.BringFiles` adds `brought`, the sha256 of each file it copied, so `bay undock` tells a copy the user edited from one whose source in main changed. That file is what makes a worktree one of bay: every other command reads it.
 
 `bay dock` refuses a directory that has a stack already, or that it cannot tell the origin of:
 
@@ -334,7 +345,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  start(["bay dock feat/warp-drive"]) --> holder{"which checkout holds the branch?"}
+  start(["bay dock feat/warp-drive"]) --> holder{"which worktree holds the branch?"}
   holder -->|"none"| dir{".worktrees/orbit-feat-warp-drive exists?"}
   dir -->|"no"| add(["git worktree add there"])
   dir -->|"yes"| leftover(["refused: run bay undock"])
@@ -350,81 +361,85 @@ The example above shows the first two refusals, `bay dock develop` and the secon
 
 ## Entry
 
-The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, except with `--dry-run`.
+The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.DockCreate` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*run.State` over the hangar, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.urls`, except with `--dry-run`.
 
-| Option                                                        | State                                                                                                | Read by                         |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `--inherit ID=MODE`, repeatable, and `--inherits ID=MODE,...` | the `inherit` and `inherits` arguments of `cli.NewAnswers`                                           | `step.CargoResolveModes`        |
-| `--yes`                                                       | the `pick` of `cli.NewAnswers`: the mode of the config, or a `cli.Question` on a terminal without it | `step.CargoResolveModes`        |
-| `--dry-run`                                                   | `DryRun`                                                                                             | `workflow.BaysDock`, every step |
+| Option                                                        | State                                                                                                | Read by                           |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `--inherit ID=MODE`, repeatable, and `--inherits ID=MODE,...` | the `inherit` and `inherits` arguments of `cli.NewAnswers`                                           | `cargo.ResolveModes`              |
+| `--yes`                                                       | the `pick` of `cli.NewAnswers`: the mode of the config, or a `cli.question` on a terminal without it | `cargo.ResolveModes`              |
+| `--dry-run`                                                   | `DryRun`                                                                                             | `workflow.DockCreate`, every step |
 
 ## Workflows
 
-`workflow.BaysDock` includes `workflow.BaysCleanupHint`. With `--dry-run`, it makes the export directory before `workflow.WorktreePrepare` and removes it at the end. `workflow.WorktreePrepare` runs only steps with no `DryRun` and creates nothing.
+`workflow.DockCreate` includes `workflow.DockCleanupHint`. With `--dry-run`, it makes the export directory before `workflow.WorktreePrepare` and removes it at the end. `workflow.WorktreePrepare` creates nothing of the worktree: every step of it but `cargo.StartServices` sets `ReadOnly`.
 
 ```mermaid
 flowchart LR
   cli(["bay dock feat/warp-drive"]) --> prepare
-  subgraph prepare ["workflow.WorktreePrepare, creates nothing"]
+  subgraph prepare ["workflow.WorktreePrepare, creates nothing of the worktree"]
     direction TB
-    find["step.WorktreeFindTarget"] --> branch["step.WorktreeCheckBranch"] --> fetch["step.WorktreeFetchOrigin"]
-    fetch --> modes["step.CargoResolveModes"] --> sources["step.CargoResolveSources"] --> ref["step.WorktreePickRef"] --> checkref["step.WorktreeCheckRef"]
-    checkref --> volumes["step.CargoCheckSharedVolumes"] --> shared["step.CargoCheckSharedServices"]
-    shared --> pick["step.StackPickDock"] --> sbuild["step.StackBuild"]
+    find["worktree.FindTarget"] --> branch["worktree.CheckBranch"] --> fetch["worktree.FetchOrigin"]
+    fetch --> modes["cargo.ResolveModes"] --> sources["cargo.ResolveSources"] --> ref["worktree.PickRef"] --> checkref["worktree.CheckRef"]
+    checkref --> volumes["cargo.CheckSharedVolumes"] --> shared["cargo.CheckStoppedServices"]
+    shared --> startsvc["cargo.StartServices"] --> pick["dock.PickSlot"] --> sbuild["dock.Build"]
   end
   subgraph build ["workflow.WorktreeBuild"]
     direction TB
-    create["step.WorktreeCreate"] --> before["step.CargoRunBefore"] --> bring["step.CargoBringFiles"]
-    bring --> rewrite["step.CargoRewriteFiles"]
-    rewrite --> wo["step.WorktreeWriteOverride"] --> co["step.WorktreeCheckOverride"]
+    create["worktree.Create"] --> docked["dock.WriteState"] --> before["cargo.RunBefore"] --> bring["cargo.BringFiles"]
+    bring --> rewrite["cargo.RewriteFiles"]
+    rewrite --> wo["dock.WriteOverride"] --> co["dock.CheckOverride"]
   end
   subgraph network ["workflow.NetworkUp"]
     direction TB
-    net["step.NetworkCreate"] --> connect["step.CargoConnectServices"]
+    stopped["cargo.CheckStoppedServices"] --> started["cargo.StartServices"] --> net["network.Create"] --> connect["cargo.ConnectServices"]
   end
   subgraph copy ["workflow.CargoCopy"]
     direction TB
-    vols["step.CargoCopyVolumes"] --> cmds["step.CargoRunAfter"]
+    vols["cargo.CopyVolumes"] --> cmds["cargo.RunAfter"]
   end
   prepare --> build
   build --> network
   network --> copy
   copy --> report["report of internal/cli<br/>the URLs, after the workflow"]
-  build -. "error once step.WorktreeCreate ran" .-> hint["workflow.BaysCleanupHint<br/>keeps the worktree, prints bay undock"]
+  build -. "error once worktree.Create ran" .-> hint["workflow.DockCleanupHint<br/>keeps the worktree, prints bay undock"]
 ```
 
 
 ## Steps in order
 
-| #  | Step                            | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Writes                                                         |
-| -- | ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1  | `step.WorktreeFindTarget`       | `Run`    | The worktree that has the branch, wherever it is, with `Adopt`, or `<main>/.worktrees/<BAY_PROJECT>`. Before the fetch and the questions, fails with `no Compose file in <main>`, `<branch> is not a valid branch name`, `<branch> is already docked at <path>`, `<override> exists, and bay writes its own`, or `<path> exists. Run bay undock <branch> --remove-worktree, or pick another branch`                                                                             | `Path`, `Adopt`                                                |
-| 2  | `step.WorktreeCheckBranch`      | `Run`    | The branch is free in every checkout but the one adopted. Before the fetch and the questions, fails with `<branch> is checked out in <path>. Work there, or use another branch`                                                                                                                                                                                                                                                                                                 | nothing                                                        |
-| 3  | `step.WorktreeFetchOrigin`      | `Run`    | `git fetch origin`, with `--dry-run` too                                                                                                                                                                                                                                                                                                                                                                                                                                        | remote-tracking refs                                           |
-| 4  | `step.CargoResolveModes`        | `Run`    | The mode of each cargo: `--inherit` and `--inherits`, then the question, which offers share from main and from each dock that runs the item, then the config. The first to read `bay.Workspace.MainCompose`, which runs `docker compose config` in main once                                                                                                                                                                                                                    | `Modes`                                                        |
-| 5  | `step.CargoResolveSources`      | `Run`    | The dock of each `<id>=share@<dock>`, followed to the dock that runs the item `fresh`, or to main. Fails when the dock is main, has no docked worktree, does not run the item, or ends a chain at a dock that is gone: `docs/spec/ports.md`, section "Services shared from a dock"                                                                                                                                                                                              | `Sources`                                                      |
-| 6  | `step.WorktreePickRef`          | `Run`    | The local branch, then `origin/<branch>`, then a new branch from `worktree.Repo.DefaultRef`                                                                                                                                                                                                                                                                                                                                                                                     | `Ref`, `GitAdd`                                                |
-| 7  | `step.WorktreeCheckRef`         | `Run`    | The ref does not commit the override, or fails with `<ref> commits <override>, which bay writes. Untrack it with: git rm --cached <override>`                                                                                                                                                                                                                                                                                                                                   | nothing                                                        |
-| 8  | `step.CargoCheckSharedVolumes`  | `Run`    | Main has each volume in mode `share`, or fails with `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`. Runs before step 8 starts anything in main. A volume that a service in mode `share` mounts in main counts as there, since `bay` starts that service and its up makes the volume                                                                                                  | nothing                                                        |
-| 9  | `step.CargoCheckSharedServices` | `Run`    | Each service in mode `share` runs in main or in the dock it comes from, through `providers` and `runningIn` of `internal/bay/step/main_services.go`. One that is down starts there, or under `--dry-run` prints `would start <services> in <main or the branch>`. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it. | nothing                                                        |
-| 10 | `step.StackPickDock`            | `Run`    | The lowest dock from 1 no worktree uses, and the offset whose ports are free, hashed from the project and the name, or from the dock with `ports.offset: step`. `Free` replaces the check of the host in the tests                                                                                                                                                                                                                                                              | `Dock`, `Offset`                                               |
-| 11 | `step.StackBuild`               | `Run`    | The `bay.Stack` of the new worktree. With `--dry-run`, exports the ref into `Export` for Compose to read                                                                                                                                                                                                                                                                                                                                                                        | `Stack`                                                        |
-| 12 | `step.WorktreeCreate`           | `DryRun` | `git worktree add`, unless adopted, the state file, the exclude line of the override                                                                                                                                                                                                                                                                                                                                                                                            | worktree, `<git dir of the worktree>/bay`, `.git/info/exclude` |
-| 13 | `step.CargoRunBefore`           | `DryRun` | The `before` commands of each cargo for `dock`, then for its mode, through `cargo.Shell`. A failure stops `bay dock` before it brings a file or touches main                                                                                                                                                                                                                                                                                                                    | what the commands do                                           |
-| 14 | `step.CargoBringFiles`          | `DryRun` | Each entry of `files`: `share` links it, `copy` copies it, a file the worktree already has stays, such as one the ref tracks. `cargo.FileCargo.Placement` decides. Records the sha256 of each copy in `brought` of the state file                                                                                                                                                                                                                                               | files of the worktree, state file                              |
-| 15 | `step.CargoRewriteFiles`        | `DryRun` | Each entry of `files` with `dotenv: true`, copied from main or created, then the ports (with `host: true`, the host of each http URL too), `vars` and the bay block                                                                                                                                                                                                                                                                                                             | env files                                                      |
-| 16 | `step.WorktreeWriteOverride`    | `DryRun` | The Compose override: project, ports of the dock, `scale: 0` on `share` services, network, `share` volumes. Fails first, also under `--dry-run`, on a port moved outside 1 to 65535                                                                                                                                                                                                                                                                                             | the override                                                   |
-| 17 | `step.WorktreeCheckOverride`    | `DryRun` | A plain `docker compose` in the worktree reads the override, or fails with `Compose does not read <override>:`. Its `DryRun` is empty                                                                                                                                                                                                                                                                                                                                           | nothing                                                        |
-| 18 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay`, when a service is in mode `share`                                                                                                                                                                                                                                                                                                                                                                                                                          | Docker network                                                 |
-| 19 | `step.CargoConnectServices`     | `DryRun` | Each container in mode `share`, of main or of the dock it comes from, on the network, with the service name as alias. A service it starts first leaves each `_bay` network that no longer exists.                                                                                                                                                                                                                                                                               | network membership                                             |
-| 20 | `step.CargoCopyVolumes`         | `DryRun` | Each volume in mode `copy` that main has, with the containers of main that use it stopped. A volume main lacks is skipped and starts empty. Its line counts the volumes it copied and the fresh ones that `docker compose up` creates, then names each one                                                                                                                                                                                                                      | Docker volumes                                                 |
-| 21 | `step.CargoRunAfter`            | `DryRun` | The `after` commands of each cargo for its mode, then for `dock`, through `cargo.Shell`                                                                                                                                                                                                                                                                                                                                                                                         | what the commands do                                           |
+| #   | Step                         | Dry run | Does                                                                                                                                                                                                                                                                                                                                                                                                | Writes                            |
+| --- | ---------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 1   | `worktree.FindTarget`        | `Run`   | The worktree that has the branch, wherever it is, with `Adopt`, or `<main>/.worktrees/<BAY_PROJECT>`. Before the fetch and the questions, fails with `no Compose file in <main>`, `<branch> is not a valid branch name`, `<branch> is already docked at <path>`, `<override> exists, and bay writes its own`, or `<path> exists. Run bay undock <branch> --remove-worktree, or pick another branch` | `Path`, `Adopt`                   |
+| 2   | `worktree.CheckBranch`       | `Run`   | The branch is free in every worktree but the one adopted. Before the fetch and the questions, fails with `<branch> is checked out in <path>. Work there, or use another branch`                                                                                                                                                                                                                     | nothing                           |
+| 3   | `worktree.FetchOrigin`       | `Run`   | `git fetch origin`, with `--dry-run` too                                                                                                                                                                                                                                                                                                                                                            | remote-tracking refs              |
+| 4   | `cargo.ResolveModes`         | `Run`   | The mode of each cargo: `--inherit` and `--inherits`, then the question, which offers share from main and from each dock that runs the item, then the config. The first to read `bay.Hangar.MainCompose`, which runs `docker compose config` in main once                                                                                                                                           | `Modes`                           |
+| 5   | `cargo.ResolveSources`       | `Run`   | The dock of each `<id>=share@<dock>`, followed to the dock that runs the item `fresh`, or to main. Fails when the dock is main, has no docked worktree, does not run the item, or ends a chain at a dock that is gone: `docs/spec/ports.md`, section "Services shared from a dock"                                                                                                                  | `Sources`                         |
+| 6   | `worktree.PickRef`           | `Run`   | The local branch, then `origin/<branch>`, then a new branch from `bay.Repo.DefaultRef`                                                                                                                                                                                                                                                                                                              | `Ref`, `Add`                      |
+| 7   | `worktree.CheckRef`          | `Run`   | The ref does not commit the override, or fails with `<ref> commits <override>, which bay writes. Untrack it with: git rm --cached <override>`                                                                                                                                                                                                                                                       | nothing                           |
+| 8   | `cargo.CheckSharedVolumes`   | `Run`   | Main has each volume in mode `share`, or fails with `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`. Runs before step 10 starts anything in main. A volume that a service in mode `share` mounts in main counts as there, since `bay` starts that service and its up makes the volume                     | nothing                           |
+| 9   | `cargo.CheckStoppedServices` | `Run`   | Each service in mode `share` runs in main or in the dock it comes from, through `Hangar.ServiceSources` and `Hangar.RunningOf` of `internal/bay/service_sources.go`. Keeps those that do not run, and that this command has not started yet, for `cargo.StartServices`.                                                                                                                             | nothing                           |
+| 10  | `cargo.StartServices`        | `Plan`  | Starts the services `cargo.CheckStoppedServices` kept, in the dock that runs them, or under `--dry-run` prints `would start <services> in <main or the branch>`. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it.                      | containers of the source          |
+| 11  | `dock.PickSlot`              | `Run`   | The lowest dock from 1 no worktree uses, and the offset whose ports are free, hashed from the project and the name, or from the dock with `ports.offset: step`. `Free` replaces the check of the host in the tests                                                                                                                                                                                  | `Slot`, `Offset`                  |
+| 12  | `dock.Build`                 | `Run`   | The `bay.Dock` of the new worktree. With `--dry-run`, exports the ref into the preview of `Worktree.Preview`, which the cargo reads                                                                                                                                                                                                                                                                 | `Cargo`                           |
+| 13  | `worktree.Create`            | `Plan`  | `git worktree add`, unless adopted, and the exclude line of the override                                                                                                                                                                                                                                                                                                                            | worktree, `.git/info/exclude`     |
+| 14  | `dock.WriteState`            | `Plan`  | The state file of the dock: the slot, the offset, the modes and sources, the base, and `owns`: whether bay dock created the worktree and the branch                                                                                                                                                                                                                                                 | `<git dir of the worktree>/bay`   |
+| 15  | `cargo.RunBefore`            | `Plan`  | The `before` commands of each cargo for `dock`, then for its mode, through `cargo.Shell`. A failure stops `bay dock` before it brings a file or touches main                                                                                                                                                                                                                                        | what the commands do              |
+| 16  | `cargo.BringFiles`           | `Plan`  | Each entry of `files`: `share` links it, `copy` copies it, a file the worktree already has stays, such as one the ref tracks. `cargo.Placement` decides. Records the sha256 of each copy in `brought` of the state file                                                                                                                                                                             | files of the worktree, state file |
+| 17  | `cargo.RewriteFiles`         | `Plan`  | Each entry of `files` with `dotenv: true`, copied from main or created, then the ports (with `host: true`, the host of each http URL too), `vars` and the bay block                                                                                                                                                                                                                                 | env files                         |
+| 18  | `dock.WriteOverride`         | `Plan`  | The Compose override: project, ports of the dock, `scale: 0` on `share` services, network, `share` volumes. Fails first, also under `--dry-run`, on a port moved outside 1 to 65535                                                                                                                                                                                                                 | the override                      |
+| 19  | `dock.CheckOverride`         | `Plan`  | A plain `docker compose` in the worktree reads the override, or fails with `Compose does not read <override>:`. Its `Plan` is empty                                                                                                                                                                                                                                                                 | nothing                           |
+| 20  | `cargo.CheckStoppedServices` | `Run`   | Again, first in `workflow.NetworkUp`. A service step 10 started counts as started, so it keeps none                                                                                                                                                                                                                                                                                                 | nothing                           |
+| 21  | `cargo.StartServices`        | `Plan`  | Starts nothing and prints no line, as step 20 kept none                                                                                                                                                                                                                                                                                                                                             | nothing                           |
+| 22  | `network.Create`             | `Plan`  | `<BAY_PROJECT>_bay`, when a service is in mode `share`                                                                                                                                                                                                                                                                                                                                              | Docker network                    |
+| 23  | `cargo.ConnectServices`      | `Plan`  | Each container in mode `share`, of main or of the dock it comes from, on the network, with the service name as alias. It starts nothing: `cargo.StartServices` did.                                                                                                                                                                                                                                 | network membership                |
+| 24  | `cargo.CopyVolumes`          | `Plan`  | Each volume in mode `copy` that main has, with the containers of main that use it stopped: it names each one, `[stopped]` and then `[running]`. A volume main lacks is skipped and starts empty. Its line counts the volumes it copied and the fresh ones that `docker compose up` creates, then names each one                                                                                     | Docker volumes                    |
+| 25  | `cargo.RunAfter`             | `Plan`  | The `after` commands of each cargo for its mode, then for `dock`, through `cargo.Shell`                                                                                                                                                                                                                                                                                                             | what the commands do              |
 
 ## Errors and --dry-run
 
-- A failure in `workflow.WorktreePrepare` leaves nothing behind.
-- From `step.WorktreeCreate` on, `workflow.BaysCleanupHint` keeps the worktree and adds `The worktree stays for diagnosis. Run bay undock <branch> --remove-worktree --force`, or `bay undock <branch>` for an adopted worktree, which keeps it.
-- With `--dry-run`, `workflow.BaysDock` makes a temporary directory before `workflow.WorktreePrepare` and removes it at the end, after an error too. `step.StackBuild` exports the ref there, so Compose never reads the untracked files of main.
+- A failure in `workflow.WorktreePrepare` creates no worktree. A shared service of main that `cargo.StartServices` started before the failure keeps running.
+- From `worktree.Create` on, `workflow.DockCleanupHint` keeps the worktree and adds `The worktree stays for diagnosis. Run bay undock <branch> --remove-worktree --force`, or `bay undock <branch>` for an adopted worktree, which keeps it.
+- With `--dry-run`, `workflow.DockCreate` makes a temporary directory before `workflow.WorktreePrepare` and removes it at the end, after an error too. `dock.Build` exports the ref there, so Compose never reads the untracked files of main.
 
 Where `bay dock` stops decides what is left:
 
@@ -453,18 +468,18 @@ stateDiagram-v2
 
 ## Types
 
-| Type                                                                     | Used for                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli.Answers`, `cli.Question`                                            | The mode of each cargo with `ask`, and the start of the services of main in mode `share`                                                                                                                   |
-| `worktree.Repo`, `worktree.Checkouts`, `worktree.Checkout`               | git, the main checkout, the checkout of the new worktree                                                                                                                                                   |
-| `worktree.State`                                                         | The state file `step.WorktreeCreate` writes, `bay` in the git dir of the worktree: branch, dock, offset, modes, base                                                                                       |
-| `bay.Stack`                                                              | Project, network, Compose config and variables of the worktree                                                                                                                                             |
-| `compose.Compose`                                                        | The `docker compose config` of main, from `bay.Workspace.MainCompose`, and of the worktree, from `bay.Stack.Compose`                                                                                       |
-| `compose.Override`, `compose.Plan`                                       | The override `step.WorktreeWriteOverride` writes and `step.WorktreeCheckOverride` checks                                                                                                                   |
-| `compose.Ports`                                                          | The published ports of the files, moved by the offset: the ports of the override and of the dotenv files                                                                                                   |
-| `compose.Files`                                                          | The Compose file of main and the name of the override, which `step.WorktreeFindTarget`, `step.WorktreeCheckRef`, `step.WorktreeCreate`, `step.WorktreeWriteOverride` and `step.WorktreeCheckOverride` read |
-| `cargo.Render`, `cargo.Files`, `cargo.PathProblem`, `cargo.CleanPath`    | The dotenv files, the globs of `files` and the rules of their paths                                                                                                                                        |
-| `cli.URLs`                                                               | The URLs that `report` prints once the workflow returns                                                                                                                                                    |
-| `cargo.Shell`                                                            | Runs the `before` and `after` commands, and expands the `vars` of the dotenv files with bash                                                                                                               |
-| `worktree.Name`, `worktree.Project`, `worktree.Network`, `worktree.Host` | `BAY_NAME`, `BAY_PROJECT`, the network and the host                                                                                                                                                        |
-| `engine.Engine`, `engine.Docker`, `engine.Podman`                        | Every call to Docker or Podman                                                                                                                                                                             |
+| Type                                                                      | Used for                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cli.Answers`, `cli.question`                                             | The mode of each cargo with `ask`                                                                                                                                              |
+| `git.Repo`, `bay.Repo`, `git.Worktree`                                    | git, main, the new worktree                                                                                                                                                    |
+| `bay.StateFile`                                                           | The state file `dock.WriteState` writes, `bay` in the git dir of the worktree: branch, dock, offset, modes, base                                                               |
+| `bay.Cargo`                                                               | Project, network, Compose config and variables of the worktree                                                                                                                 |
+| `parser.Compose`                                                          | The `docker compose config` of main, from `bay.Hangar.MainCompose`, and of the worktree, from `bay.Cargo.Compose`                                                              |
+| `dock.Override`, `dock.Plan`                                              | The override `dock.WriteOverride` writes and `dock.CheckOverride` checks                                                                                                       |
+| `dock.Moved`                                                              | The published ports of the files, moved by the offset: the ports of the override and of the dotenv files                                                                       |
+| `parser.Files`                                                            | The Compose file of main and the name of the override, which `worktree.FindTarget`, `worktree.CheckRef`, `worktree.Create`, `dock.WriteOverride` and `dock.CheckOverride` read |
+| `cargo.Render`, `cargo.Files`, `cargo.PathProblem`, `cargo.cleanPath`     | The dotenv files, the globs of `files` and the rules of their paths                                                                                                            |
+| `cli.urls`                                                                | The URLs that `report` prints once the workflow returns                                                                                                                        |
+| `cargo.Shell`                                                             | Runs the `before` and `after` commands, and expands the `vars` of the dotenv files with bash                                                                                   |
+| `bay.Dock.Name`, `bay.Dock.Project`, `bay.Cargo.Network`, `bay.Dock.Host` | `BAY_NAME`, `BAY_PROJECT`, the network and the host                                                                                                                            |
+| `engine.Engine`, `engine.Docker`, `engine.Podman`                         | Every call to Docker or Podman                                                                                                                                                 |

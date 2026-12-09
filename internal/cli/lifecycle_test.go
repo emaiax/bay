@@ -14,7 +14,7 @@ import (
 type runTarget struct {
 	command, project string
 	options          []string
-	// setup readies the repo of shop for the command and gives its argument and the checkout it starts.
+	// setup readies the repo of shop for the command and gives its argument and the worktree it starts.
 	setup func(t *testing.T, main, worktree string, fake *enginetest.Fake) (arg, path string)
 }
 
@@ -57,27 +57,27 @@ func TestRunAndStartWaitAsTheFlagThenTheConfigSay(t *testing.T) {
 		{"wait true, --skip-wait", "containers: {wait: true}\n", "--skip-wait", "ComposeUpNoWait"},
 	}
 	for _, target := range runTargets {
-		for _, tc := range cases {
-			t.Run(target.command+" "+tc.name, func(t *testing.T) {
+		for _, test := range cases {
+			t.Run(target.command+" "+test.name, func(t *testing.T) {
 				main, worktree := shop(t)
-				cfg := "version: 1\nproject: shop\nbase: main\nports: {offset: step, step: 10}\n" + tc.config
+				cfg := "version: 1\nproject: shop\nbase: main\nports: {offset: step, step: 10}\n" + test.config
 				if err := os.WriteFile(filepath.Join(main, ".bay.yaml"), []byte(cfg), 0o644); err != nil {
 					t.Fatal(err)
 				}
 				fake := shopFake()
 				arg, path := target.setup(t, main, worktree, fake)
 				args := append([]string{target.command, arg}, target.options...)
-				if tc.flag != "" {
-					args = append(args, tc.flag)
+				if test.flag != "" {
+					args = append(args, test.flag)
 				}
 				code, _, errOut := runShop(t, main, fake, args...)
 				var ups []string
-				for _, c := range fake.Calls {
-					if name, _, _ := strings.Cut(c, " "); strings.HasPrefix(name, "ComposeUp") {
-						ups = append(ups, c)
+				for _, call := range fake.Calls {
+					if name, _, _ := strings.Cut(call, " "); strings.HasPrefix(name, "ComposeUp") {
+						ups = append(ups, call)
 					}
 				}
-				want := tc.up + " " + target.project + " " + path
+				want := test.up + " " + target.project + " " + path
 				if code != 0 || len(ups) != 1 || ups[0] != want {
 					t.Errorf("code %d, err %q, ups %q, want [%q]", code, errOut, ups, want)
 				}

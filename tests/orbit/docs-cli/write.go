@@ -41,9 +41,9 @@ var steadies = []struct {
 
 // steady replaces the first match of each pattern, never the later ones.
 func steady(line string) string {
-	for _, s := range steadies {
-		if m := s.re.FindStringSubmatchIndex(line); m != nil {
-			line = line[:m[0]] + string(s.re.ExpandString(nil, s.with, line, m)) + line[m[1]:]
+	for _, steadyLine := range steadies {
+		if match := steadyLine.re.FindStringSubmatchIndex(line); match != nil {
+			line = line[:match[0]] + string(steadyLine.re.ExpandString(nil, steadyLine.with, line, match)) + line[match[1]:]
 		}
 	}
 	return line
@@ -74,8 +74,8 @@ func runsIn(log string) ([]run, error) {
 	var runs []run
 	for _, lines := range chunks {
 		for i, line := range lines {
-			if m := exitLine.FindStringSubmatch(line); m != nil {
-				code, _ := strconv.Atoi(m[1])
+			if match := exitLine.FindStringSubmatch(line); match != nil {
+				code, _ := strconv.Atoi(match[1])
 				runs = append(runs, run{strings.TrimPrefix(lines[0], "$ "), lines[1:i], code})
 				break
 			}
@@ -93,16 +93,16 @@ type option struct {
 
 func find(runs []run, command string, opts []option) (run, error) {
 	nth := 1
-	for _, o := range opts {
-		if o.nth > 0 {
-			nth = o.nth
+	for _, opt := range opts {
+		if opt.nth > 0 {
+			nth = opt.nth
 		}
 	}
 	seen := 0
-	for _, r := range runs {
-		if r.command == command {
+	for _, recorded := range runs {
+		if recorded.command == command {
 			if seen++; seen == nth {
-				return r, nil
+				return recorded, nil
 			}
 		}
 	}
@@ -113,36 +113,36 @@ func funcs(runs []run) template.FuncMap {
 	return template.FuncMap{
 		"intro": func() string { return "The sandbox of `docs/cli/README.md`, section \"The orbit examples\"." },
 		"exitCode": func(command string, opts ...option) (string, error) {
-			r, err := find(runs, command, opts)
-			return fmt.Sprintf("Exit code: %d.", r.exitCode), err
+			recorded, err := find(runs, command, opts)
+			return fmt.Sprintf("Exit code: %d.", recorded.exitCode), err
 		},
 		// The command and its output as a console block.
 		"example": func(command string, opts ...option) (string, error) {
-			r, err := find(runs, command, opts)
+			recorded, err := find(runs, command, opts)
 			if err != nil {
 				return "", err
 			}
-			shown, output := command, r.output
-			for _, o := range opts {
-				if o.shown != "" {
-					shown = o.shown
+			shown, output := command, recorded.output
+			for _, opt := range opts {
+				if opt.shown != "" {
+					shown = opt.shown
 				}
-				if o.cut != nil {
-					output = o.cut(output)
+				if opt.cut != nil {
+					output = opt.cut(output)
 				}
 			}
 			body := strings.TrimRight(strings.Join(output, "\n"), "\n")
 			return "```console\n$ " + shown + "\n" + body + "\n```", nil
 		},
-		"nth":   func(n int) option { return option{nth: n} },
-		"shown": func(s string) option { return option{shown: s} },
+		"nth":   func(nth int) option { return option{nth: nth} },
+		"shown": func(shown string) option { return option{shown: shown} },
 		// Each stretch of docker compose lines becomes one "...".
 		"composeLines": func() option {
 			return option{cut: func(output []string) []string {
 				var kept []string
-				for i, l := range output {
-					if !composeLine.MatchString(l) {
-						kept = append(kept, l)
+				for i, line := range output {
+					if !composeLine.MatchString(line) {
+						kept = append(kept, line)
 					} else if i == 0 || !composeLine.MatchString(output[i-1]) {
 						kept = append(kept, "...")
 					}
@@ -163,9 +163,9 @@ func funcs(runs []run) template.FuncMap {
 		"firstLineAndServices": func(names ...string) option {
 			return option{cut: func(output []string) []string {
 				kept := append(append([]string{}, output[:min(1, len(output))]...), "...")
-				for _, l := range output {
-					if f := strings.Fields(l); len(f) > 0 && slices.Contains(names, f[0]) {
-						kept = append(kept, l)
+				for _, line := range output {
+					if fields := strings.Fields(line); len(fields) > 0 && slices.Contains(names, fields[0]) {
+						kept = append(kept, line)
 					}
 				}
 				return kept
@@ -191,14 +191,14 @@ func write(tmplPath string, runs []run) error {
 	}
 	text := string(data)
 	const heading = "## Example with orbit\n"
-	at := strings.Index(text, heading)
-	if at < 0 {
+	headingAt := strings.Index(text, heading)
+	if headingAt < 0 {
 		return fmt.Errorf("%s has no %q", path, strings.TrimSpace(heading))
 	}
-	start := at + len(heading)
+	start := headingAt + len(heading)
 	stop := len(text)
-	if i := strings.Index(text[start:], "\n## "); i >= 0 {
-		stop = start + i
+	if nextHeading := strings.Index(text[start:], "\n## "); nextHeading >= 0 {
+		stop = start + nextHeading
 	}
 	body := strings.TrimRight(rendered.String(), "\n")
 	if err := os.WriteFile(path, []byte(text[:start]+"\n"+body+"\n"+text[stop:]), 0o644); err != nil {
@@ -223,15 +223,15 @@ func main() {
 	if err == nil && len(templates) == 0 {
 		err = fmt.Errorf("no tests/orbit/docs-cli/examples/*.md.tmpl: run it from the repo root")
 	}
-	for _, t := range templates {
+	for _, page := range templates {
 		if err != nil {
 			break
 		}
 		runs := lifecycle
-		if filepath.Base(t) == "reset.md.tmpl" {
+		if filepath.Base(page) == "reset.md.tmpl" {
 			runs = reset
 		}
-		err = write(t, runs)
+		err = write(page, runs)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "docs-cli:", err)

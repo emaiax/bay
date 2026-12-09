@@ -14,18 +14,18 @@
 :root {
   --bg: #f6f7f9; --fg: #1b1f27; --muted: #5b6372; --line: #d9dde4; --panel: #ffffff; --accent: #2c5fd6;
   --t-bg: #fbfbfc; --t-fg: #1f2329; --t-mut: #7b818c; --t-ok: #1f8a3b; --t-warn: #a66a00; --t-fail: #c8312b;
-  --t-id: #1f4fb8; --t-cyan: #0f7f8f; --t-blue: #2f5fd0; --t-mag: #9a3aa8; --t-orange: #c25e00; --t-violet: #6a4fd6; --t-pink: #d0307e; --t-sand: #9a7340; --t-border: #d9dde4;
+  --t-id: #1f4fb8; --t-cyan: #0f7f8f; --t-blue: #2f5fd0; --t-mag: #9a3aa8; --t-orange: #c25e00; --t-violet: #6a4fd6; --t-pink: #d0307e; --t-sand: #9a7340; --t-teal: #00876e; --t-border: #d9dde4;
   --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --fg: #e3e6ec; --muted: #98a0ae; --line: #2a303b; --panel: #181c24; --accent: #7fa4ff;
   --t-bg: #0c0e12; --t-fg: #d7dae0; --t-mut: #7d8493; --t-ok: #5ec26f; --t-warn: #e3b341; --t-fail: #f0625a;
-  --t-id: #5b8def; --t-cyan: #4fc1cf; --t-blue: #6f9bff; --t-mag: #d27ae0; --t-orange: #ff8700; --t-violet: #9a83ff; --t-pink: #ff6fb0; --t-sand: #d7af87; --t-border: #2a303b; color-scheme: dark } }
+  --t-id: #5b8def; --t-cyan: #4fc1cf; --t-blue: #6f9bff; --t-mag: #d27ae0; --t-orange: #ff8700; --t-violet: #9a83ff; --t-pink: #ff6fb0; --t-sand: #d7af87; --t-teal: #00d7af; --t-border: #2a303b; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --fg: #e3e6ec; --muted: #98a0ae; --line: #2a303b; --panel: #181c24; --accent: #7fa4ff;
   --t-bg: #0c0e12; --t-fg: #d7dae0; --t-mut: #7d8493; --t-ok: #5ec26f; --t-warn: #e3b341; --t-fail: #f0625a;
-  --t-id: #5b8def; --t-cyan: #4fc1cf; --t-blue: #6f9bff; --t-mag: #d27ae0; --t-orange: #ff8700; --t-violet: #9a83ff; --t-pink: #ff6fb0; --t-sand: #d7af87; --t-border: #2a303b; color-scheme: dark }
+  --t-id: #5b8def; --t-cyan: #4fc1cf; --t-blue: #6f9bff; --t-mag: #d27ae0; --t-orange: #ff8700; --t-violet: #9a83ff; --t-pink: #ff6fb0; --t-sand: #d7af87; --t-teal: #00d7af; --t-border: #2a303b; color-scheme: dark }
 body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--sans); }
 /* Language switch: every prose element exists twice, the root's data-lang picks one. */
 :root:not([data-lang="pt"]) [lang="pt-BR"], :root[data-lang="pt"] [lang="en"] { display: none !important; }
@@ -51,7 +51,7 @@ code { font-family: var(--mono); font-size: .88em; }
 .term .mut { color: var(--t-mut); } .term .ok { color: var(--t-ok); } .term .warn { color: var(--t-warn); }
 .term .fail { color: var(--t-fail); } .term .id { color: var(--t-id); } .term .b { font-weight: 600; }
 .term .blue { color: var(--t-blue); } .term .mag { color: var(--t-mag); }
-.term .p-wt { color: var(--t-violet); } .term .p-cg { color: var(--t-orange); } .term .p-nw { color: var(--t-cyan); } .term .p-ct { color: var(--t-sand); }
+.term .p-wt { color: var(--t-violet); } .term .p-cg { color: var(--t-orange); } .term .p-nw { color: var(--t-cyan); } .term .p-ct { color: var(--t-sand); } .term .p-dk { color: var(--t-teal); }
 .tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 table { border-collapse: collapse; width: 100%; font-size: .92rem; }
 th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -94,7 +94,7 @@ tr:last-child td { border-bottom: 0; }
 
 <header style="display:grid;gap:12px">
   <div class="top">
-    <span class="eyebrow" data-e="e1">bay · internal/cli/log.go</span>
+    <span class="eyebrow" data-e="e1">bay · internal/cli</span>
     <div class="tools">
       <div class="editbar" id="editbar" hidden>
         <span class="status" id="edit-status" aria-live="polite"></span>
@@ -121,8 +121,8 @@ tr:last-child td { border-bottom: 0; }
   <h1 data-e="e2">bay log design system</h1>
   <p data-e="e3" class="lede" lang="en">This page proposes the rules every line of bay's terminal tree follows: which colors mean what, which glyphs mark what, and where each kind of line sits. Sections 1 to 4 define the system. Section 5 applies it to the five cases reported on 2026-12-05. Section 6 lists the decisions. Section 7 draws every command with the rules.</p>
   <p data-e="e4" class="lede" lang="pt-BR">Esta página propõe as regras que toda linha da árvore de terminal do bay segue: o que cada cor significa, o que cada glyph marca e onde cada tipo de linha fica. As seções 1 a 4 definem o sistema. A seção 5 aplica ele aos cinco casos reportados em 2026-12-05. A seção 6 lista as decisões. A seção 7 desenha todos os comandos com as regras.</p>
-  <p data-e="e5" class="note" lang="en"><code>docs/log-design.html</code> in bay is this page. When it and <code>internal/cli/log.go</code> disagree, the code wins: fix the page. Samples render with an approximate terminal palette; real hues depend on the user's terminal theme. bay's own output stays in English in both versions.</p>
-  <p data-e="e6" class="note" lang="pt-BR"><code>docs/log-design.html</code> no bay é esta página. Quando ela e o <code>internal/cli/log.go</code> discordam, o código vence: corrija a página. Os exemplos usam uma paleta aproximada de terminal; as cores reais dependem do tema do terminal. A saída do bay continua em inglês nas duas versões.</p>
+  <p data-e="e5" class="note" lang="en"><code>docs/log-design.html</code> in bay is this page. When it and <code>internal/cli</code> (<code>color.go</code>, <code>tree.go</code>) disagree, the code wins: fix the page. Samples render with an approximate terminal palette; real hues depend on the user's terminal theme. bay's own output stays in English in both versions.</p>
+  <p data-e="e6" class="note" lang="pt-BR"><code>docs/log-design.html</code> no bay é esta página. Quando ela e o <code>internal/cli</code> (<code>color.go</code>, <code>tree.go</code>) discordam, o código vence: corrija a página. Os exemplos usam uma paleta aproximada de terminal; as cores reais dependem do tema do terminal. A saída do bay continua em inglês nas duas versões.</p>
 </header>
 
 <section>
@@ -168,8 +168,8 @@ tr:last-child td { border-bottom: 0; }
         <td data-e="e49"><span lang="en">Whole sentences, the verbs of a summary</span><span lang="pt-BR">Frases inteiras, os verbos de um resumo</span></td></tr>
     </tbody>
   </table></div>
-  <p data-e="e50" class="note" lang="en">A summary reads as a muted phrase with its nouns in strong: <code>from <b>main</b> to dock <b>orbit-new-planet</b></code>. The eye skips the grammar and lands on what the step touched. Phase headings are bold in their domain hue: <code>worktree</code> violet (<code>38;5;99</code>), <code>cargo</code> orange (<code>38;5;208</code>), <code>network</code> cyan (<code>36</code>), <code>containers</code> sand (<code>38;5;180</code>). Only <code>network</code> keeps the hue bay uses today.</p>
-  <p data-e="e51" class="note" lang="pt-BR">Um resumo é uma frase em muted com os substantivos em strong: <code>from <b>main</b> to dock <b>orbit-new-planet</b></code>. O olho pula a gramática e cai no que o step tocou. Os headings de fase ficam em negrito na cor do domínio: <code>worktree</code> violeta (<code>38;5;99</code>), <code>cargo</code> laranja (<code>38;5;208</code>), <code>network</code> ciano (<code>36</code>), <code>containers</code> areia (<code>38;5;180</code>). Só o <code>network</code> mantém a cor que o bay usa hoje.</p>
+  <p data-e="e50" class="note" lang="en">A summary reads as a muted phrase with its nouns in strong: <code>from <b>main</b> to dock <b>orbit-new-planet</b></code>. The eye skips the grammar and lands on what the step touched. Phase headings are bold in their domain hue: <code>worktree</code> violet (<code>38;5;99</code>), <code>cargo</code> orange (<code>38;5;208</code>), <code>network</code> cyan (<code>36</code>), <code>container</code> sand (<code>38;5;180</code>). <code>dock</code> is teal (<code>38;5;43</code>). Any other phase is bold with no hue.</p>
+  <p data-e="e51" class="note" lang="pt-BR">Um resumo é uma frase em muted com os substantivos em strong: <code>from <b>main</b> to dock <b>orbit-new-planet</b></code>. O olho pula a gramática e cai no que o step tocou. Os headings de fase ficam em negrito na cor do domínio: <code>worktree</code> violeta (<code>38;5;99</code>), <code>cargo</code> laranja (<code>38;5;208</code>), <code>network</code> ciano (<code>36</code>), <code>container</code> areia (<code>38;5;180</code>). <code>dock</code> fica verde-água (<code>38;5;43</code>). Qualquer outra fase fica em negrito sem cor.</p>
 </section>
 
 <section>
@@ -274,8 +274,8 @@ tr:last-child td { border-bottom: 0; }
   <div class="case">
     <h3 data-e="e111" lang="en">5.1 · bay dock on a branch that is docked already</h3>
     <h3 data-e="e112" lang="pt-BR">5.1 · bay dock numa branch que já tem dock</h3>
-    <p data-e="e113" lang="en">Today the run fails inside <code>worktree find target</code> with the message from <code>adopt()</code> in <code>internal/bay/step/worktree_find_target.go</code>. A refusal before anything changed prints no tree, only the error and the next command.</p>
-    <p data-e="e114" lang="pt-BR">Hoje a execução falha dentro de <code>worktree find target</code> com a mensagem de <code>adopt()</code> em <code>internal/bay/step/worktree_find_target.go</code>. Uma recusa antes de qualquer mudança não imprime árvore, só o erro e o próximo comando.</p>
+    <p data-e="e113" lang="en">Before, the run failed inside <code>worktree find target</code> with the message from <code>adopt()</code> in <code>internal/workflow/step/worktree/find_target.go</code>. A refusal before anything changed prints no tree, only the error and the next command.</p>
+    <p data-e="e114" lang="pt-BR">Antes, a execução falhava dentro de <code>worktree find target</code> com a mensagem de <code>adopt()</code> em <code>internal/workflow/step/worktree/find_target.go</code>. Uma recusa antes de qualquer mudança não imprime árvore, só o erro e o próximo comando.</p>
     <div class="pair">
       <div><span class="tag" data-e="e115" lang="en">Before (message from the code)</span><span class="tag" data-e="e116" lang="pt-BR">Antes (mensagem do código)</span>
 <pre class="term" data-e="e117"><span class="b p-wt">worktree</span>
@@ -330,8 +330,8 @@ tr:last-child td { border-bottom: 0; }
   </div>
 
   <div class="case">
-    <h3 data-e="e134" lang="en">5.3 · worktree release and create</h3>
-    <h3 data-e="e135" lang="pt-BR">5.3 · worktree release e create</h3>
+    <h3 data-e="e134" lang="en">5.3 · dock release and worktree create</h3>
+    <h3 data-e="e135" lang="pt-BR">5.3 · dock release e worktree create</h3>
     <p data-e="e136" lang="en">The path appears twice in two different places, unshortened, once inside the summary and once as a detail. <code>create</code> shows <code>✓</code> though it created nothing.</p>
     <p data-e="e137" lang="pt-BR">O path aparece duas vezes, em lugares diferentes e sem encurtar: uma dentro do resumo e outra como detalhe. O <code>create</code> mostra <code>✓</code> sem ter criado nada.</p>
     <div class="pair">
@@ -341,15 +341,17 @@ tr:last-child td { border-bottom: 0; }
   <span class="ok">✓</span> <span class="b">create             </span>orbit-new-planet, checked out already
     /Users/emaiax/code/bay/scenario/orbit/.worktrees/orbit-orbit-new-planet</pre></div>
       <div><span class="tag after" data-e="e141" lang="en">After</span><span class="tag after" data-e="e142" lang="pt-BR">Depois</span>
-<pre class="term" data-e="e143"><span class="b p-wt">worktree</span>
+<pre class="term" data-e="e143"><span class="b p-dk">dock</span>
   <span class="ok">✓</span> <span class="b">release            </span><span class="mut">state file and override of </span><span class="b">orbit-orbit-new-planet</span>
     <span class="ok">·</span><span class="mut"> ~/code/bay/scenario/orbit/.git/worktrees/orbit-orbit-new-planet/bay</span>
     <span class="ok">·</span><span class="mut"> docker-compose.override.yml</span>
+
+<span class="b p-wt">worktree</span>
   <span class="ok">✓</span> <span class="b">create             </span><span class="mut">worktree </span><span class="b">orbit-new-planet</span>
     <span class="ok">·</span><span class="mut"> checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-orbit-new-planet</span></pre></div>
     </div>
-    <p data-e="e144" class="note" lang="en">The state file lives at <code>$(git rev-parse --absolute-git-dir)/bay</code> and the override is <code>docker-compose.override.yml</code>, as the items now show. The doubled <code>orbit-orbit-</code> comes from <code>worktree.Project(project, Name(branch))</code> with a branch that starts with the project name, flagged for a look.</p>
-    <p data-e="e145" class="note" lang="pt-BR">O state file fica em <code>$(git rev-parse --absolute-git-dir)/bay</code> e o override é <code>docker-compose.override.yml</code>, como os itens mostram agora. O <code>orbit-orbit-</code> duplicado vem de <code>worktree.Project(project, Name(branch))</code> com uma branch que começa com o nome do projeto, fica anotado pra investigar.</p>
+    <p data-e="e144" class="note" lang="en">The state file lives at <code>$(git rev-parse --absolute-git-dir)/bay</code> and the override is <code>docker-compose.override.yml</code>, as the items now show. The doubled <code>orbit-orbit-</code> comes from <code>bay.Dock.Project(project)</code> with a branch that starts with the project name, flagged for a look.</p>
+    <p data-e="e145" class="note" lang="pt-BR">O state file fica em <code>$(git rev-parse --absolute-git-dir)/bay</code> e o override é <code>docker-compose.override.yml</code>, como os itens mostram agora. O <code>orbit-orbit-</code> duplicado vem de <code>bay.Dock.Project(project)</code> com uma branch que começa com o nome do projeto, fica anotado pra investigar.</p>
   </div>
 
   <div class="case">
@@ -432,7 +434,7 @@ tr:last-child td { border-bottom: 0; }
     <div class="tablebox"><table>
       <thead><tr>
         <th data-e="e172"><span lang="en">Where</span><span lang="pt-BR">Onde</span></th>
-        <th data-e="e173"><span lang="en">Today</span><span lang="pt-BR">Hoje</span></th>
+        <th data-e="e173"><span lang="en">Before</span><span lang="pt-BR">Antes</span></th>
         <th data-e="e174"><span lang="en">Rule it breaks</span><span lang="pt-BR">Regra quebrada</span></th>
         <th data-e="e175"><span lang="en">Change</span><span lang="pt-BR">Mudança</span></th></tr></thead>
       <tbody>
@@ -485,14 +487,14 @@ tr:last-child td { border-bottom: 0; }
   <h3 lang="en" data-e="e240">Decided</h3>
   <h3 lang="pt-BR" data-e="e241">Decidido</h3>
   <ul class="rules" lang="en">
-    <li data-e="e224">Phase headings are bold in their domain hue: worktree violet, cargo orange, network cyan, containers sand. No phase shares a hue with a role.</li>
+    <li data-e="e224">Phase headings are bold in their domain hue: worktree violet, dock teal, cargo orange, network cyan, container sand. Any other phase is bold alone. No phase shares a hue with a role.</li>
     <li data-e="e225">Summaries are a muted phrase with entities in strong.</li>
     <li data-e="e226">Items and process output get a green <code>·</code>, processes a green <code>↳</code>. The <code>│</code> gutter is gone.</li>
     <li data-e="e227">An error's next action goes on its own line as <code><b>Run</b>: command</code>, command in default text, not in ident.</li>
     <li data-e="e228"><code>resolve sources</code> prints <code>✓</code> and lists what it resolved.</li>
   </ul>
   <ul class="rules" lang="pt-BR">
-    <li data-e="e229">Headings de fase em negrito na cor do domínio: worktree violeta, cargo laranja, network ciano, containers areia. Nenhuma fase divide cor com um papel.</li>
+    <li data-e="e229">Headings de fase em negrito na cor do domínio: worktree violeta, dock verde-água, cargo laranja, network ciano, container areia. Qualquer outra fase fica só em negrito. Nenhuma fase divide cor com um papel.</li>
     <li data-e="e230">Resumos são uma frase em muted com as entidades em strong.</li>
     <li data-e="e231">Itens e saída de processo ganham <code>·</code> verde, processos ganham <code>↳</code> verde. A calha <code>│</code> sai.</li>
     <li data-e="e232">A próxima ação de um erro vai numa linha própria como <code><b>Run</b>: comando</code>, comando na cor padrão, fora do ident.</li>
@@ -503,25 +505,25 @@ tr:last-child td { border-bottom: 0; }
   <div class="decide decided">
     <ol lang="en">
       <li data-e="e212"><b>Summary voice: no verb.</b> The step name is the verb already, so the summary names only what it touched: <code>bring files from <b>main</b> to dock <b>x</b></code>, <code>release state file and override of <b>x</b></code>, <code>rewrite files bay block in <b>4 files</b></code>. Every sample on this page follows it.</li>
-      <li data-e="e213"><b><code>[verb]</code> tags belong to the step, not to the run.</b> A step that can do different things to its items tags every item, even when one run did the same thing to all: <code>bring files</code> (kept, linked, copied), <code>copy volumes</code> (copied, fresh). Other steps never tag; their summary carries the verb.</li>
+      <li data-e="e213"><b><code>[verb]</code> tags belong to the step, not to the run.</b> A step that can do different things to its items tags every item, even when one run did the same thing to all: <code>bring files</code> (kept, linked, copied), <code>copy volumes</code> (copied, fresh, and stopped then running for the containers of main it stops), <code>resolve modes</code> (one line per mode). Other steps never tag; their summary carries the verb.</li>
       <li data-e="e214"><b>Two meanings of <code>·</code> stay.</b> Muted at column 2 is a skipped step, green at column 4 or 6 is an item. The column and the color tell them apart.</li>
       <li data-e="e215"><b>Compose states: only final ones in ok.</b> <code>Created</code>, <code>Started</code>, <code>Healthy</code>, <code>Stopped</code>, <code>Removed</code> are green; <code>Creating</code>, <code>Starting</code>, <code>Waiting</code> stay muted; <code>Error</code> is fail; <code>Exited (0)</code> stays muted.</li>
       <li data-e="e220"><b>resolve sources: hidden at info when every share comes from main.</b> It shows, with <code>✓</code> and one item per source, when a <code>share@dock</code> was given, and always under <code>--verbose</code>.</li>
       <li data-e="e221"><b>State file and override names:</b> fixed in 5.3 with the real paths.</li>
       <li data-e="e320"><b>The step line prints when the step ends.</b> While it runs, the live line at the bottom shows what it waits on. Once it ends, the tree prints the line with the result, as <code>7 of 8 containers up</code>. When that line has scrolled off the screen, or under <code>--verbose</code>, the result goes as an item instead.</li>
       <li data-e="e321"><b>Every call shows at info.</b> 18 <code>network connect</code> lines stay: grep and diagnosis need each name. The <code>+N more</code> lines on this page only shorten the samples.</li>
-      <li data-e="e322"><b>git output is an item.</b> bay does not run git through the engine, so there is no call line to hang it on: <code>worktree remove</code> prints <code>Deleted branch ...</code> as an item, as it does today (<code>internal/bay/step/worktree_remove.go</code>).</li>
+      <li data-e="e322"><b>git output is an item.</b> bay does not run git through the engine, so there is no call line to hang it on: <code>worktree remove</code> prints <code>Deleted branch ...</code> as an item, as it does today (<code>internal/workflow/step/worktree/remove.go</code>).</li>
     </ol>
     <ol lang="pt-BR">
       <li data-e="e216"><b>Voz do resumo: sem verbo.</b> O nome do step já é o verbo, então o resumo só nomeia o que foi tocado: <code>bring files from <b>main</b> to dock <b>x</b></code>, <code>release state file and override of <b>x</b></code>, <code>rewrite files bay block in <b>4 files</b></code>. Todos os exemplos da página seguem isso.</li>
-      <li data-e="e217"><b>Tag <code>[verbo]</code> é do step, não da execução.</b> Um step que pode fazer coisas diferentes com os itens marca todos os itens, mesmo quando uma execução fez a mesma coisa com todos: <code>bring files</code> (kept, linked, copied), <code>copy volumes</code> (copied, fresh). Os outros steps nunca usam tag; o resumo carrega o verbo.</li>
+      <li data-e="e217"><b>Tag <code>[verbo]</code> é do step, não da execução.</b> Um step que pode fazer coisas diferentes com os itens marca todos os itens, mesmo quando uma execução fez a mesma coisa com todos: <code>bring files</code> (kept, linked, copied), <code>copy volumes</code> (copied, fresh, e stopped e depois running para os containers do main que ele para), <code>resolve modes</code> (uma linha por mode). Os outros steps nunca usam tag; o resumo carrega o verbo.</li>
       <li data-e="e218"><b>Os dois sentidos do <code>·</code> ficam.</b> Em muted na coluna 2 é step pulado, verde na coluna 4 ou 6 é item. A coluna e a cor diferenciam.</li>
       <li data-e="e219"><b>Estados do Compose: só os finais em ok.</b> <code>Created</code>, <code>Started</code>, <code>Healthy</code>, <code>Stopped</code>, <code>Removed</code> ficam verdes; <code>Creating</code>, <code>Starting</code>, <code>Waiting</code> ficam em muted; <code>Error</code> é fail; <code>Exited (0)</code> fica em muted.</li>
       <li data-e="e222"><b>resolve sources: escondido no info quando todo share vem do main.</b> Aparece, com <code>✓</code> e um item por origem, quando veio um <code>share@dock</code>, e sempre com <code>--verbose</code>.</li>
       <li data-e="e223"><b>Nomes do state file e do override:</b> corrigidos em 5.3 com os paths reais.</li>
       <li data-e="e323"><b>A linha do step sai quando o step termina.</b> Enquanto ele roda, a linha ao vivo no rodapé mostra o que ele espera. Quando termina, a árvore imprime a linha com o resultado, como <code>7 of 8 containers up</code>. Quando essa linha já saiu da tela, ou com <code>--verbose</code>, o resultado vai como item.</li>
       <li data-e="e324"><b>Toda chamada aparece no info.</b> As 18 linhas de <code>network connect</code> ficam: grep e diagnóstico precisam de cada nome. As linhas <code>+N more</code> desta página só encurtam os exemplos.</li>
-      <li data-e="e325"><b>Saída do git é item.</b> O bay não roda git pelo engine, então não existe linha de chamada pra pendurar: o <code>worktree remove</code> imprime <code>Deleted branch ...</code> como item, como já faz hoje (<code>internal/bay/step/worktree_remove.go</code>).</li>
+      <li data-e="e325"><b>Saída do git é item.</b> O bay não roda git pelo engine, então não existe linha de chamada pra pendurar: o <code>worktree remove</code> imprime <code>Deleted branch ...</code> como item, como já faz hoje (<code>internal/workflow/step/worktree/remove.go</code>).</li>
     </ol>
   </div>
 </section>
@@ -541,10 +543,18 @@ tr:last-child td { border-bottom: 0; }
     <p data-e="e254" lang="pt-BR">Cria a worktree e a stack, faz o dock no main e deixa os containers parados. O <code>resolve sources</code> fica escondido no info porque todo share vem do main.</p>
     <pre class="term" data-e="e255"><span class="mut">$ bay dock feat/warp-drive --yes</span>
 
+<span class="b p-cg">cargo</span>
+  <span class="ok">✓</span> <span class="b">resolve modes      </span><span class="b">12 items</span>
+    <span class="ok">·</span><span class="mut"> [copy] idp-users, dotenv, portal-local</span>
+    <span class="ok">·</span><span class="mut"> [share] tool-versions, bundle, db, infra, archive, survey</span>
+    <span class="ok">·</span><span class="mut"> [skip] db_data, archive_data, dashboards</span>
+
 <span class="b p-wt">worktree</span>
   <span class="ok">✓</span> <span class="b">create             </span><span class="mut">worktree </span><span class="b">orbit-feat-warp-drive</span><span class="mut"> from </span><span class="b">origin/develop</span>
     <span class="ok">·</span><span class="mut"> checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive</span>
-    <span class="ok">·</span><span class="mut"> state file with dock 1 and the modes of 12 items</span>
+
+<span class="b p-dk">dock</span>
+  <span class="ok">✓</span> <span class="b">write state        </span><span class="b">feat/warp-drive</span><span class="mut"> docked at slot </span><span class="b">1</span>
 
 <span class="b p-cg">cargo</span>
   <span class="mut">·</span> <span class="b">run before         </span><span class="mut">no before command</span>
@@ -558,7 +568,7 @@ tr:last-child td { border-bottom: 0; }
     <span class="ok">·</span><span class="mut"> apps/sol/.env             :18080 -&gt; :26604, :18081 -&gt; :26605, 5 vars</span>
     <span class="ok">·</span><span class="mut"> apps/portal/.env.local    :13000 -&gt; :21524</span>
 
-<span class="b p-wt">worktree</span>
+<span class="b p-dk">dock</span>
   <span class="ok">✓</span> <span class="b">write override     </span><span class="b">docker-compose.override.yml</span>
 
 <span class="b p-nw">network</span>
@@ -570,9 +580,9 @@ tr:last-child td { border-bottom: 0; }
     <span class="ok">↳</span><span class="mut"> docker network connect orbit-feat-warp-drive_bay terra  50ms</span>
     <span class="ok">↳</span><span class="mut"> docker network connect orbit-feat-warp-drive_bay proxima  50ms</span>
     <span class="mut">    +16 more</span>
-  <span class="ok">✓</span> <span class="b">copy volumes       </span><span class="b">11 volumes</span><span class="mut"> fresh, compose up creates them</span>
-    <span class="ok">·</span><span class="mut"> archive_data</span>
-    <span class="ok">·</span><span class="mut"> barnard_data</span>
+  <span class="ok">✓</span> <span class="b">copy volumes       </span><span class="b">11</span><span class="mut"> fresh that compose up creates</span>
+    <span class="ok">·</span><span class="mut"> [fresh] archive_data</span>
+    <span class="ok">·</span><span class="mut"> [fresh] barnard_data</span>
     <span class="mut">    +9 more</span>
   <span class="mut">·</span> <span class="b">run after          </span><span class="mut">no after command</span>
 
@@ -584,19 +594,19 @@ tr:last-child td { border-bottom: 0; }
   relay      <span class="mut">:4000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:22524</span>
   sol        <span class="mut">:3000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:21524</span>
 
-<span class="mut">done in 1.9s: worktree 300ms, cargo 1.2s, network 50ms</span></pre>
+<span class="mut">done in 1.9s: cargo 1.2s, worktree 150ms, dock 150ms, network 50ms</span></pre>
   </div>
   <div class="cmds">
 
     <div class="mini">
       <h3 data-e="e256"><code>bay run</code></h3>
-      <p class="note" data-e="e257" lang="en">bay dock plus volume copies, after hooks and container start. Only what differs from dock is shown.</p>
-    <p class="note" data-e="e258" lang="pt-BR">bay dock mais cópia de volumes, hooks after e start dos containers. Só o que difere do dock aparece.</p>
+      <p class="note" data-e="e257" lang="en">bay dock, then the containers start. Only what differs from the bay dock sample is shown: here a volume in mode copy, and the start.</p>
+    <p class="note" data-e="e258" lang="pt-BR">bay dock, depois o start dos containers. Só o que difere do exemplo do bay dock aparece: aqui um volume em modo copy, e o start.</p>
       <pre class="term" data-e="e259"><span class="mut">$ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes</span>
 <span class="mut">  worktree, bring files and rewrite files as in bay dock</span>
 
 <span class="b p-cg">cargo</span>
-  <span class="ok">✓</span> <span class="b">copy volumes       </span><span class="b">6 copied</span><span class="mut"> from </span><span class="b">main</span><span class="mut">, </span><span class="b">5 fresh</span>
+  <span class="ok">✓</span> <span class="b">copy volumes       </span><span class="b">6</span><span class="mut"> copied from main, </span><span class="b">5</span><span class="mut"> fresh that compose up creates</span>
     <span class="ok">↳</span><span class="mut"> docker stop 6 containers of main  50ms</span>
     <span class="ok">↳</span><span class="mut"> docker volume create orbit-feat-colony-ship_terra_data  50ms</span>
     <span class="ok">↳</span><span class="mut"> docker volume copy orbit_terra_data  50ms</span>
@@ -612,7 +622,7 @@ tr:last-child td { border-bottom: 0; }
       <span class="ok">·</span><span class="mut"> Container orbit-feat-colony-ship-terra-1 </span><span class="ok">Healthy</span>
       <span class="mut">      +14 more</span>
 
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="ok">✓</span> <span class="b">start              </span><span class="b">7 of 8</span><span class="mut"> containers up</span>
     <span class="ok">↳</span><span class="mut"> docker compose up -d --wait  10.2s</span>
       <span class="ok">·</span><span class="mut"> bridge     </span><span class="ok">Healthy</span>
@@ -624,7 +634,7 @@ tr:last-child td { border-bottom: 0; }
 <span class="mut">dock: </span><span class="b">feat/colony-ship</span><span class="mut">, host: </span><span class="b">feat-colony-ship.orbit.localhost</span>
 <span class="mut">  URLs as in bay dock</span>
 
-<span class="mut">done in 14.6s: worktree 300ms, cargo 4.9s, network 50ms, containers 10.2s</span></pre>
+<span class="mut">done in 14.6s: worktree 300ms, cargo 4.9s, network 50ms, container 10.2s</span></pre>
     </div>
 
     <div class="mini">
@@ -634,14 +644,14 @@ tr:last-child td { border-bottom: 0; }
       <pre class="term" data-e="e263"><span class="mut">$ bay start feat/warp-drive</span>
 
 <span class="b p-nw">network</span>
-  <span class="mut">·</span> <span class="b">create             </span><span class="mut">orbit-feat-warp-drive_bay exists already</span>
+  <span class="ok">✓</span> <span class="b">create             </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> already exists</span>
 
 <span class="b p-cg">cargo</span>
   <span class="ok">✓</span> <span class="b">connect services   </span><span class="mut">dock </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> to </span><span class="b">18 services</span><span class="mut"> of </span><span class="b">main</span>
     <span class="ok">↳</span><span class="mut"> docker network connect orbit-feat-warp-drive_bay terra  already connected</span>
     <span class="mut">    +17 more</span>
 
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="ok">✓</span> <span class="b">start              </span><span class="b">7 of 8</span><span class="mut"> containers up</span>
     <span class="ok">↳</span><span class="mut"> docker compose up -d --wait  10.1s</span>
       <span class="ok">·</span><span class="mut"> volume barnard_data  </span><span class="ok">Created</span>
@@ -659,7 +669,7 @@ tr:last-child td { border-bottom: 0; }
   relay      <span class="mut">:4000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:22524</span>
   sol        <span class="mut">:3000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:21524</span>
 
-<span class="mut">done in 10.3s: network 20ms, cargo 0.9s, containers 10.1s</span></pre>
+<span class="mut">done in 10.3s: network 20ms, cargo 0.9s, container 10.1s</span></pre>
     </div>
 
     <div class="mini">
@@ -668,7 +678,7 @@ tr:last-child td { border-bottom: 0; }
     <p class="note" data-e="e266" lang="pt-BR">Parar o main avisa que as worktrees perdem os serviços compartilhados dele.</p>
       <pre class="term" data-e="e267"><span class="mut">$ bay stop develop</span>
 
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="ok">✓</span> <span class="b">stop               </span><span class="b">30 containers</span><span class="mut"> of </span><span class="b">orbit</span>
     <span class="ok">↳</span><span class="mut"> docker compose stop  3.4s</span>
       <span class="ok">·</span><span class="mut"> relay              </span><span class="ok">Stopped</span>
@@ -677,7 +687,7 @@ tr:last-child td { border-bottom: 0; }
 
 <span class="warn">bay:</span> the worktrees lose 18 services of main until bay start in main: customs, comms, hangar, cartographer, archive, survey-north, survey-south, terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost
 
-<span class="mut">done in 3.4s: containers 3.4s</span></pre>
+<span class="mut">done in 3.4s: container 3.4s</span></pre>
     </div>
 
     <div class="mini">
@@ -689,7 +699,7 @@ tr:last-child td { border-bottom: 0; }
 <span class="b p-cg">cargo</span>
   <span class="mut">·</span> <span class="b">run before undock  </span><span class="mut">no before command</span>
 
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="ok">✓</span> <span class="b">remove             </span><span class="b">8 containers</span><span class="mut"> of </span><span class="b">orbit-feat-warp-drive</span>
     <span class="ok">↳</span><span class="mut"> docker compose down --remove-orphans  2.0s</span>
       <span class="ok">·</span><span class="mut"> relay            </span><span class="ok">Removed</span>
@@ -711,14 +721,17 @@ tr:last-child td { border-bottom: 0; }
 <span class="b p-cg">cargo</span>
   <span class="mut">·</span> <span class="b">run after undock   </span><span class="mut">no after command</span>
 
-<span class="b p-wt">worktree</span>
+<span class="b p-dk">dock</span>
   <span class="ok">✓</span> <span class="b">release            </span><span class="mut">state file and override of </span><span class="b">orbit-feat-warp-drive</span>
     <span class="ok">·</span><span class="mut"> ~/code/bay/scenario/orbit/.git/worktrees/orbit-feat-warp-drive/bay</span>
     <span class="ok">·</span><span class="mut"> docker-compose.override.yml</span>
-  <span class="ok">✓</span> <span class="b">remove             </span><span class="mut">worktree </span><span class="b">orbit-feat-warp-drive</span><span class="mut"> and branch </span><span class="b">feat/warp-drive</span>
+
+<span class="b p-wt">worktree</span>
+  <span class="ok">✓</span> <span class="b">remove             </span><span class="mut">worktree </span><span class="b">orbit-feat-warp-drive</span>
+    <span class="ok">·</span><span class="mut"> ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive</span>
     <span class="ok">·</span><span class="mut"> Deleted branch </span><span class="mut">feat/warp-drive (was 1a2b3c4</span><span class="mut">).</span>
 
-<span class="mut">done in 3.1s: cargo 0.6s, containers 2.0s, network 0.9s, worktree 0.2s</span></pre>
+<span class="mut">done in 3.1s: cargo 0.6s, container 2.0s, network 0.9s, dock 50ms, worktree 150ms</span></pre>
     </div>
 
     <div class="mini">
@@ -728,32 +741,19 @@ tr:last-child td { border-bottom: 0; }
       <pre class="term" data-e="e275"><span class="mut">$ bay reset feat/warp-drive --keep-volumes --inherit dashboards=fresh --yes</span>
 
 <span class="b p-cg">cargo</span>
-  <span class="ok">✓</span> <span class="b">keep modes         </span><span class="b">dashboards</span><span class="mut"> changes, the rest stays</span>
-    <span class="ok">·</span><span class="mut"> dashboards skip -&gt; fresh</span>
+  <span class="ok">✓</span> <span class="b">keep modes         </span><span class="mut">dashboards skip to fresh</span>
   <span class="ok">✓</span> <span class="b">bring files        </span><span class="mut">from </span><span class="b">main</span><span class="mut"> to dock </span><span class="b">feat-warp-drive</span>
     <span class="ok">·</span><span class="mut"> [kept] idp-users.yaml</span>
     <span class="mut">    +2 more</span>
   <span class="ok">✓</span> <span class="b">rewrite files      </span><span class="mut">bay block in </span><span class="b">4 files</span>
     <span class="mut">    one item per file, as in bay dock</span>
 
-<span class="b p-wt">worktree</span>
+<span class="b p-dk">dock</span>
   <span class="ok">✓</span> <span class="b">write override     </span><span class="b">docker-compose.override.yml</span>
-  <span class="ok">✓</span> <span class="b">write state        </span><span class="mut">modes of </span><span class="b">12 items</span>
-    <span class="ok">·</span><span class="mut"> idp-users      copy</span>
-    <span class="ok">·</span><span class="mut"> tool-versions  share  main</span>
-    <span class="ok">·</span><span class="mut"> dotenv         copy</span>
-    <span class="ok">·</span><span class="mut"> portal-local   copy</span>
-    <span class="ok">·</span><span class="mut"> db_data        skip</span>
-    <span class="ok">·</span><span class="mut"> archive_data   skip</span>
-    <span class="ok">·</span><span class="mut"> bundle         share  main</span>
-    <span class="ok">·</span><span class="mut"> db             share  main</span>
-    <span class="ok">·</span><span class="mut"> infra          share  main</span>
-    <span class="ok">·</span><span class="mut"> archive        share  main</span>
-    <span class="ok">·</span><span class="mut"> survey         share  main</span>
-    <span class="ok">·</span><span class="mut"> dashboards     </span><span class="b">fresh</span>
+  <span class="ok">✓</span> <span class="b">write state        </span><span class="b">feat/warp-drive</span><span class="mut"> docked at slot </span><span class="b">1</span>
 
 <span class="b p-nw">network</span>
-  <span class="mut">·</span> <span class="b">create             </span><span class="mut">orbit-feat-warp-drive_bay exists already</span>
+  <span class="ok">✓</span> <span class="b">create             </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> already exists</span>
 
 <span class="b p-cg">cargo</span>
   <span class="ok">✓</span> <span class="b">connect services   </span><span class="mut">dock </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> to </span><span class="b">18 services</span><span class="mut"> of </span><span class="b">main</span>
@@ -766,7 +766,7 @@ tr:last-child td { border-bottom: 0; }
   relay      <span class="mut">:4000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:22524</span>
   sol        <span class="mut">:3000</span>   <span class="id">http://feat-warp-drive.orbit.localhost:21524</span>
 
-<span class="mut">done in 1.4s: cargo 1.0s, worktree 60ms, network 20ms</span></pre>
+<span class="mut">done in 1.4s: cargo 0.9s, worktree 60ms, dock 100ms, network 20ms</span></pre>
     </div>
 
     <div class="mini">
@@ -776,7 +776,7 @@ tr:last-child td { border-bottom: 0; }
       <pre class="term" data-e="e279"><span class="mut">$ bay prune --yes</span>
 feat/colony-ship
 
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="ok">✓</span> <span class="b">remove             </span><span class="b">8 containers</span><span class="mut"> of </span><span class="b">orbit-feat-colony-ship</span>
     <span class="ok">↳</span><span class="mut"> docker compose down --remove-orphans  1.8s</span>
 <span class="b p-cg">cargo</span>
@@ -784,12 +784,14 @@ feat/colony-ship
 <span class="b p-nw">network</span>
   <span class="ok">✓</span> <span class="b">remove             </span><span class="b">orbit-feat-colony-ship_bay</span>
     <span class="ok">↳</span><span class="mut"> docker network rm orbit-feat-colony-ship_bay  50ms</span>
-<span class="b p-wt">worktree</span>
+<span class="b p-dk">dock</span>
   <span class="ok">✓</span> <span class="b">release            </span><span class="mut">state file and override of </span><span class="b">orbit-feat-colony-ship</span>
-  <span class="ok">✓</span> <span class="b">remove             </span><span class="mut">worktree </span><span class="b">orbit-feat-colony-ship</span><span class="mut"> and branch </span><span class="b">feat/colony-ship</span>
+<span class="b p-wt">worktree</span>
+  <span class="ok">✓</span> <span class="b">remove             </span><span class="mut">worktree </span><span class="b">orbit-feat-colony-ship</span>
+    <span class="ok">·</span><span class="mut"> ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship</span>
     <span class="ok">·</span><span class="mut"> Deleted branch feat/colony-ship (was 1a2b3c4).</span>
 
-<span class="mut">done in 2.4s: containers 1.8s, cargo 0.3s, network 50ms, worktree 0.2s</span></pre>
+<span class="mut">done in 2.4s: container 1.8s, cargo 0.3s, network 50ms, dock 50ms, worktree 150ms</span></pre>
     </div>
 
     <div class="mini">
@@ -799,10 +801,10 @@ feat/colony-ship
       <pre class="term" data-e="e283"><span class="mut">$ bay link feat/warp-drive</span>
 
 <span class="b p-nw">network</span>
-  <span class="mut">·</span> <span class="b">create             </span><span class="mut">orbit-feat-warp-drive_bay exists already</span>
+  <span class="ok">✓</span> <span class="b">create             </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> already exists</span>
 
 <span class="b p-cg">cargo</span>
-  <span class="ok">✓</span> <span class="b">connect services   </span><span class="mut">dock </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> to </span><span class="b">main</span>
+  <span class="ok">✓</span> <span class="b">connect services   </span><span class="mut">dock </span><span class="b">orbit-feat-warp-drive_bay</span><span class="mut"> to </span><span class="b">18 services</span><span class="mut"> of </span><span class="b">main</span>
     <span class="ok">↳</span><span class="mut"> docker network connect orbit-feat-warp-drive_bay terra  already connected</span>
     <span class="mut">    +17 more</span>
 
@@ -822,7 +824,7 @@ feat/colony-ship
      <span class="b">Run</span>: bay dock feat/nowhere
 
 <span class="mut">$ bay start feat/warp-drive    # a service exits with 1</span>
-<span class="b p-ct">containers</span>
+<span class="b p-ct">container</span>
   <span class="fail">✗</span> <span class="b">start              </span><span class="b">1 of 2</span><span class="mut"> containers up</span>
     <span class="ok">↳</span><span class="mut"> docker compose up -d --wait  37.0s</span>
       <span class="ok">·</span><span class="mut"> terra  </span><span class="ok">Healthy</span>
@@ -970,7 +972,7 @@ orbit-feat-warp-drive</pre>
   var status = $('edit-status'), rolebar = $('rolebar'), help = document.querySelector('.edit-help');
   var editing = false, busy = false, art = null;
 
-  var CLASSES = { mut: 1, ok: 1, warn: 1, fail: 1, id: 1, b: 1, blue: 1, mag: 1, sw: 1, 'p-wt': 1, 'p-cg': 1, 'p-nw': 1, 'p-ct': 1 };
+  var CLASSES = { mut: 1, ok: 1, warn: 1, fail: 1, id: 1, b: 1, blue: 1, mag: 1, sw: 1, 'p-wt': 1, 'p-cg': 1, 'p-nw': 1, 'p-ct': 1, 'p-dk': 1 };
   var TAGS = { SPAN: 1, B: 1, STRONG: 1, CODE: 1, EM: 1, BR: 1 };
   // Saved HTML is put back through this allowlist, so content.json can carry nothing but text and the page's own roles.
   function clean(html) {

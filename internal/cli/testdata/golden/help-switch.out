@@ -7,4 +7,4 @@ Options:
   [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
   [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
 
-Print the path of a checkout, picked from a menu without one, for the function of bay shell-init to cd into
+Print the path of a worktree, picked from a menu without one, for the function of bay shell-init to cd into

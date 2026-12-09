@@ -1,6 +1,6 @@
 # bay spec
 
-`bay` creates a git worktree with its own Docker Compose stack, and removes the worktree along with every Docker resource it created. Each repo describes what changes between worktrees in one config file. This directory is the source of truth: when the code and this spec disagree, fix the code or change the spec in the same PR.
+`bay` creates a git worktree with its own Docker Compose stack, and removes the worktree along with every Docker resource it created. Each repo describes what changes between worktrees in one config file. This directory decides behavior. When the code and this spec disagree, the code wins: fix the spec in the same PR.
 
 | File                       | Covers                                                                |
 | -------------------------- | --------------------------------------------------------------------- |
@@ -27,12 +27,12 @@ The repo config describes the rest: the files, volumes and services a worktree g
 
 | Term     | Meaning                                                                                                        |
 | -------- | -------------------------------------------------------------------------------------------------------------- |
-| main     | The main checkout of the repo. Always dock 0, the main dock                                                    |
+| main     | The main worktree of the repo. Always dock 0, the main dock                                                    |
 | worktree | A linked git worktree created by `bay dock`                                                                    |
-| dock     | The number of a checkout: 0 for main, 1 to 99 for worktrees. With `ports.offset: step`, it also sets the ports |
+| dock     | The number of a worktree: 0 for main, 1 to 99 for worktrees. With `ports.offset: step`, it also sets the ports |
 | item     | One entry of `files`, `volumes` or `services`                                                                  |
 | mode     | How a worktree gets an item, for example `copy`                                                                |
-| action   | One resource of a checkout that `bay` brings up or takes down, such as the network. See `docs/spec/runtime.md` |
+| action   | One resource of a worktree that `bay` brings up or takes down, such as the network. See `docs/spec/runtime.md` |
 
 ## Rules
 

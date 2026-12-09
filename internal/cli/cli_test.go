@@ -18,7 +18,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/emaiax/bay/internal/bay"
-	"github.com/emaiax/bay/internal/config"
+	"github.com/emaiax/bay/internal/bay/config"
 )
 
 func deps(t *testing.T) (Deps, *bytes.Buffer, *bytes.Buffer) {
@@ -49,8 +49,8 @@ var update = flag.Bool("update", false, "write the goldens from what bay prints"
 // TestRunMatchesTheGoldens runs each case of goldenCases and compares it with testdata/golden, or writes it there
 // with -update.
 func TestRunMatchesTheGoldens(t *testing.T) {
-	for _, s := range specs() {
-		goldenCases["help-"+s.name] = []string{"help", s.name}
+	for _, spec := range specs() {
+		goldenCases["help-"+spec.name] = []string{"help", spec.name}
 	}
 	for _, typo := range []string{"rn", "run_bay", "stat", "lnk", "hepl", "versio", "e"} {
 		goldenCases["typo-"+typo] = []string{typo}
@@ -65,8 +65,8 @@ func TestRunMatchesTheGoldens(t *testing.T) {
 				}
 				return string(data)
 			}
-			d, out, errOut := deps(t)
-			code := Run(t.Context(), argv, d)
+			cliDeps, out, errOut := deps(t)
+			code := Run(t.Context(), argv, cliDeps)
 			if *update {
 				for ext, body := range map[string]string{"out": out.String(), "err": errOut.String(), "code": strconv.Itoa(code) + "\n"} {
 					if err := os.WriteFile(filepath.Join("testdata/golden", name+"."+ext), []byte(body), 0o644); err != nil {
@@ -85,22 +85,22 @@ func TestRunMatchesTheGoldens(t *testing.T) {
 }
 
 func TestRunKeepsTheCommandOfExec(t *testing.T) {
-	d, _, _ := deps(t)
-	r := &runner{deps: d, log: NewLog(d.Out, d.Err, "info", false, false)}
-	if err := r.dispatch(t.Context(), []string{"exec", "feat/x", "--", "sh", "-c", "echo -- --help"}); err == nil {
+	cliDeps, _, _ := deps(t)
+	runner := &runner{deps: cliDeps, log: newLog(cliDeps.Out, cliDeps.Err, "info", false, false)}
+	if err := runner.dispatch(t.Context(), []string{"exec", "feat/x", "--", "sh", "-c", "echo -- --help"}); err == nil {
 		t.Fatal("exec ran outside a repo")
 	}
-	if got := strings.Join(r.command, " "); got != "sh -c echo -- --help" {
+	if got := strings.Join(runner.command, " "); got != "sh -c echo -- --help" {
 		t.Errorf("command = %q", got)
 	}
 }
 
 func TestRunWritesTheDebugFile(t *testing.T) {
-	d, out, errOut := deps(t)
-	if code := Run(t.Context(), []string{"version", "--debug"}, d); code != 0 || out.String() != "v0.0.0+4f0782a\n" {
+	cliDeps, out, errOut := deps(t)
+	if code := Run(t.Context(), []string{"version", "--debug"}, cliDeps); code != 0 || out.String() != "v0.0.0+4f0782a\n" {
 		t.Fatalf("code %d, out %q", code, out)
 	}
-	path := filepath.Join(d.Cwd, ".bay.env")
+	path := filepath.Join(cliDeps.Cwd, ".bay.env")
 	if errOut.String() != "[debug] wrote "+path+"\n" {
 		t.Errorf("err = %q", errOut)
 	}
@@ -115,8 +115,8 @@ func TestRunWritesTheDebugFile(t *testing.T) {
 }
 
 func TestRunReadsUnderscoresAsDashes(t *testing.T) {
-	d, _, errOut := deps(t)
-	if code := Run(t.Context(), []string{"undock", "--dry_run", "--no-force"}, d); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
+	cliDeps, _, errOut := deps(t)
+	if code := Run(t.Context(), []string{"undock", "--dry_run", "--no-force"}, cliDeps); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
 		t.Errorf("code %d, err %q", code, errOut)
 	}
 }
@@ -126,16 +126,16 @@ func TestRunReadsUnderscoresAsDashes(t *testing.T) {
 func TestUndockWorktreeFlags(t *testing.T) {
 	for _, args := range [][]string{{"--remove-worktree", "--keep-worktree"}, {"--worktree", "--keep-worktree"},
 		{"--remove-worktree", "--no-worktree"}, {"--no-remove-worktree", "--worktree"}, {"--no-keep-worktree", "--no-remove-worktree"}} {
-		d, _, errOut := deps(t)
-		if code := Run(t.Context(), append([]string{"undock"}, args...), d); code != 2 ||
+		cliDeps, _, errOut := deps(t)
+		if code := Run(t.Context(), append([]string{"undock"}, args...), cliDeps); code != 2 ||
 			!strings.Contains(errOut.String(), "--remove-worktree and --keep-worktree say opposite things") {
 			t.Errorf("%v: code %d, err %q", args, code, errOut)
 		}
 	}
-	for _, flag := range []string{"--remove-worktree", "--keep-worktree", "--worktree", "--no-worktree"} {
-		d, _, errOut := deps(t)
-		if code := Run(t.Context(), []string{"undock", flag}, d); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
-			t.Errorf("%s: code %d, err %q", flag, code, errOut)
+	for _, flagName := range []string{"--remove-worktree", "--keep-worktree", "--worktree", "--no-worktree"} {
+		cliDeps, _, errOut := deps(t)
+		if code := Run(t.Context(), []string{"undock", flagName}, cliDeps); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
+			t.Errorf("%s: code %d, err %q", flagName, code, errOut)
 		}
 	}
 }
@@ -150,11 +150,11 @@ func TestTableCutsToTheWidth(t *testing.T) {
 		{19, "  bay a  # 1234567890\n"}, // 19 chars fit the width, so the row stays, indent and all
 		{18, "  bay a  # 1234...\n"},    // cut to 18 - 3 - 2 runes, then the dots
 	}
-	for _, tc := range cases {
-		var b strings.Builder
-		table(&b, rows, tc.width, 0)
-		if b.String() != tc.want {
-			t.Errorf("width %d: %q, want %q", tc.width, b.String(), tc.want)
+	for _, test := range cases {
+		var builder strings.Builder
+		table(&builder, rows, test.width, 0)
+		if builder.String() != test.want {
+			t.Errorf("width %d: %q, want %q", test.width, builder.String(), test.want)
 		}
 	}
 }
@@ -167,9 +167,9 @@ func (closedPipe) Write([]byte) (int, error) {
 }
 
 func TestRunFailsQuietlyOnAClosedStdout(t *testing.T) {
-	d, _, errOut := deps(t)
-	d.Out = closedPipe{}
-	if code := Run(t.Context(), []string{"help"}, d); code != 1 || errOut.Len() != 0 {
+	cliDeps, _, errOut := deps(t)
+	cliDeps.Out = closedPipe{}
+	if code := Run(t.Context(), []string{"help"}, cliDeps); code != 1 || errOut.Len() != 0 {
 		t.Errorf("code %d, err %q; want 1 and nothing", code, errOut)
 	}
 }
@@ -180,8 +180,8 @@ func TestRunRejectsBadOptionValues(t *testing.T) {
 		"bay: Expected true or false for option '--export', got \"x\"\n": {"env", "--export=x"},
 	}
 	for want, argv := range cases {
-		d, _, errOut := deps(t)
-		if code := Run(t.Context(), argv, d); code != 2 || errOut.String() != want {
+		cliDeps, _, errOut := deps(t)
+		if code := Run(t.Context(), argv, cliDeps); code != 2 || errOut.String() != want {
 			t.Errorf("bay %v: code %d, err %q; want 2, %q", argv, code, errOut, want)
 		}
 	}
@@ -197,8 +197,8 @@ func TestBoolValues(t *testing.T) {
 }
 
 func TestRunTakesTheValueOfABooleanSwitch(t *testing.T) {
-	d, out, _ := deps(t)
-	if code := Run(t.Context(), []string{"version", "--verbose", "false"}, d); code != 0 || out.String() != "v0.0.0+4f0782a\n" {
+	cliDeps, out, _ := deps(t)
+	if code := Run(t.Context(), []string{"version", "--verbose", "false"}, cliDeps); code != 0 || out.String() != "v0.0.0+4f0782a\n" {
 		t.Errorf("code %d, out %q", code, out)
 	}
 }
@@ -219,12 +219,12 @@ func TestDebugReadsTheLastSwitch(t *testing.T) {
 }
 
 func TestRunRefusesAnArgumentThatIsNotUTF8(t *testing.T) {
-	d, out, errOut := deps(t)
-	code := Run(t.Context(), []string{"dock", "feat/\xff", "--debug"}, d)
+	cliDeps, out, errOut := deps(t)
+	code := Run(t.Context(), []string{"dock", "feat/\xff", "--debug"}, cliDeps)
 	if code != 2 || out.Len() != 0 || errOut.String() != "bay: argument 2 is not valid UTF-8\n" {
 		t.Errorf("code %d, out %q, err %q", code, out, errOut)
 	}
-	if _, err := os.Stat(filepath.Join(d.Cwd, ".bay.env")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(cliDeps.Cwd, ".bay.env")); !os.IsNotExist(err) {
 		t.Errorf(".bay.env: %v", err)
 	}
 	if bad := badArgument([]string{"exec", "feat/a", "--", "true", "\xff"}); bad != -1 {
@@ -250,7 +250,7 @@ func TestRunTakesTheValueOfANegatedSwitch(t *testing.T) {
 // The groups share one column, also when the terminal cuts the rows, and a group with no command is left out.
 func TestRootHelpGroups(t *testing.T) {
 	commands := []spec{{name: "dock", usage: "dock BRANCH", desc: "Create it"},
-		{name: "exec", usage: "exec -- COMMAND...", desc: "Run COMMAND in the checkout", group: engineCommands}}
+		{name: "exec", usage: "exec -- COMMAND...", desc: "Run COMMAND in the worktree", group: engineCommands}}
 	var out strings.Builder
 	if err := rootHelp(&out, commands, 30); err != nil {
 		t.Fatal(err)
@@ -284,10 +284,10 @@ func TestExitCode(t *testing.T) {
 		{"wrapped prompt aborted", fmt.Errorf("prompt: %w", abortedError{message: "db: no answer"}), 130},
 		{"generic error", errors.New("boom"), 1},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := ExitCode(tc.err); got != tc.want {
-				t.Errorf("ExitCode(%v) = %d, want %d", tc.err, got, tc.want)
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			if got := exitCodeOf(test.err); got != test.want {
+				t.Errorf("ExitCode(%v) = %d, want %d", test.err, got, test.want)
 			}
 		})
 	}
@@ -310,14 +310,14 @@ func TestHooksIsOnByDefault(t *testing.T) {
 }
 
 func TestVersionNamesTheReleaseAndTheCommit(t *testing.T) {
-	for _, c := range []struct{ release, revision, want string }{
+	for _, test := range []struct{ release, revision, want string }{
 		{"v0.1.0", "4f0782a", "v0.1.0+4f0782a"},
 		{"v0.1.0", "", "v0.1.0"},
 		{"", "4f0782a-dirty", "v0.0.0+4f0782a-dirty"},
 		{"", "", "v0.0.0"},
 	} {
-		if got := Version(c.release, c.revision); got != c.want {
-			t.Errorf("Version(%q, %q) = %q, want %q", c.release, c.revision, got, c.want)
+		if got := version(test.release, test.revision); got != test.want {
+			t.Errorf("Version(%q, %q) = %q, want %q", test.release, test.revision, got, test.want)
 		}
 	}
 }
@@ -327,13 +327,13 @@ func TestVersionNamesTheReleaseAndTheCommit(t *testing.T) {
 func TestUndockFromInsideTheWorktree(t *testing.T) {
 	for _, wrapped := range []bool{false, true} {
 		main, worktree := shop(t)
-		d, out, errOut := deps(t)
-		d.Cwd, d.Engine = worktree, shopFake()
-		d.Env["HOME"] = d.Home
+		cliDeps, out, errOut := deps(t)
+		cliDeps.Cwd, cliDeps.Engine = worktree, shopFake()
+		cliDeps.Env["HOME"] = cliDeps.Home
 		if wrapped {
-			d.Env["BAY_SHELL_INIT"] = "1"
+			cliDeps.Env["BAY_SHELL_INIT"] = "1"
 		}
-		if code := Run(t.Context(), []string{"undock", "--remove-worktree", "--force"}, d); code != 0 {
+		if code := Run(t.Context(), []string{"undock", "--remove-worktree", "--force"}, cliDeps); code != 0 {
 			t.Fatalf("code %d\n%s", code, errOut)
 		}
 		hint := "the shell is in the worktree bay removed. Run cd " + main

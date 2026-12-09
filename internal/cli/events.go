@@ -8,39 +8,39 @@ import (
 	"github.com/emaiax/bay/internal/engine"
 )
 
-func runEvents(r *runner, ctx context.Context, opts *options, args []string) error {
+func runEvents(runner *runner, ctx context.Context, opts *options, args []string) error {
 	window := map[string]string{}
 	for _, name := range []string{"since", "until"} {
-		if v, ok := opts.strings[name]; ok && len(v) > 0 {
-			if v[len(v)-1] == "" {
+		if values, ok := opts.strings[name]; ok && len(values) > 0 {
+			if values[len(values)-1] == "" {
 				return usageError{"--" + name + " needs a time: a date or a duration such as 10m"}
 			}
-			window[name] = v[len(v)-1]
+			window[name] = values[len(values)-1]
 		}
 	}
-	stack, err := r.stack(ctx, opts, args)
+	cargo, err := runner.cargo(ctx, opts, args)
 	if err != nil {
 		return err
 	}
-	owns := stack.Owner()
-	return stack.Workspace.Engine.Events(ctx, window["since"], window["until"], func(e engine.Event) error {
+	owns := cargo.Owner()
+	return cargo.Hangar.Engine.Events(ctx, window["since"], window["until"], func(event engine.Event) error {
 		// A healthcheck runs as an exec: three events each time, which bury the ones that say what changed.
-		if !owns(e) || strings.HasPrefix(e.Action, "exec_") {
+		if !owns(event) || strings.HasPrefix(event.Action, "exec_") {
 			return nil
 		}
-		_, err := fmt.Fprintln(r.deps.Out, eventLine(e))
+		_, err := fmt.Fprintln(runner.deps.Out, eventLine(event))
 		return err
 	})
 }
 
 // eventLine is an event as bay events prints it: local time, type, action, name, and why a container stopped.
-func eventLine(e engine.Event) string {
-	line := e.Time.Local().Format("2006-01-02 15:04:05") + "  " + ljust(e.Type, 9) + "  " + ljust(e.Action, 13) + "  " + e.Name
+func eventLine(event engine.Event) string {
+	line := event.Time.Local().Format("2006-01-02 15:04:05") + "  " + ljust(event.Type, 9) + "  " + ljust(event.Action, 13) + "  " + event.Name
 	switch {
-	case e.Attributes["exitCode"] != "":
-		line += "  exit " + e.Attributes["exitCode"]
-	case e.Attributes["signal"] != "":
-		line += "  signal " + e.Attributes["signal"]
+	case event.Attributes["exitCode"] != "":
+		line += "  exit " + event.Attributes["exitCode"]
+	case event.Attributes["signal"] != "":
+		line += "  signal " + event.Attributes["signal"]
 	}
 	return line
 }

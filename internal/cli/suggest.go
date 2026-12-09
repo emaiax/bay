@@ -10,45 +10,45 @@ import (
 // suggest gives the names of commands close to input, quoted: the words near by Jaro-Winkler, then those a few
 // typos away, else the one nearest misspelling.
 func suggest(input string, dictionary []string) []string {
-	in := normalizeWord(input)
+	typed := normalizeWord(input)
 	threshold := 0.77
-	if len([]rune(in)) > 3 {
+	if len([]rune(typed)) > 3 {
 		threshold = 0.834
 	}
 	var words []string
-	for _, w := range dictionary {
-		if jaroWinkler(normalizeWord(w), in) >= threshold && w != input {
-			words = append(words, w)
+	for _, word := range dictionary {
+		if jaroWinkler(normalizeWord(word), typed) >= threshold && word != input {
+			words = append(words, word)
 		}
 	}
-	slices.SortStableFunc(words, func(a, b string) int {
-		da, db := jaroWinkler(a, in), jaroWinkler(b, in)
+	slices.SortStableFunc(words, func(left, right string) int {
+		leftScore, rightScore := jaroWinkler(left, typed), jaroWinkler(right, typed)
 		switch {
-		case da > db:
+		case leftScore > rightScore:
 			return -1
-		case da < db:
+		case leftScore < rightScore:
 			return 1
 		}
 		return 0
 	})
-	typos := int(math.Ceil(float64(len([]rune(in))) * 0.25))
+	typos := int(math.Ceil(float64(len([]rune(typed))) * 0.25))
 	var found []string
-	for _, w := range words {
-		if levenshtein(normalizeWord(w), in) <= typos {
-			found = append(found, w)
+	for _, word := range words {
+		if levenshtein(normalizeWord(word), typed) <= typos {
+			found = append(found, word)
 		}
 	}
 	if len(found) == 0 {
-		for _, w := range words {
-			n := normalizeWord(w)
-			if levenshtein(n, in) < min(len([]rune(in)), len([]rune(n))) {
-				found = []string{w}
+		for _, word := range words {
+			normalized := normalizeWord(word)
+			if levenshtein(normalized, typed) < min(len([]rune(typed)), len([]rune(normalized))) {
+				found = []string{word}
 				break
 			}
 		}
 	}
-	for i, w := range found {
-		found[i] = strconv.Quote(w)
+	for i, word := range found {
+		found[i] = strconv.Quote(word)
 	}
 	return found
 }
@@ -61,85 +61,85 @@ func didYouMean(suggestions []string) string {
 	return "\nDid you mean?  " + strings.Join(suggestions, "\n               ")
 }
 
-func normalizeWord(s string) string { return strings.ReplaceAll(strings.ToLower(s), "@", "") }
+func normalizeWord(word string) string { return strings.ReplaceAll(strings.ToLower(word), "@", "") }
 
-func jaro(s1, s2 string) float64 {
-	a, b := []rune(s1), []rune(s2)
-	if len(a) > len(b) {
-		a, b = b, a
+func jaro(first, second string) float64 {
+	shorter, longer := []rune(first), []rune(second)
+	if len(shorter) > len(longer) {
+		shorter, longer = longer, shorter
 	}
-	r := max(len(b)/2-1, 0)
-	flags1, flags2 := make([]bool, len(a)), make([]bool, len(b))
-	m := 0.0
-	for i := range a {
-		for j := max(i-r, 0); j <= i+r && j < len(b); j++ {
-			if !flags2[j] && a[i] == b[j] {
+	window := max(len(longer)/2-1, 0)
+	flags1, flags2 := make([]bool, len(shorter)), make([]bool, len(longer))
+	matches := 0.0
+	for i := range shorter {
+		for j := max(i-window, 0); j <= i+window && j < len(longer); j++ {
+			if !flags2[j] && shorter[i] == longer[j] {
 				flags1[i], flags2[j] = true, true
-				m++
+				matches++
 				break
 			}
 		}
 	}
-	if m == 0 {
+	if matches == 0 {
 		return 0
 	}
-	t, k := 0.0, 0
-	for i := range a {
+	transpositions, next := 0.0, 0
+	for i := range shorter {
 		if !flags1[i] {
 			continue
 		}
-		index := k
-		for j := k; j < len(b); j++ {
+		index := next
+		for j := next; j < len(longer); j++ {
 			index = j
 			if flags2[j] {
-				k = j + 1
+				next = j + 1
 				break
 			}
 		}
-		if a[i] != b[index] {
-			t++
+		if shorter[i] != longer[index] {
+			transpositions++
 		}
 	}
-	t = math.Floor(t / 2)
-	return (m/float64(len(a)) + m/float64(len(b)) + (m-t)/m) / 3
+	transpositions = math.Floor(transpositions / 2)
+	return (matches/float64(len(shorter)) + matches/float64(len(longer)) + (matches-transpositions)/matches) / 3
 }
 
-func jaroWinkler(s1, s2 string) float64 {
-	d := jaro(s1, s2)
-	if d <= 0.7 {
-		return d
+func jaroWinkler(first, second string) float64 {
+	similarity := jaro(first, second)
+	if similarity <= 0.7 {
+		return similarity
 	}
-	a, b := []rune(s1), []rune(s2)
+	firstRunes, secondRunes := []rune(first), []rune(second)
 	prefix := 0
-	for i := 0; i < len(a) && i < len(b) && i < 4 && a[i] == b[i]; i++ {
+	for i := 0; i < len(firstRunes) && i < len(secondRunes) && i < 4 && firstRunes[i] == secondRunes[i]; i++ {
 		prefix++
 	}
-	return d + float64(prefix)*0.1*(1-d)
+	return similarity + float64(prefix)*0.1*(1-similarity)
 }
 
-func levenshtein(s1, s2 string) int {
-	a, b := []rune(s1), []rune(s2)
-	if len(a) == 0 {
-		return len(b)
+func levenshtein(first, second string) int {
+	firstRunes, secondRunes := []rune(first), []rune(second)
+	if len(firstRunes) == 0 {
+		return len(secondRunes)
 	}
-	if len(b) == 0 {
-		return len(a)
+	if len(secondRunes) == 0 {
+		return len(firstRunes)
 	}
-	d := make([]int, len(b)+1)
-	for j := range d {
-		d[j] = j
+	row := make([]int, len(secondRunes)+1)
+	for j := range row {
+		row[j] = j
 	}
-	for i := 1; i <= len(a); i++ {
-		prev := d[0]
-		d[0] = i
-		for j := 1; j <= len(b); j++ {
+	for i := 1; i <= len(firstRunes); i++ {
+		prev := row[0]
+		row[0] = i
+		for j := 1; j <= len(secondRunes); j++ {
 			cost := 1
-			if a[i-1] == b[j-1] {
+			if firstRunes[i-1] == secondRunes[j-1] {
 				cost = 0
 			}
-			cur := min(d[j]+1, d[j-1]+1, prev+cost)
-			prev, d[j] = d[j], cur
+			cur := min(row[j]+1, row[j-1]+1, prev+cost)
+			prev, row[j] = row[j], cur
 		}
 	}
-	return d[len(b)]
+	return row[len(secondRunes)]
 }

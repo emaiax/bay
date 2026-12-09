@@ -4,92 +4,92 @@ import (
 	"context"
 
 	"github.com/emaiax/bay/internal/bay"
-	"github.com/emaiax/bay/internal/bay/workflow"
-	"github.com/emaiax/bay/internal/config"
-	"github.com/emaiax/bay/internal/pipeline"
+	"github.com/emaiax/bay/internal/bay/config"
+	"github.com/emaiax/bay/internal/workflow"
+	"github.com/emaiax/bay/internal/workflow/run"
 )
 
 // The commands that make a worktree or change what runs: dock, run, start, stop and link.
 
-func runDock(r *runner, ctx context.Context, opts *options, args []string) error {
-	return r.create(ctx, opts, workflow.BaysDock(), args[0])
+func runDock(runner *runner, ctx context.Context, opts *options, args []string) error {
+	return runner.create(ctx, opts, workflow.DockCreate, args[0])
 }
 
-func runRun(r *runner, ctx context.Context, opts *options, args []string) error {
-	return r.create(ctx, opts, workflow.BaysRun(), args[0])
+func runRun(runner *runner, ctx context.Context, opts *options, args []string) error {
+	return runner.create(ctx, opts, workflow.DockRun, args[0])
 }
 
 // create runs bay dock or bay run for branch, then reports the URLs and how to read the variables.
-func (r *runner) create(ctx context.Context, opts *options, flow pipeline.Pipeline[bay.State], branch string) error {
-	ws, err := r.workspace(ctx, opts)
+func (runner *runner) create(ctx context.Context, opts *options, flow run.Workflow, branch string) error {
+	hangar, err := runner.openHangar(ctx, opts)
 	if err != nil {
 		return err
 	}
-	answers, err := NewAnswers(ws.Config.Cargo, opts.strings["inherit"], opts.strings["inherits"], r.pick(ctx, opts, ws, nil), nil)
+	answers, err := bay.NewAnswers(hangar.Config.Cargo, opts.strings["inherit"], opts.strings["inherits"], runner.pick(ctx, opts, hangar, nil), nil)
 	if err != nil {
 		return err
 	}
-	st := r.newState(ws)
-	st.Branch, st.Answers, st.DryRun = branch, answers, opts.bools["dry-run"]
-	st.NoWait = !waits(opts, ws.Config)
-	if err := flow.Run(ctx, st); err != nil {
+	state := runner.newState(hangar)
+	state.Worktree.Branch, state.Hooks.Answers, state.DryRun = branch, answers, opts.bools["dry-run"]
+	state.Containers.NoWait = !waits(opts, hangar.Config)
+	if err := flow.Run(ctx, state); err != nil {
 		return err
 	}
-	return r.report(ctx, st)
+	return runner.report(ctx, state)
 }
 
 // report prints, once the steps ran for real, the URLs of the stack.
-func (r *runner) report(ctx context.Context, st *bay.State) error {
-	if st.DryRun {
+func (runner *runner) report(ctx context.Context, state *run.State) error {
+	if state.DryRun {
 		return nil
 	}
-	r.log.Hold()
-	return r.urls(ctx, st.Stack)
+	runner.log.Hold()
+	return runner.urls(ctx, state.Cargo)
 }
 
-func runStart(r *runner, ctx context.Context, opts *options, args []string) error {
-	st, err := r.stackState(ctx, opts, args)
+func runStart(runner *runner, ctx context.Context, opts *options, args []string) error {
+	state, err := runner.dockState(ctx, opts, args)
 	if err != nil {
 		return err
 	}
-	st.NoWait = !waits(opts, st.Workspace.Config)
-	if err := workflow.BaysStart().Run(ctx, st); err != nil {
+	state.Containers.NoWait = !waits(opts, state.Hangar.Config)
+	if err := workflow.DockStart.Run(ctx, state); err != nil {
 		return err
 	}
-	return r.report(ctx, st)
+	return runner.report(ctx, state)
 }
 
-func runStop(r *runner, ctx context.Context, opts *options, args []string) error {
-	st, err := r.stackState(ctx, opts, args)
+func runStop(runner *runner, ctx context.Context, opts *options, args []string) error {
+	state, err := runner.dockState(ctx, opts, args)
 	if err != nil {
 		return err
 	}
-	return workflow.ContainersStop().Run(ctx, st)
+	return workflow.ContainerStop.Run(ctx, state)
 }
 
-func runLink(r *runner, ctx context.Context, opts *options, args []string) error {
-	st, err := r.stackState(ctx, opts, args)
+func runLink(runner *runner, ctx context.Context, opts *options, args []string) error {
+	state, err := runner.dockState(ctx, opts, args)
 	if err != nil {
 		return err
 	}
-	return workflow.BaysLink().Run(ctx, st)
+	return workflow.DockLink.Run(ctx, state)
 }
 
 // waits says whether bay run or bay start waits for the containers: --wait or --no-wait, else containers.wait.
 func waits(opts *options, cfg config.Config) bool {
-	if v, given := opts.bools["wait"]; given {
-		return v
+	if value, given := opts.bools["wait"]; given {
+		return value
 	}
 	return cfg.ContainersWait
 }
 
-// stackState gives the state of a workflow over the stack of the branch in args, or of the checkout of cwd.
-func (r *runner) stackState(ctx context.Context, opts *options, args []string) (*bay.State, error) {
-	stack, err := r.stack(ctx, opts, args)
+// dockState gives the state of a workflow over the dock of the branch in args, or of the worktree of cwd.
+func (runner *runner) dockState(ctx context.Context, opts *options, args []string) (*run.State, error) {
+	cargo, err := runner.cargo(ctx, opts, args)
 	if err != nil {
 		return nil, err
 	}
-	st := r.newState(stack.Workspace)
-	st.Stack = stack
-	return st, nil
+	state := runner.newState(cargo.Hangar)
+	state.Cargo = cargo
+	return state, nil
 }

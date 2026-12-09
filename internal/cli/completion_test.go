@@ -26,7 +26,7 @@ func completions(t *testing.T, cwd string, args ...string) []string {
 }
 
 // A command that takes [BRANCH | DOCK] completes the branch and the dock of main and of each docked worktree.
-func TestCompletesTheCheckouts(t *testing.T) {
+func TestCompletesTheDocks(t *testing.T) {
 	main, _ := shop(t)
 	second := filepath.Join(main, ".worktrees", "feat-y")
 	if out, err := exec.Command("git", "-C", main, "worktree", "add", "-q", second, "-b", "feat/y").CombinedOutput(); err != nil {

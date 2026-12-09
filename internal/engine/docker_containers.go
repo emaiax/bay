@@ -18,67 +18,152 @@ func rows(out string) [][]string {
 	return rows
 }
 
-func cell(row []string, i int) string {
-	if i < len(row) {
-		return row[i]
+func cell(row []string, index int) string {
+	if index < len(row) {
+		return row[index]
 	}
 	return ""
 }
 
-func (d Docker) Containers(ctx context.Context) (map[string][]Container, error) {
+func (docker Docker) Containers(ctx context.Context) (map[string][]Container, error) {
 	// A literal \t: docker reads it as a tab, and the debug line shows it as typed.
 	format := `{{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.service"}}\t{{.State}}\t{{.Status}}`
-	out, err := d.run(ctx, "", nil, "ps", "-a", "--filter", "label=com.docker.compose.project", "--format", format)
+	out, err := docker.run(ctx, "", nil, "ps", "-a", "--filter", "label=com.docker.compose.project", "--format", format)
 	if err != nil {
 		return nil, err
 	}
 	byProject := map[string][]Container{}
-	for _, r := range rows(out) {
-		byProject[cell(r, 0)] = append(byProject[cell(r, 0)], Container{Service: cell(r, 1), State: cell(r, 2), Status: cell(r, 3)})
+	for _, row := range rows(out) {
+		byProject[cell(row, 0)] = append(byProject[cell(row, 0)], Container{Service: cell(row, 1), State: cell(row, 2), Status: cell(row, 3)})
 	}
 	return byProject, nil
 }
 
-func (d Docker) ContainerStates(ctx context.Context, project string) ([]ContainerState, error) {
+func (docker Docker) ContainerStates(ctx context.Context, project string) ([]ContainerState, error) {
+	return docker.states(ctx, project, true)
+}
+
+// states reads the containers of project with one docker ps, and with oom their OOM flag with one docker inspect
+func (docker Docker) states(ctx context.Context, project string, oom bool) ([]ContainerState, error) {
 	format := `{{.Label "com.docker.compose.service"}}\t{{.State}}\t{{.Status}}\t{{.ID}}`
-	out, err := d.run(ctx, "", nil, "ps", "-a", "--filter", projectLabel(project), "--format", format)
+	out, err := docker.run(ctx, "", nil, "ps", "-a", "--filter", projectLabel(project), "--format", format)
 	if err != nil {
 		return nil, err
 	}
 	list := rows(out)
-	slices.SortFunc(list, func(a, b []string) int { return slices.Compare(a, b) })
-	states := make([]ContainerState, 0, len(list))
-	for _, r := range list {
-		oom, err := d.run(ctx, "", nil, "inspect", "-f", "{{.State.OOMKilled}}", cell(r, 3))
-		if err != nil {
-			return nil, err
+	slices.SortFunc(list, func(left, right []string) int { return slices.Compare(left, right) })
+	states := make([]ContainerState, len(list))
+	ids := make([]string, len(list))
+	for i, row := range list {
+		states[i] = ContainerState{Service: cell(row, 0), State: cell(row, 1), Status: cell(row, 2)}
+		ids[i] = cell(row, 3)
+	}
+	if !oom || len(list) == 0 {
+		return states, nil
+	}
+	// docker inspect prints one line per ID, in the order of its arguments
+	flags, err := docker.run(ctx, "", nil, append([]string{"inspect", "-f", "{{.State.OOMKilled}}"}, ids...)...)
+	if err != nil {
+		return nil, err
+	}
+	for i, flag := range strings.Fields(flags) {
+		if i < len(states) {
+			states[i].OOM = flag == "true"
 		}
-		states = append(states, ContainerState{Service: cell(r, 0), State: cell(r, 1), Status: cell(r, 2),
-			OOM: strings.TrimSpace(oom) == "true"})
 	}
 	return states, nil
 }
 
-func (d Docker) Running(ctx context.Context, project, service string) ([]string, error) {
-	out, err := d.run(ctx, "", nil, "ps", "-q", "--filter", projectLabel(project),
-		"--filter", "label=com.docker.compose.service="+service, "--filter", "status=running")
+func (docker Docker) RunningServices(ctx context.Context, project string) (map[string][]string, error) {
+	format := `{{.Label "com.docker.compose.service"}}\t{{.Names}}`
+	out, err := docker.run(ctx, "", nil, "ps", "--format", format, "--filter", projectLabel(project),
+		"--filter", "status=running")
+	if err != nil {
+		return nil, err
+	}
+	running := map[string][]string{}
+	for _, row := range rows(out) {
+		running[cell(row, 0)] = append(running[cell(row, 0)], cell(row, 1))
+	}
+	return running, nil
+}
+
+func (docker Docker) ProjectContainers(ctx context.Context, project string) ([]string, error) {
+	out, err := docker.run(ctx, "", nil, "ps", "-a", "--filter", projectLabel(project), "--format", "{{.Names}}")
 	return strings.Fields(out), err
 }
 
-func (d Docker) ProjectContainers(ctx context.Context, project string) ([]string, error) {
-	out, err := d.run(ctx, "", nil, "ps", "-a", "--filter", projectLabel(project), "--format", "{{.Names}}")
+// projectIDs gives the IDs of every container of project, running or not
+func (docker Docker) projectIDs(ctx context.Context, project string) ([]string, error) {
+	out, err := docker.run(ctx, "", nil, "ps", "-aq", "--filter", projectLabel(project))
 	return strings.Fields(out), err
 }
 
-func (d Docker) ContainerCount(ctx context.Context, project string, up bool) (int, error) {
+func (docker Docker) ContainerCount(ctx context.Context, project string, running bool) (int, error) {
 	args := []string{"ps", "-a", "-q", "--filter", projectLabel(project)}
-	if up {
+	if running {
 		// Filters on one key match any of their values.
 		args = append(args, "--filter", "status=running", "--filter", "status=restarting", "--filter", "status=paused")
 	}
-	out, err := d.run(ctx, "", nil, args...)
+	out, err := docker.run(ctx, "", nil, args...)
 	if err != nil {
 		return 0, err
 	}
 	return len(strings.Fields(out)), nil
+}
+
+func (docker Docker) RemoveProject(ctx context.Context, project string) error {
+	containers, err := docker.projectIDs(ctx, project)
+	if err != nil {
+		return err
+	}
+	if len(containers) > 0 {
+		if err := docker.removeContainers(ctx, containers); err != nil {
+			return err
+		}
+	}
+	// By name: the ps filter of NetworkContainers matches no short ID.
+	out, err := docker.run(ctx, "", nil, "network", "ls", "--filter", projectLabel(project), "--format", "{{.Name}}")
+	if err != nil {
+		return err
+	}
+	for network := range strings.FieldsSeq(out) {
+		left, err := docker.NetworkContainers(ctx, network)
+		if err != nil {
+			return err
+		}
+		for _, container := range left {
+			if err := docker.Disconnect(ctx, network, container); err != nil {
+				return err
+			}
+		}
+		if _, err := docker.RemoveNetwork(ctx, network); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (docker Docker) removeContainers(ctx context.Context, containers []string) (err error) {
+	defer docker.did("rm", count(containers))(&err)
+	_, err = docker.run(ctx, "", nil, append([]string{"rm", "-f", "-v"}, containers...)...)
+	return err
+}
+
+func (docker Docker) Stop(ctx context.Context, containers []string) (err error) {
+	if len(containers) == 0 {
+		return nil
+	}
+	defer docker.did("stop", count(containers))(&err)
+	_, err = docker.run(ctx, "", nil, append([]string{"stop"}, containers...)...)
+	return err
+}
+
+func (docker Docker) Start(ctx context.Context, containers []string) (err error) {
+	if len(containers) == 0 {
+		return nil
+	}
+	defer docker.did("start", count(containers))(&err)
+	_, err = docker.run(ctx, "", nil, append([]string{"start"}, containers...)...)
+	return err
 }

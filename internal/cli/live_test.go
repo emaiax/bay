@@ -13,24 +13,24 @@ import (
 // and the engine line of the same call does not print again.
 func TestLogComposeCallHeadsItsOutput(t *testing.T) {
 	var out bytes.Buffer
-	l := NewLog(&out, &out, "info", false, false)
-	l.tree = true
-	at := l.start
-	l.now = func() time.Time { at = at.Add(time.Second); return at }
-	l.Begin("containers start")
-	l.Step("containers start", "docker compose up -d --wait")
-	l.Calling("docker", "compose up", "orbit-feat-x")
-	event, done := l.Progress("orbit-feat-x")
+	log := newLog(&out, &out, "info", false, false)
+	log.tree = true
+	start := log.start
+	log.now = func() time.Time { start = start.Add(time.Second); return start }
+	log.Begin("container start")
+	log.Step("container start", "docker compose up -d --wait")
+	log.Calling("docker", "compose up", "orbit-feat-x")
+	event, done := log.Progress("orbit-feat-x")
 	event(engine.ComposeLine{ID: "Container orbit-feat-x-bridge-1", Status: "Working", Text: "Waiting"})
 	event(engine.ComposeLine{ID: "Container orbit-feat-x-probe-1", Status: "Working", Text: "Waiting"})
 	event(engine.ComposeLine{Message: "container orbit-feat-x-probe-1 exited (0)", Level: "error"})
 	event(engine.ComposeLine{Message: "container orbit-feat-x-other-1 exited (0)", Level: "error"})
 	event(engine.ComposeLine{ID: "Container orbit-feat-x-bridge-1", Status: "Done", Text: "Healthy"})
 	done()
-	l.Engine("docker", "compose up", "orbit-feat-x", 3*time.Second)
-	l.Step("containers start", "1 of 2 containers up in 3s")
-	l.End("containers start", 3*time.Second, nil)
-	want := "containers\n  ✓ start              docker compose up -d --wait\n" +
+	log.Engine("docker", "compose up", "orbit-feat-x", 3*time.Second)
+	log.Step("container start", "1 of 2 containers up in 3s")
+	log.End("container start", 3*time.Second, nil)
+	want := "container\n  ✓ start              docker compose up -d --wait\n" +
 		"    ↳ docker compose up orbit-feat-x  4.0s\n" +
 		"      · container orbit-feat-x-other-1 exited (0)\n" +
 		"      · bridge  Healthy  2.0s\n" +
@@ -45,25 +45,25 @@ func TestLogComposeCallHeadsItsOutput(t *testing.T) {
 // its place, and the next tick draws it again.
 func TestLogLiveLine(t *testing.T) {
 	var out bytes.Buffer
-	l := NewLog(&out, &out, "info", false, false)
-	l.tree = true
-	l.Begin("cargo copy volumes")
-	l.Calling("docker", "volume copy", "orbit_terra_data to orbit-feat-x_terra_data")
-	l.living(func(lv *liveLine) {
-		lv.since, lv.callSince = time.Now().Add(-5*time.Second), time.Now().Add(-2*time.Second)
-		l.drawLive()
+	log := newLog(&out, &out, "info", false, false)
+	log.tree = true
+	log.Begin("cargo copy volumes")
+	log.Calling("docker", "volume copy", "orbit_terra_data to orbit-feat-x_terra_data")
+	log.living(func(live *liveLine) {
+		live.since, live.callSince = time.Now().Add(-5*time.Second), time.Now().Add(-2*time.Second)
+		log.drawLive()
 	})
 	if got, want := out.String(), "\r\x1b[K  ⠋ cargo copy volumes  ↳ docker volume copy orbit_terra_data to "+
 		"orbit-feat-x_terra_data  2.0s"; got != want {
 		t.Errorf("live line %q, want %q", got, want)
 	}
 	out.Reset()
-	l.Step("cargo copy volumes", "orbit_terra_data to orbit-feat-x_terra_data")
+	log.Step("cargo copy volumes", "orbit_terra_data to orbit-feat-x_terra_data")
 	if got := out.String(); !strings.HasPrefix(got, "\r\x1b[Kcargo\n") {
 		t.Errorf("the line after the live one %q, want it to clear the live line first", got)
 	}
 	out.Reset()
-	l.living(func(*liveLine) { l.drawLive() })
+	log.living(func(*liveLine) { log.drawLive() })
 	if got := out.String(); !strings.HasPrefix(got, "\r\x1b[K    ⠋ ") {
 		t.Errorf("live line under the line of the step %q", got)
 	}
@@ -72,17 +72,17 @@ func TestLogLiveLine(t *testing.T) {
 // A step under waitBefore, or while a question draws on the screen, shows no live line.
 func TestLogLiveLineWaits(t *testing.T) {
 	var out bytes.Buffer
-	l := NewLog(&out, &out, "info", false, false)
-	l.Begin("worktree create")
-	l.living(func(*liveLine) { l.drawLive() })
-	l.living(func(lv *liveLine) { lv.since = time.Now().Add(-time.Second) })
-	l.Pause()
-	l.living(func(*liveLine) { l.drawLive() })
+	log := newLog(&out, &out, "info", false, false)
+	log.Begin("worktree create")
+	log.living(func(*liveLine) { log.drawLive() })
+	log.living(func(live *liveLine) { live.since = time.Now().Add(-time.Second) })
+	log.Pause()
+	log.living(func(*liveLine) { log.drawLive() })
 	if out.Len() != 0 {
 		t.Errorf("drew %q", out.String())
 	}
-	l.Resume()
-	l.living(func(*liveLine) { l.drawLive() })
+	log.Resume()
+	log.living(func(*liveLine) { log.drawLive() })
 	if out.Len() == 0 {
 		t.Error("drew nothing once resumed")
 	}
@@ -92,12 +92,12 @@ func TestLogLiveLineWaits(t *testing.T) {
 // ups of ComposeUp, takes its place first.
 func TestLogComposeLineGivesWayToTheLog(t *testing.T) {
 	var out bytes.Buffer
-	l := NewLog(&out, &out, "info", false, false)
-	l.tree, l.live = true, true
-	l.Begin("containers start")
-	l.Step("containers start", "docker compose up -d --wait")
-	l.Calling("docker", "compose up", "p")
-	event, done := l.Progress("p")
+	log := newLog(&out, &out, "info", false, false)
+	log.tree, log.live = true, true
+	log.Begin("container start")
+	log.Step("container start", "docker compose up -d --wait")
+	log.Calling("docker", "compose up", "p")
+	event, done := log.Progress("p")
 	defer done()
 	out.Reset()
 	event(engine.ComposeLine{ID: "Container p-web-1", Status: "Working", Text: "Waiting"})
@@ -109,7 +109,7 @@ func TestLogComposeLineGivesWayToTheLog(t *testing.T) {
 		t.Errorf("live line %q, want the error in it", got)
 	}
 	out.Reset()
-	l.Info("bay: docker ps -a")
+	log.Info("bay: docker ps -a")
 	if got := out.String(); !strings.HasPrefix(got, "\r\x1b[Kbay: docker ps -a\n") {
 		t.Errorf("log line %q, want it to clear the live line first", got)
 	}
@@ -118,20 +118,20 @@ func TestLogComposeLineGivesWayToTheLog(t *testing.T) {
 // A call that ended with nothing to report leaves the live line, and an action that ends gives the line back to the
 // one around it, with its own time and under its own line.
 func TestLogLiveLineFollowsTheActions(t *testing.T) {
-	l := NewLog(&bytes.Buffer{}, &bytes.Buffer{}, "info", false, false)
-	l.tree = true
-	l.Begin("prune feat-x")
-	l.Step("prune feat-x", "1 worktree")
-	outer := l.lv.since
-	l.Begin("network create")
-	l.Calling("docker", "network create", "p_bay")
-	l.Ended()
-	if l.lv.call != "" || l.calling != nil {
-		t.Errorf("call %q still shown after Ended", l.lv.call)
+	log := newLog(&bytes.Buffer{}, &bytes.Buffer{}, "info", false, false)
+	log.tree = true
+	log.Begin("prune feat-x")
+	log.Step("prune feat-x", "1 worktree")
+	outer := log.lv.since
+	log.Begin("network create")
+	log.Calling("docker", "network create", "p_bay")
+	log.Ended()
+	if log.lv.call != "" || log.calling != nil {
+		t.Errorf("call %q still shown after Ended", log.lv.call)
 	}
-	l.End("network create", time.Millisecond, nil)
-	if l.lv.label != "prune feat-x" || !l.lv.open || !l.lv.since.Equal(outer) {
-		t.Errorf("live line %q open %v since %v, want prune feat-x, open, since %v", l.lv.label, l.lv.open, l.lv.since,
+	log.End("network create", time.Millisecond, nil)
+	if log.lv.label != "prune feat-x" || !log.lv.open || !log.lv.since.Equal(outer) {
+		t.Errorf("live line %q open %v since %v, want prune feat-x, open, since %v", log.lv.label, log.lv.open, log.lv.since,
 			outer)
 	}
 }
@@ -139,18 +139,18 @@ func TestLogLiveLineFollowsTheActions(t *testing.T) {
 // Once an action inside it printed, the live line of the outer action comes back at the indent of a step, as its line is
 // no longer the last one, and under its line again once it prints.
 func TestLogLiveLineAfterANestedActionThatPrinted(t *testing.T) {
-	l := NewLog(&bytes.Buffer{}, &bytes.Buffer{}, "info", false, false)
-	l.tree = true
-	l.Begin("prune feat-x")
-	l.Step("prune feat-x", "1 worktree")
-	l.Begin("network remove")
-	l.Step("network remove", "orbit-feat-x_bay")
-	l.End("network remove", time.Millisecond, nil)
-	if l.lv.label != "prune feat-x" || l.lv.open {
-		t.Errorf("live line %q open %v, want prune feat-x at the indent of a step", l.lv.label, l.lv.open)
+	log := newLog(&bytes.Buffer{}, &bytes.Buffer{}, "info", false, false)
+	log.tree = true
+	log.Begin("prune feat-x")
+	log.Step("prune feat-x", "1 worktree")
+	log.Begin("network remove")
+	log.Step("network remove", "orbit-feat-x_bay")
+	log.End("network remove", time.Millisecond, nil)
+	if log.lv.label != "prune feat-x" || log.lv.open {
+		t.Errorf("live line %q open %v, want prune feat-x at the indent of a step", log.lv.label, log.lv.open)
 	}
-	l.Step("prune feat-x", "2 worktrees")
-	if !l.lv.open {
+	log.Step("prune feat-x", "2 worktrees")
+	if !log.lv.open {
 		t.Error("live line not under the line the outer action printed again")
 	}
 }

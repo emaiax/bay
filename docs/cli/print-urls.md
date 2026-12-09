@@ -1,6 +1,6 @@
 # bay print-urls
 
-`bay print-urls [<branch> | <dock>]` prints the URLs of a checkout, by service. Behavior: `docs/spec/commands.md`, section `bay print-urls`.
+`bay print-urls [<branch> | <dock>]` prints the URLs of a worktree, by service. Behavior: `docs/spec/commands.md`, section `bay print-urls`.
 
 ## Example with orbit
 
@@ -62,7 +62,7 @@ dock: develop (main), host: orbit.localhost
 
 Exit code: 0. A service with two ports, such as `survey-north`, names itself on the first line only.
 
-The number of the dock names the same checkout as its branch, so `1` prints the URLs of `feat/warp-drive`:
+The number of the dock names the same worktree as its branch, so `1` prints the URLs of `feat/warp-drive`:
 
 ```console
 $ bay print-urls 1
@@ -79,14 +79,14 @@ Exit code: 0. Every command that takes a branch takes a dock too, and `0` is mai
 
 ## Entry
 
-The Cobra command `print-urls` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and prints the lines of `cli.URLs`, with no workflow, as `bay env` does. With no TCP port, it logs `<BAY_PROJECT> publishes no TCP port`. Cobra registers it as `print-urls`.
+The Cobra command `print-urls` in `internal/cli` loads the `bay.Cargo` with the `cargo` method of `internal/cli/target.go` and prints the lines of `cli.urls`, with no workflow, as `bay env` does. With no TCP port, it logs `<BAY_PROJECT> publishes no TCP port`. Cobra registers it as `print-urls`.
 
 ## How a URL is built
 
 ```mermaid
 flowchart LR
-  compose["docker compose config<br/>of the checkout"] --> port["a TCP port of sol<br/>published 13000, container port 3000"]
-  port --> shift["13000 plus the offset of the checkout"]
+  compose["docker compose config<br/>of the worktree"] --> port["a TCP port of sol<br/>published 13000, container port 3000"]
+  port --> shift["13000 plus the offset of the worktree"]
   shift --> url["http://feat-warp-drive.orbit.localhost:port"]
   compose --> source["a service shared from a dock"]
   source --> there["its port and host in that dock"]
@@ -97,12 +97,12 @@ flowchart LR
 
 ## What prints
 
-No step runs. `cli.URLs` prints `<branch>, dock <n>, <BAY_HOST>`, then one line per TCP port the checkout publishes, from `bay.Stack.Links`. A service in mode `share` from main is not here. One shared from a dock is, with the port and the host of that dock, from `bay.Stack.PortSources`.
+No step runs. `cli.urls` prints `dock: <branch>, host: <BAY_HOST>`, with ` (main)` after the branch of main, then a blank line and one line per TCP port the worktree publishes, from `bay.Cargo.Links`. A service in mode `share` from main is not here. One shared from a dock is, with the port and the host of that dock, from `bay.Cargo.PortSources`.
 
 ## Types
 
-| Type               | Used for                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| `bay.Stack`        | `Links`: service, container port and URL, from the Compose files without the override and the dock |
-| `cli.URLs`         | The heading and one line per port                                                                  |
-| `compose.Override` | `TCPPorts`, the TCP ports the checkout publishes, shifted by the dock                              |
+| Type            | Used for                                                                                           |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `bay.Cargo`     | `Links`: service, container port and URL, from the Compose files without the override and the dock |
+| `cli.urls`      | The heading and one line per port                                                                  |
+| `dock.Override` | `TCPPorts`, the TCP ports the worktree publishes, shifted by the dock                              |

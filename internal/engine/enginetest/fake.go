@@ -7,26 +7,23 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/emaiax/bay/internal/compose"
 	"github.com/emaiax/bay/internal/engine"
+	"github.com/emaiax/bay/internal/engine/compose/parser"
 )
 
 // Fake answers from its fields and records each call in Calls, as "method arg arg".
 type Fake struct {
 	// Configs is the docker compose config JSON by project.
-	Configs    map[string]string
-	All        map[string][]engine.Container
-	States     map[string][]engine.ContainerState
+	Configs map[string]string
+	// Projects gives the containers of each project. Containers, ContainerStates, ContainerCount, RunningServices
+	// and ProjectContainers all read them, so no two can disagree
+	Projects   map[string][]Container
 	Sizes      map[string]int64
 	VolumeList []string
-	// RunningIDs gives the running containers of each "project/service".
-	RunningIDs map[string][]string
 	// Networks holds the networks that exist, and Connected each "network container" connected.
 	Networks  []string
 	Connected []string
-	// Names gives the container names of each project, Labeled the volumes by project label, and Attached the
-	// containers on each network.
-	Names    map[string][]string
+	// Labeled gives the volumes by project label, and Attached the containers on each network
 	Labeled  map[string][]string
 	Attached map[string][]string
 	// Missing gives, by project, each network that no longer exists with the containers that still name it.
@@ -42,180 +39,225 @@ type Fake struct {
 
 var _ engine.Engine = (*Fake)(nil)
 
-func (f *Fake) record(method string, args ...string) {
-	f.Calls = append(f.Calls, strings.TrimSpace(method+" "+strings.Join(args, " ")))
+// Container is one container of a project of the fake
+type Container struct {
+	Name, Service, State, Status string
+	OOM                          bool
 }
 
-func (f *Fake) unset(project string, names []string) {
-	if f.Unset == nil {
-		f.Unset = map[string][]string{}
+// Running gives the running container name of service
+func Running(name, service string) Container {
+	return Container{Name: name, Service: service, State: "running"}
+}
+
+func (fake *Fake) record(method string, args ...string) {
+	fake.Calls = append(fake.Calls, strings.TrimSpace(method+" "+strings.Join(args, " ")))
+}
+
+func (fake *Fake) unset(project string, names []string) {
+	if fake.Unset == nil {
+		fake.Unset = map[string][]string{}
 	}
-	f.Unset[project] = names
+	fake.Unset[project] = names
 }
 
-func (f *Fake) ComposeConfig(_ context.Context, project, dir, file string, _ []string) (compose.Compose, error) {
-	f.record("ComposeConfig", project, dir, file)
-	data, ok := f.Configs[project]
+func (fake *Fake) ComposeConfig(_ context.Context, project, dir, file string, _ []string) (parser.Compose, error) {
+	fake.record("ComposeConfig", project, dir, file)
+	if err := fake.Fail["ComposeConfig"]; err != nil {
+		return parser.Compose{}, err
+	}
+	data, ok := fake.Configs[project]
 	if !ok {
-		return compose.Compose{}, fmt.Errorf("no config for %s", project)
+		return parser.Compose{}, fmt.Errorf("no config for %s", project)
 	}
-	return compose.Parse([]byte(data))
+	return parser.Parse([]byte(data))
 }
 
-func (f *Fake) PlainComposeConfig(_ context.Context, dir string) (compose.Compose, error) {
-	f.record("PlainComposeConfig", dir)
-	return compose.Parse([]byte(f.Configs[""]))
+func (fake *Fake) PlainComposeConfig(_ context.Context, dir string) (parser.Compose, error) {
+	fake.record("PlainComposeConfig", dir)
+	if err := fake.Fail["PlainComposeConfig"]; err != nil {
+		return parser.Compose{}, err
+	}
+	return parser.Parse([]byte(fake.Configs[""]))
 }
 
-func (f *Fake) Containers(context.Context) (map[string][]engine.Container, error) {
-	f.record("Containers")
-	return f.All, nil
-}
-
-func (f *Fake) ContainerStates(_ context.Context, project string) ([]engine.ContainerState, error) {
-	f.record("ContainerStates", project)
-	return f.States[project], nil
-}
-
-func (f *Fake) ContainerCount(_ context.Context, project string, up bool) (int, error) {
-	f.record("ContainerCount", project)
-	n := 0
-	for _, s := range f.States[project] {
-		if !up || s.State == "running" || s.State == "restarting" || s.State == "paused" {
-			n++
+func (fake *Fake) Containers(context.Context) (map[string][]engine.Container, error) {
+	fake.record("Containers")
+	if err := fake.Fail["Containers"]; err != nil {
+		return nil, err
+	}
+	all := map[string][]engine.Container{}
+	for project, containers := range fake.Projects {
+		for _, container := range containers {
+			all[project] = append(all[project], engine.Container{Service: container.Service, State: container.State,
+				Status: container.Status})
 		}
 	}
-	return n, f.Fail["ContainerCount"]
+	return all, nil
 }
 
-func (f *Fake) Running(_ context.Context, project, service string) ([]string, error) {
-	f.record("Running", project, service)
-	return f.RunningIDs[project+"/"+service], f.Fail["Running"]
-}
-
-func (f *Fake) ComposeUp(_ context.Context, project, dir string, unset []string, services ...string) error {
-	f.record("ComposeUp", append([]string{project, dir}, services...)...)
-	f.unset(project, unset)
-	return f.Fail["ComposeUp"]
-}
-
-func (f *Fake) ComposeUpNoWait(_ context.Context, project, dir string, unset []string) error {
-	f.record("ComposeUpNoWait", project, dir)
-	f.unset(project, unset)
-	return f.Fail["ComposeUpNoWait"]
-}
-
-func (f *Fake) ComposeStop(_ context.Context, project, dir string, unset []string) error {
-	f.record("ComposeStop", project, dir)
-	f.unset(project, unset)
-	return f.Fail["ComposeStop"]
-}
-
-func (f *Fake) Stop(_ context.Context, containers []string) error {
-	f.record("Stop", containers...)
-	return f.Fail["Stop"]
-}
-
-func (f *Fake) Start(_ context.Context, containers []string) error {
-	f.record("Start", containers...)
-	return f.Fail["Start"]
-}
-
-func (f *Fake) CreateVolume(_ context.Context, name, project, key string) error {
-	f.record("CreateVolume", name, project, key)
-	return f.Fail["CreateVolume"]
-}
-
-func (f *Fake) CopyVolume(_ context.Context, from, to string) error {
-	f.record("CopyVolume", from, to)
-	return f.Fail["CopyVolume"]
-}
-
-func (f *Fake) CreateNetwork(_ context.Context, network string) (bool, error) {
-	f.record("CreateNetwork", network)
-	if slices.Contains(f.Networks, network) {
-		return false, f.Fail["CreateNetwork"]
+func (fake *Fake) ContainerStates(_ context.Context, project string) ([]engine.ContainerState, error) {
+	fake.record("ContainerStates", project)
+	if err := fake.Fail["ContainerStates"]; err != nil {
+		return nil, err
 	}
-	f.Networks = append(f.Networks, network)
-	return true, f.Fail["CreateNetwork"]
+	var states []engine.ContainerState
+	for _, container := range fake.Projects[project] {
+		states = append(states, engine.ContainerState{Service: container.Service, State: container.State,
+			Status: container.Status, OOM: container.OOM})
+	}
+	return states, nil
 }
 
-func (f *Fake) Connect(_ context.Context, network, container string, aliases []string) (bool, error) {
-	f.record("Connect", append([]string{network, container}, aliases...)...)
+func (fake *Fake) ContainerCount(_ context.Context, project string, running bool) (int, error) {
+	fake.record("ContainerCount", project)
+	count := 0
+	for _, container := range fake.Projects[project] {
+		if !running || container.State == "running" || container.State == "restarting" || container.State == "paused" {
+			count++
+		}
+	}
+	return count, fake.Fail["ContainerCount"]
+}
+
+func (fake *Fake) RunningServices(_ context.Context, project string) (map[string][]string, error) {
+	fake.record("RunningServices", project)
+	running := map[string][]string{}
+	for _, container := range fake.Projects[project] {
+		if container.State == "running" {
+			running[container.Service] = append(running[container.Service], container.Name)
+		}
+	}
+	return running, fake.Fail["RunningServices"]
+}
+
+func (fake *Fake) ComposeUp(_ context.Context, project, dir string, unset []string, services ...string) error {
+	fake.record("ComposeUp", append([]string{project, dir}, services...)...)
+	fake.unset(project, unset)
+	return fake.Fail["ComposeUp"]
+}
+
+func (fake *Fake) ComposeUpNoWait(_ context.Context, project, dir string, unset []string) error {
+	fake.record("ComposeUpNoWait", project, dir)
+	fake.unset(project, unset)
+	return fake.Fail["ComposeUpNoWait"]
+}
+
+func (fake *Fake) ComposeStop(_ context.Context, project, dir string, unset []string) error {
+	fake.record("ComposeStop", project, dir)
+	fake.unset(project, unset)
+	return fake.Fail["ComposeStop"]
+}
+
+func (fake *Fake) Stop(_ context.Context, containers []string) error {
+	fake.record("Stop", containers...)
+	return fake.Fail["Stop"]
+}
+
+func (fake *Fake) Start(_ context.Context, containers []string) error {
+	fake.record("Start", containers...)
+	return fake.Fail["Start"]
+}
+
+func (fake *Fake) CreateVolume(_ context.Context, name, project, key string) error {
+	fake.record("CreateVolume", name, project, key)
+	return fake.Fail["CreateVolume"]
+}
+
+func (fake *Fake) CopyVolume(_ context.Context, from, into string) error {
+	fake.record("CopyVolume", from, into)
+	return fake.Fail["CopyVolume"]
+}
+
+func (fake *Fake) CreateNetwork(_ context.Context, network string) (bool, error) {
+	fake.record("CreateNetwork", network)
+	if slices.Contains(fake.Networks, network) {
+		return false, fake.Fail["CreateNetwork"]
+	}
+	fake.Networks = append(fake.Networks, network)
+	return true, fake.Fail["CreateNetwork"]
+}
+
+func (fake *Fake) Connect(_ context.Context, network, container string, aliases []string) (bool, error) {
+	fake.record("Connect", append([]string{network, container}, aliases...)...)
 	key := network + " " + container
-	if slices.Contains(f.Connected, key) {
-		return false, f.Fail["Connect"]
+	if slices.Contains(fake.Connected, key) {
+		return false, fake.Fail["Connect"]
 	}
-	f.Connected = append(f.Connected, key)
-	return true, f.Fail["Connect"]
+	fake.Connected = append(fake.Connected, key)
+	return true, fake.Fail["Connect"]
 }
 
-func (f *Fake) ProjectContainers(_ context.Context, project string) ([]string, error) {
-	f.record("ProjectContainers", project)
-	return f.Names[project], nil
-}
-
-func (f *Fake) Volumes(context.Context) ([]string, error) {
-	f.record("Volumes")
-	return f.VolumeList, f.Fail["Volumes"]
-}
-
-func (f *Fake) VolumeSizes(context.Context) (map[string]int64, error) {
-	f.record("VolumeSizes")
-	return f.Sizes, nil
-}
-
-func (f *Fake) ComposeDown(_ context.Context, project, dir string, unset []string) error {
-	f.record("ComposeDown", project, dir)
-	f.unset(project, unset)
-	return f.Fail["ComposeDown"]
-}
-
-func (f *Fake) RemoveProject(_ context.Context, project string) error {
-	f.record("RemoveProject", project)
-	return f.Fail["RemoveProject"]
-}
-
-func (f *Fake) ProjectVolumes(_ context.Context, project string) ([]string, error) {
-	f.record("ProjectVolumes", project)
-	return f.Labeled[project], nil
-}
-
-func (f *Fake) RemoveVolume(_ context.Context, name string) error {
-	f.record("RemoveVolume", name)
-	return f.Fail["RemoveVolume"]
-}
-
-func (f *Fake) NetworkContainers(_ context.Context, network string) ([]string, error) {
-	f.record("NetworkContainers", network)
-	return f.Attached[network], nil
-}
-
-func (f *Fake) MissingNetworks(_ context.Context, project string) (map[string][]string, error) {
-	f.record("MissingNetworks", project)
-	return f.Missing[project], f.Fail["MissingNetworks"]
-}
-
-func (f *Fake) Disconnect(_ context.Context, network, container string) error {
-	f.record("Disconnect", network, container)
-	return f.Fail["Disconnect"]
-}
-
-func (f *Fake) RemoveNetwork(_ context.Context, network string) (bool, error) {
-	f.record("RemoveNetwork", network)
-	i := slices.Index(f.Networks, network)
-	if i >= 0 {
-		f.Networks = slices.Delete(f.Networks, i, i+1)
+func (fake *Fake) ProjectContainers(_ context.Context, project string) ([]string, error) {
+	fake.record("ProjectContainers", project)
+	var names []string
+	for _, container := range fake.Projects[project] {
+		names = append(names, container.Name)
 	}
-	return i >= 0, f.Fail["RemoveNetwork"]
+	return names, fake.Fail["ProjectContainers"]
 }
 
-func (f *Fake) Events(_ context.Context, since, until string, fn func(engine.Event) error) error {
-	f.record("Events", since, until)
-	for _, e := range f.EventList {
-		if err := fn(e); err != nil {
+func (fake *Fake) Volumes(context.Context) ([]string, error) {
+	fake.record("Volumes")
+	return fake.VolumeList, fake.Fail["Volumes"]
+}
+
+func (fake *Fake) VolumeSizes(context.Context) (map[string]int64, error) {
+	fake.record("VolumeSizes")
+	return fake.Sizes, fake.Fail["VolumeSizes"]
+}
+
+func (fake *Fake) ComposeDown(_ context.Context, project, dir string, unset []string) error {
+	fake.record("ComposeDown", project, dir)
+	fake.unset(project, unset)
+	return fake.Fail["ComposeDown"]
+}
+
+func (fake *Fake) RemoveProject(_ context.Context, project string) error {
+	fake.record("RemoveProject", project)
+	return fake.Fail["RemoveProject"]
+}
+
+func (fake *Fake) ProjectVolumes(_ context.Context, project string) ([]string, error) {
+	fake.record("ProjectVolumes", project)
+	return fake.Labeled[project], fake.Fail["ProjectVolumes"]
+}
+
+func (fake *Fake) RemoveVolume(_ context.Context, name string) error {
+	fake.record("RemoveVolume", name)
+	return fake.Fail["RemoveVolume"]
+}
+
+func (fake *Fake) NetworkContainers(_ context.Context, network string) ([]string, error) {
+	fake.record("NetworkContainers", network)
+	return fake.Attached[network], fake.Fail["NetworkContainers"]
+}
+
+func (fake *Fake) MissingNetworks(_ context.Context, project string) (map[string][]string, error) {
+	fake.record("MissingNetworks", project)
+	return fake.Missing[project], fake.Fail["MissingNetworks"]
+}
+
+func (fake *Fake) Disconnect(_ context.Context, network, container string) error {
+	fake.record("Disconnect", network, container)
+	return fake.Fail["Disconnect"]
+}
+
+func (fake *Fake) RemoveNetwork(_ context.Context, network string) (bool, error) {
+	fake.record("RemoveNetwork", network)
+	index := slices.Index(fake.Networks, network)
+	if index >= 0 {
+		fake.Networks = slices.Delete(fake.Networks, index, index+1)
+	}
+	return index >= 0, fake.Fail["RemoveNetwork"]
+}
+
+func (fake *Fake) Events(_ context.Context, since, until string, handle func(engine.Event) error) error {
+	fake.record("Events", since, until)
+	for _, event := range fake.EventList {
+		if err := handle(event); err != nil {
 			return err
 		}
 	}
-	return f.Fail["Events"]
+	return fake.Fail["Events"]
 }

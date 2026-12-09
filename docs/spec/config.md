@@ -44,7 +44,7 @@ The schema and `bay` also differ in two edge cases:
 | A `files` path with a `..` segment that stays inside the repo, such as `a/../b` | Rejects                                         | Accepts |
 | `version: 1.0`                                                                  | Accepts: JSON Schema counts it as the integer 1 | Rejects |
 
-`internal/config/contract_test.go` validates the examples in `docs/spec/examples.md` and `README.md`, plus valid and invalid fixtures, against both the schema and `bay`.
+`internal/bay/config/contract_test.go` validates the examples in `docs/spec/examples.md` and `README.md`, plus valid and invalid fixtures, against both the schema and `bay`.
 
 ## Top-level keys
 
@@ -95,7 +95,7 @@ The schema and `bay` also differ in two edge cases:
    - The new volume gets `com.docker.compose.project` and `com.docker.compose.volume` labels.
    - A volume with a fixed `name:` shared between main and the worktree exits 1 before stopping main.
    - If main does not have the volume yet, `bay` does not copy it (avoiding `docker run` creating an empty volume in main): it counts as fresh and logs `[fresh] <volume>: not in main`.
-   - `cargo copy volumes` summarizes copied and fresh volumes (for example `6 copied from main, 5 fresh that compose up creates`) and names each one (`[copied] terra_data`, `[fresh] hangar_data`). A fresh volume is any volume in the worktree's Compose config that is not external, not `share`, not copied and not already in Docker (including `skip` volumes, since Compose still creates them for `scale: 0` services). With neither kind, the step skips with `no volume`. `--dry-run` plans only copies, since the worktree does not exist yet.
+   - `cargo copy volumes` summarizes copied and fresh volumes (for example `6 copied from main, 5 fresh that compose up creates`) and names each one (`[copied] terra_data`, `[fresh] hangar_data`). The containers of main that use a volume it copies stop during the copy: the line `stop <n> containers of main during the copy` names each one as `[stopped] <name>`, and `start <n> containers of main again` as `[running] <name>`. A fresh volume is any volume in the worktree's Compose config that is not external, not `share`, not copied and not already in Docker (including `skip` volumes, since Compose still creates them for `scale: 0` services). With neither kind, the step skips with `no volume`. `--dry-run` plans only copies, since the worktree does not exist yet.
 4. **Files and globs**:
    - An existing file in the worktree is kept for `share` and plain `copy`; a `dotenv: true` file is rewritten by `bay dock` and `bay reset`.
    - Globs resolve in main, match dotfiles, and exclude directories, `.git` and `.worktrees/`.

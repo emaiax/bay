@@ -11,7 +11,7 @@
   /* papaya-dark, from anota Sources/AnotaCore/Theme/ThemePalettes.swift. One look on purpose: no light variant. */
   color-scheme: dark;
   --bg: #161917; --surface: #1F2420; --ink: #FBE9D7; --muted: #A3A99D; --line: #2F3530; --accent: #FF8A4C; --accent-soft: #3A2619;
-  --r-bays: #FBE9D7; --r-worktree: #A6C25A; --r-cargo: #FFC46B; --r-stack: #F28AA0; --r-network: #7CC4BC; --r-containers: #6FC796; --r-prune: #FF6A4D; --r-list: #A3A99D;
+  --r-bays: #FBE9D7; --r-worktree: #A6C25A; --r-cargo: #FFC46B; --r-dock: #00D7AF; --r-network: #7CC4BC; --r-containers: #6FC796;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -71,8 +71,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .grp[data-res] { color: var(--r); font-weight: 600; }
 .mk.wf { border-radius: 50%; }
 .mk.read { background: transparent; }
-[data-res="Worktree"] { --r: var(--r-worktree); } [data-res="Cargo"] { --r: var(--r-cargo); } [data-res="Stack"] { --r: var(--r-stack); }
-[data-res="Network"] { --r: var(--r-network); } [data-res="Containers"] { --r: var(--r-containers); } [data-res="Prune"] { --r: var(--r-prune); } [data-res="List"] { --r: var(--r-list); }
+[data-res="Worktree"] { --r: var(--r-worktree); } [data-res="Cargo"] { --r: var(--r-cargo); } [data-res="Dock"] { --r: var(--r-dock); }
+[data-res="Network"] { --r: var(--r-network); } [data-res="Containers"] { --r: var(--r-containers); }
 .has-sel .node { opacity: 0.38; }
 .has-sel .node.on { opacity: 1; border-color: var(--muted); }
 .has-sel .node.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--r), 0 0 0 1px var(--accent); }
@@ -113,7 +113,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
 <div class="wrap">
   <header>
     <h1><span>bay</span> pipelines</h1>
-    <p class="lede">Every <code>bay</code> command, the workflow it runs, and the steps that workflow runs in order. Select any box to trace it both ways: what it runs, and what runs it. Read from <code>internal/bay/workflow</code>, <code>internal/bay/step</code> and <code>internal/cli</code>. When this page and the code disagree, the code wins: <code>internal/bay/workflow/pipelines_test.go</code> fails until the data of this page matches it.</p>
+    <p class="lede">Every <code>bay</code> command, the workflow it runs, and the steps that workflow runs in order. Select any box to trace it both ways: what it runs, and what runs it. Read from <code>internal/workflow</code>, <code>internal/workflow/step</code> and <code>internal/cli</code>. When this page and the code disagree, the code wins: <code>internal/workflow/pipelines_test.go</code> fails until the data of this page matches it.</p>
   </header>
 
   <div class="bar">
@@ -137,11 +137,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
       <span data-res="Bays"><i class="mk wf"></i>Bays<small>a whole command</small></span>
       <span data-res="Worktree"><i class="mk"></i>Worktree</span>
       <span data-res="Cargo"><i class="mk"></i>Cargo</span>
-      <span data-res="Stack"><i class="mk"></i>Stack</span>
+      <span data-res="Dock"><i class="mk"></i>Dock</span>
       <span data-res="Network"><i class="mk"></i>Network</span>
       <span data-res="Containers"><i class="mk"></i>Containers</span>
-      <span data-res="Prune"><i class="mk"></i>Prune</span>
-      <span data-res="List"><i class="mk"></i>List</span>
     </dd>
     <dt>Wire</dt>
     <dd>
@@ -158,13 +156,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
         <section class="col col-c"><h2>Commands<small>internal/cli</small></h2><div class="nodes" id="col-c"></div></section>
         <section class="col col-w"><h2>Command workflows<small>called by the CLI</small></h2><div class="nodes" id="col-w"></div></section>
         <section class="col col-b"><h2>Building blocks<small>workflows run by workflows</small></h2><div class="nodes" id="col-b"></div></section>
-        <section class="col col-s"><h2>Steps<small>internal/bay/step, by resource</small></h2><div class="nodes" id="col-s"></div></section>
+        <section class="col col-s"><h2>Steps<small>internal/workflow/step, by package</small></h2><div class="nodes" id="col-s"></div></section>
       </div>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
   </div>
 
-  <p class="foot">Colour is the resource a step or workflow works on, taken from the prefix of its name. A step that changes state implements <code>DryRun</code>, so <code>--dry-run</code> never runs its <code>Run</code>. A read-only step runs <code>Run</code> as is. The runner appends <code>Done:</code> with the labels of the state-changing steps that finished when a later step fails.</p>
+  <p class="foot">Colour is the resource a step or workflow works on, taken from the prefix of its name. A step that changes state defines <code>Plan</code>, which <code>--dry-run</code> runs instead of <code>Run</code>. A read-only step sets <code>ReadOnly</code> and runs <code>Run</code> as is. <code>cargo.ConfirmDrop</code> asks and has only <code>Plan</code>, which <code>--dry-run</code> runs. The runner appends <code>Done:</code> with the labels of the state-changing steps that finished when a later step fails.</p>
 </div>
 
 <script type="application/json" id="pipelines">
@@ -176,8 +174,9 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "Create the worktree of BRANCH and its Compose project",
       "file": "internal/cli/lifecycle.go",
       "runs": [
-        { "workflow": "BaysDock" }
-      ]
+        { "workflow": "DockCreate" }
+      ],
+      "after": "Prints the URLs once the workflow returns, except under --dry-run."
     },
     {
       "name": "run",
@@ -185,28 +184,29 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "bay dock, then start the containers",
       "file": "internal/cli/lifecycle.go",
       "runs": [
-        { "workflow": "BaysRun" }
-      ]
+        { "workflow": "DockRun" }
+      ],
+      "after": "Prints the URLs once the workflow returns, except under --dry-run."
     },
     {
       "name": "start",
       "usage": "start [BRANCH | DOCK]",
-      "desc": "Connect the services of main and start the containers of the checkout",
+      "desc": "Connect the services of main and start the containers of the worktree",
       "file": "internal/cli/lifecycle.go",
       "engine": true,
       "runs": [
-        { "workflow": "BaysStart" }
+        { "workflow": "DockStart" }
       ],
       "after": "Prints the URLs once the workflow returns."
     },
     {
       "name": "stop",
       "usage": "stop [BRANCH | DOCK]",
-      "desc": "Stop the containers of the checkout and keep them",
+      "desc": "Stop the containers of the worktree and keep them",
       "file": "internal/cli/lifecycle.go",
       "engine": true,
       "runs": [
-        { "workflow": "ContainersStop" }
+        { "workflow": "ContainerStop" }
       ]
     },
     {
@@ -215,7 +215,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "Connect the containers of main in mode share to the network of the worktree",
       "file": "internal/cli/lifecycle.go",
       "runs": [
-        { "workflow": "BaysLink" }
+        { "workflow": "DockLink" }
       ]
     },
     {
@@ -224,18 +224,19 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "Remove the Compose project of a worktree and make it again, asking every mode again",
       "file": "internal/cli/maintenance.go",
       "runs": [
-        { "workflow": "BaysReset", "note": "default" },
-        { "workflow": "BaysResetKeepVolumes", "note": "with --keep-volumes" }
-      ]
+        { "workflow": "DockReset", "note": "default" },
+        { "workflow": "DockResetKeepVolumes", "note": "with --keep-volumes" }
+      ],
+      "after": "Prints the URLs once the workflow returns, except under --dry-run."
     },
     {
       "name": "undock",
       "usage": "undock [BRANCH | DOCK]",
-      "desc": "Take the Compose project of the checkout down, and the worktree and branch bay dock created",
+      "desc": "Take the Compose project of the worktree down, and the worktree and branch bay dock created",
       "file": "internal/cli/maintenance.go",
       "runs": [
-        { "workflow": "BaysUndock", "note": "default" },
-        { "workflow": "BaysUndockReleased", "note": "with --remove-worktree, on a worktree bay undock already left" }
+        { "workflow": "DockRemove", "note": "default" },
+        { "workflow": "DockRemoveReleased", "note": "with --remove-worktree, on a worktree bay undock already left" }
       ]
     },
     {
@@ -244,7 +245,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "Remove the worktrees whose branch is merged",
       "file": "internal/cli/maintenance.go",
       "runs": [
-        { "workflow": "BaysPrune" }
+        { "workflow": "DockPrune" }
       ]
     },
     {
@@ -253,20 +254,20 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "desc": "List main and the docked worktrees",
       "file": "internal/cli/inspect.go",
       "runs": [
-        { "workflow": "BaysList" }
+        { "workflow": "DockList" }
       ],
-      "after": "Prints cli.CheckoutTable from the state."
+      "after": "Prints cli.dockTable from the state."
     },
     {
       "name": "ps",
       "usage": "ps [BRANCH | DOCK]",
-      "desc": "List the containers of the checkout, running or not",
+      "desc": "List the containers of the worktree, running or not",
       "file": "internal/cli/inspect.go",
       "engine": true,
       "runs": [
-        { "workflow": "ContainersList" }
+        { "workflow": "ContainerList" }
       ],
-      "after": "Prints cli.ContainerTable from the state."
+      "after": "Prints cli.containerTable from the state."
     },
     {
       "name": "init",
@@ -278,46 +279,46 @@ code { font-family: var(--mono); font-size: 0.92em; }
     {
       "name": "switch",
       "usage": "switch [BRANCH | DOCK]",
-      "desc": "Print the path of a checkout, picked from a menu without one, for the function of bay shell-init to cd into",
+      "desc": "Print the path of a worktree, picked from a menu without one, for the function of bay shell-init to cd into",
       "file": "internal/cli/switch.go",
-      "direct": "Reads the checkouts of the repo and prints one path."
+      "direct": "Reads the worktrees of the repo and prints one path."
     },
     {
       "name": "env",
       "usage": "env [BRANCH | DOCK]",
-      "desc": "Print the variables of the checkout",
+      "desc": "Print the variables of the worktree",
       "file": "internal/cli/inspect.go",
-      "direct": "Reads the `bay.Stack` of the checkout."
+      "direct": "Reads the `bay.Cargo` of the dock."
     },
     {
       "name": "inspect",
       "usage": "inspect [BRANCH | DOCK]",
       "desc": "Print the state of a docked worktree, or of main and the docks that share from it",
       "file": "internal/cli/inspect.go",
-      "direct": "Reads the state file of the checkout, or on main the state files of every dock."
+      "direct": "Reads the state file of the worktree, or on main the state files of every dock."
     },
     {
       "name": "print-urls",
       "usage": "print-urls [BRANCH | DOCK]",
-      "desc": "Print the URLs of the checkout, by service",
+      "desc": "Print the URLs of the worktree, by service",
       "file": "internal/cli/inspect.go",
-      "direct": "Reads `bay.Stack.Links`: the TCP ports moved by the offset."
+      "direct": "Reads `bay.Cargo.Links`: the TCP ports moved by the offset."
     },
     {
       "name": "exec",
       "usage": "exec [BRANCH | DOCK] -- COMMAND...",
-      "desc": "Run COMMAND in the checkout with its variables",
+      "desc": "Run COMMAND in the worktree with its variables",
       "file": "internal/cli/exec.go",
       "engine": true,
-      "direct": "Reads the `bay.Stack`, then hands the process over with `syscall.Exec`."
+      "direct": "Reads the `bay.Cargo`, then hands the process over with `syscall.Exec`."
     },
     {
       "name": "events",
       "usage": "events [BRANCH | DOCK]",
-      "desc": "Print the events of the containers, volumes and networks of the checkout as Docker reports them",
+      "desc": "Print the events of the containers, volumes and networks of the worktree as Docker reports them",
       "file": "internal/cli/events.go",
       "engine": true,
-      "direct": "Reads the stack of the checkout and prints what the engine reports."
+      "direct": "Reads the stack of the worktree and prints what the engine reports."
     },
     {
       "name": "version",
@@ -337,19 +338,19 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "shell-init",
       "usage": "shell-init SHELL",
       "desc": "Print the bay function of bash, zsh or fish, which cds into the path bay switch prints",
-      "file": "internal/cli/switch.go",
+      "file": "internal/cli/shell_init.go",
       "hidden": true,
       "direct": "Prints a shell function."
     }
   ],
   "workflows": [
     {
-      "name": "BaysDock",
-      "label": "bays dock",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "name": "DockCreate",
+      "label": "dock create",
+      "file": "internal/workflow/workflows.go",
       "command": true,
       "desc": "bay dock: decide what to make, make the worktree, connect the shared services, copy the volumes.",
-      "around": "`exported`: `BaysCleanupHint`, and under `--dry-run` a temporary directory the ref is exported to",
+      "around": "`previewed`: `DockCleanupHint`, and under `--dry-run` a temporary directory the ref is exported to",
       "runs": [
         { "workflow": "WorktreePrepare" },
         { "workflow": "WorktreeBuild" },
@@ -358,528 +359,565 @@ code { font-family: var(--mono); font-size: 0.92em; }
       ]
     },
     {
-      "name": "BaysRun",
-      "label": "bays run",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "name": "DockRun",
+      "label": "dock run",
+      "file": "internal/workflow/workflows.go",
       "command": true,
       "desc": "bay dock, then the containers.",
-      "around": "`BaysCleanupHint`: once the worktree exists, an error keeps it and prints the command that removes it",
+      "around": "`DockCleanupHint`: once the worktree exists, an error keeps it and prints the command that removes it",
       "runs": [
-        { "workflow": "BaysDock" },
-        { "step": "ContainersStart" }
+        { "workflow": "DockCreate" },
+        { "workflow": "ContainerUp" }
       ]
     },
     {
-      "name": "BaysStart",
-      "label": "bays start",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "name": "DockStart",
+      "label": "dock start",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "Checks the volumes and services in mode share, connects those services and starts the containers of the checkout.",
+      "desc": "Checks the volumes and services in mode share, connects those services and starts the containers of the worktree.",
       "runs": [
-        { "step": "CargoCheckSharedVolumes" },
-        { "step": "CargoCheckSharedServices" },
+        { "step": "cargo.CheckSharedVolumes" },
         { "workflow": "NetworkUp" },
-        { "step": "ContainersStart" }
+        { "workflow": "ContainerUp" }
       ]
     },
     {
-      "name": "ContainersStop",
-      "label": "containers stop",
-      "file": "internal/bay/workflow/lifecycle.go",
-      "command": true,
-      "desc": "Stops the containers of the checkout and keeps them.",
+      "name": "ContainerUp",
+      "label": "container up",
+      "file": "internal/workflow/workflows.go",
+      "desc": "Takes the containers off the bay networks that are gone, starts them, then puts them back on the network of each dock that shares them.",
       "runs": [
-        { "step": "ContainersStop" }
+        { "step": "network.DisconnectMissing" },
+        { "step": "container.Start" },
+        { "step": "network.ReconnectDocks" }
       ]
     },
     {
-      "name": "BaysLink",
-      "label": "bays link",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "name": "ContainerStop",
+      "label": "container stop",
+      "file": "internal/workflow/workflows.go",
+      "command": true,
+      "desc": "Stops the containers of the worktree and keeps them.",
+      "runs": [
+        { "step": "container.Stop" }
+      ]
+    },
+    {
+      "name": "DockLink",
+      "label": "dock link",
+      "file": "internal/workflow/workflows.go",
       "command": true,
       "desc": "Connects the containers in mode share, of main or of the dock each comes from, to the network of a worktree.",
       "runs": [
-        { "step": "NetworkCheckLinkable" },
-        { "step": "CargoCheckSharedServices" },
+        { "step": "network.CheckLinkable" },
         { "workflow": "NetworkUp" }
       ]
     },
     {
-      "name": "BaysReset",
-      "label": "bays reset",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "DockReset",
+      "label": "dock reset",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "bay reset. Runs the checks of bay dock except the fetch and asks every mode first, then asks before it takes the stack down as bay undock does, keeping the checkout. Then it makes the stack again on the same checkout, dock, offset and project.",
-      "around": "`exported`: `BaysCleanupHint`, and under `--dry-run` a temporary directory the ref is exported to",
+      "desc": "bay reset. Runs the checks of bay dock except the fetch and asks every mode first, then asks before it takes the stack down as bay undock does, keeping the worktree. Then it makes the stack again on the same worktree, dock, offset and project.",
+      "around": "`previewed`: `DockCleanupHint`, and under `--dry-run` a temporary directory the ref is exported to",
       "runs": [
-        { "step": "WorktreeCheckReset" },
-        { "step": "WorktreeCheckConsumers" },
-        { "step": "WorktreeFindTarget" },
-        { "step": "CargoResolveModes" },
-        { "step": "CargoResolveSources" },
-        { "step": "WorktreePickRef" },
-        { "step": "WorktreeCheckRef" },
-        { "step": "CargoCheckSharedVolumes" },
-        { "step": "CargoCheckSharedServices" },
-        { "step": "CargoConfirmDrop" },
-        { "step": "CargoRunBeforeUndock" },
-        { "workflow": "ContainersRemove" },
+        { "step": "worktree.CheckReset" },
+        { "step": "worktree.CheckConsumers" },
+        { "step": "worktree.FindTarget" },
+        { "step": "cargo.ResolveModes" },
+        { "step": "cargo.ResolveSources" },
+        { "step": "worktree.PickRef" },
+        { "step": "worktree.CheckRef" },
+        { "step": "cargo.CheckSharedVolumes" },
+        { "step": "cargo.CheckStoppedServices" },
+        { "step": "cargo.StartServices" },
+        { "step": "cargo.ConfirmDrop" },
+        { "step": "cargo.RunBeforeUndock" },
+        { "workflow": "ContainerRemove" },
         { "workflow": "CargoDrop" },
         { "workflow": "NetworkDown" },
-        { "step": "CargoRunAfterUndock" },
-        { "step": "CargoDropFiles" },
-        { "step": "WorktreeRelease" },
-        { "step": "StackPickDock" },
-        { "step": "StackBuild" },
+        { "step": "cargo.RunAfterUndock" },
+        { "step": "cargo.DropFiles" },
+        { "step": "dock.Release" },
+        { "step": "dock.PickSlot" },
+        { "step": "dock.Build" },
         { "workflow": "WorktreeBuild" },
         { "workflow": "NetworkUp" },
         { "workflow": "CargoCopy" }
       ]
     },
     {
-      "name": "BaysResetKeepVolumes",
-      "label": "bays reset keep volumes",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "DockResetKeepVolumes",
+      "label": "dock reset keep volumes",
+      "file": "internal/workflow/workflows.go",
       "command": true,
       "desc": "bay reset --keep-volumes. Rewrites the modes, the files, the override and the state file of a worktree from the current config, then connects the dock to main. Copies no volume, runs no command, starts no container.",
       "runs": [
-        { "step": "CargoKeepModes" },
-        { "step": "WorktreeCheckConsumers", "note": "Kept: true" },
-        { "step": "CargoResolveSources" },
-        { "step": "CargoCheckSharedVolumes" },
-        { "step": "CargoCheckSharedServices" },
-        { "step": "CargoBringFiles" },
-        { "step": "CargoRewriteFiles" },
-        { "step": "WorktreeWriteOverride" },
-        { "step": "WorktreeCheckOverride" },
-        { "step": "WorktreeWriteState" },
+        { "step": "cargo.KeepModes" },
+        { "step": "worktree.CheckConsumers", "note": "KeepVolumes, set by cargo.KeepModes" },
+        { "step": "cargo.ResolveSources" },
+        { "step": "cargo.CheckSharedVolumes" },
+        { "step": "cargo.CheckStoppedServices" },
+        { "step": "cargo.StartServices" },
+        { "step": "cargo.BringFiles" },
+        { "step": "cargo.RewriteFiles" },
+        { "step": "dock.WriteOverride" },
+        { "step": "dock.CheckOverride" },
+        { "step": "dock.WriteState" },
         { "workflow": "NetworkUp" }
       ]
     },
     {
-      "name": "BaysUndock",
-      "label": "bays undock",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "DockRemove",
+      "label": "dock remove",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "bay undock. The checks, then the stack down in the reverse order of BaysDock, between the before and after commands of undock.",
+      "desc": "bay undock. The checks, then the stack down in the reverse order of DockCreate, between the before and after commands of undock.",
       "runs": [
-        { "step": "WorktreeCheckConsumers" },
-        { "step": "WorktreeCheckSafe" },
-        { "step": "CargoRunBeforeUndock" },
-        { "workflow": "ContainersRemove" },
+        { "step": "worktree.CheckConsumers" },
+        { "step": "worktree.CheckSafe" },
+        { "step": "cargo.RunBeforeUndock" },
+        { "workflow": "ContainerRemove" },
         { "workflow": "CargoDrop" },
         { "workflow": "NetworkDown" },
-        { "step": "CargoRunAfterUndock" },
+        { "step": "cargo.RunAfterUndock" },
         { "workflow": "WorktreeRemove" }
       ]
     },
     {
-      "name": "BaysUndockReleased",
-      "label": "bays undock released",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "DockRemoveReleased",
+      "label": "dock remove released",
+      "file": "internal/workflow/workflows.go",
       "command": true,
       "desc": "bay undock --remove-worktree on a worktree that bay undock left: only the checks and the worktree remain.",
       "runs": [
-        { "step": "WorktreeCheckSafe" },
-        { "step": "WorktreeRemove" }
+        { "step": "worktree.CheckSafe" },
+        { "step": "worktree.Remove" }
       ]
     },
     {
-      "name": "BaysPrune",
-      "label": "bays prune",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "DockPrune",
+      "label": "dock prune",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "Lists the worktrees whose branch is merged and, with --yes, removes each one through BaysUndock.",
+      "desc": "Lists the worktrees whose branch is merged and, with --yes, removes each one through DockRemove.",
       "runs": [
-        { "step": "PruneFindCandidates" },
-        { "step": "PruneListCandidates" },
-        { "step": "PruneRemoveCandidates" }
+        { "step": "dock.FindPrunable" },
+        { "step": "dock.ListPrunable" },
+        { "step": "dock.RemovePrunable" }
       ]
     },
     {
-      "name": "BaysList",
-      "label": "bays list",
-      "file": "internal/bay/workflow/workflow.go",
+      "name": "DockList",
+      "label": "dock list",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "Reads main and the worktrees for cli.CheckoutTable, then warns of each worktree it skipped and of each Compose project of a worktree with no state file.",
+      "desc": "Reads main and the worktrees for cli.dockTable, then warns of each worktree it skipped and of each Compose project of a worktree with no state file.",
       "runs": [
-        { "step": "ListReadCheckouts" },
-        { "step": "ListWarnBroken" },
-        { "step": "ListWarnOrphans" }
+        { "step": "dock.Read" },
+        { "step": "dock.WarnBroken" },
+        { "step": "dock.WarnOrphans" }
       ]
     },
     {
-      "name": "ContainersList",
-      "label": "containers list",
-      "file": "internal/bay/workflow/workflow.go",
+      "name": "ContainerList",
+      "label": "container list",
+      "file": "internal/workflow/workflows.go",
       "command": true,
-      "desc": "Reads the containers of bay ps for cli.ContainerTable.",
+      "desc": "Reads the containers of bay ps for cli.containerTable.",
       "runs": [
-        { "step": "ContainersReadStates" }
+        { "step": "container.ReadStates" }
       ]
     },
     {
       "name": "WorktreePrepare",
       "label": "worktree prepare",
-      "file": "internal/bay/workflow/lifecycle.go",
-      "desc": "Decides what bay dock makes: the target, the modes, the ref, the dock, then the stack.",
+      "file": "internal/workflow/workflows.go",
+      "desc": "Decides what bay dock makes: the target, the modes, the ref, the slot, then the dock.",
       "runs": [
-        { "step": "WorktreeFindTarget" },
-        { "step": "WorktreeCheckBranch" },
-        { "step": "WorktreeFetchOrigin" },
-        { "step": "CargoResolveModes" },
-        { "step": "CargoResolveSources" },
-        { "step": "WorktreePickRef" },
-        { "step": "WorktreeCheckRef" },
-        { "step": "CargoCheckSharedVolumes" },
-        { "step": "CargoCheckSharedServices" },
-        { "step": "StackPickDock" },
-        { "step": "StackBuild" }
+        { "step": "worktree.FindTarget" },
+        { "step": "worktree.CheckBranch" },
+        { "step": "worktree.FetchOrigin" },
+        { "step": "cargo.ResolveModes" },
+        { "step": "cargo.ResolveSources" },
+        { "step": "worktree.PickRef" },
+        { "step": "worktree.CheckRef" },
+        { "step": "cargo.CheckSharedVolumes" },
+        { "step": "cargo.CheckStoppedServices" },
+        { "step": "cargo.StartServices" },
+        { "step": "dock.PickSlot" },
+        { "step": "dock.Build" }
       ]
     },
     {
       "name": "WorktreeBuild",
       "label": "worktree build",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "file": "internal/workflow/workflows.go",
       "desc": "Makes the worktree, runs the before commands, and brings its files and its override.",
       "runs": [
-        { "step": "WorktreeCreate" },
-        { "step": "CargoRunBefore" },
-        { "step": "CargoBringFiles" },
-        { "step": "CargoRewriteFiles" },
-        { "step": "WorktreeWriteOverride" },
-        { "step": "WorktreeCheckOverride" }
+        { "step": "worktree.Create" },
+        { "step": "dock.WriteState" },
+        { "step": "cargo.RunBefore" },
+        { "step": "cargo.BringFiles" },
+        { "step": "cargo.RewriteFiles" },
+        { "step": "dock.WriteOverride" },
+        { "step": "dock.CheckOverride" }
       ]
     },
     {
       "name": "NetworkUp",
       "label": "network up",
-      "file": "internal/bay/workflow/lifecycle.go",
-      "desc": "Makes the network, and puts the services in mode share on it, of main or of the dock each comes from.",
+      "file": "internal/workflow/workflows.go",
+      "desc": "Makes the network, and puts the services in mode share on it, of main or of the dock each comes from. Starts first a service that stopped since the check of the command.",
       "runs": [
-        { "step": "NetworkCreate" },
-        { "step": "CargoConnectServices" }
+        { "step": "cargo.CheckStoppedServices" },
+        { "step": "cargo.StartServices" },
+        { "step": "network.Create" },
+        { "step": "cargo.ConnectServices" }
       ]
     },
     {
       "name": "CargoCopy",
       "label": "cargo copy",
-      "file": "internal/bay/workflow/lifecycle.go",
+      "file": "internal/workflow/workflows.go",
       "desc": "Copies the volumes in mode copy, then runs the after commands.",
       "runs": [
-        { "step": "CargoCopyVolumes" },
-        { "step": "CargoRunAfter" }
+        { "step": "cargo.CopyVolumes" },
+        { "step": "cargo.RunAfter" }
       ]
     },
     {
-      "name": "ContainersRemove",
-      "label": "containers remove",
-      "file": "internal/bay/workflow/maintenance.go",
+      "name": "ContainerRemove",
+      "label": "container remove",
+      "file": "internal/workflow/workflows.go",
       "desc": "Removes the containers of the stack with Compose.",
       "runs": [
-        { "step": "ContainersRemove" }
+        { "step": "container.Remove" }
       ]
     },
     {
       "name": "CargoDrop",
       "label": "cargo drop",
-      "file": "internal/bay/workflow/maintenance.go",
+      "file": "internal/workflow/workflows.go",
       "desc": "Removes the volumes of the stack, by name prefix and by Compose label.",
       "runs": [
-        { "step": "CargoDropVolumes" }
+        { "step": "cargo.DropVolumes" }
       ]
     },
     {
       "name": "NetworkDown",
       "label": "network down",
-      "file": "internal/bay/workflow/maintenance.go",
+      "file": "internal/workflow/workflows.go",
       "desc": "Disconnects every container left on the network of the stack, then removes it.",
       "runs": [
-        { "step": "NetworkRemove" }
+        { "step": "network.Remove" }
       ]
     },
     {
       "name": "WorktreeRemove",
       "label": "worktree remove",
-      "file": "internal/bay/workflow/maintenance.go",
-      "desc": "Releases the checkout from bay, then removes it and its branch, under --remove-worktree or when bay dock created them.",
+      "file": "internal/workflow/workflows.go",
+      "desc": "Releases the worktree from bay, then removes it and its branch, under --remove-worktree or when bay dock created them.",
       "runs": [
-        { "step": "WorktreeRelease" },
-        { "step": "WorktreeRemove" }
+        { "step": "dock.Release" },
+        { "step": "worktree.Remove" }
       ]
     }
   ],
   "steps": [
     {
-      "name": "WorktreeFindTarget",
-      "file": "internal/bay/step/worktree_find_target.go",
+      "name": "worktree.FindTarget",
+      "file": "internal/workflow/step/worktree/find_target.go",
       "desc": "The directory of the worktree: the one that has the branch, wherever it is, or a new one in `.worktrees/`. Fails on a bad name or target, before the fetch and the questions.",
-      "writes": "`state.Path`"
+      "writes": "`state.Worktree.Path`, `state.Worktree.Adopt`"
     },
     {
-      "name": "WorktreeCheckBranch",
-      "file": "internal/bay/step/worktree_check_branch.go",
-      "desc": "The branch is free in every checkout but the one adopted.",
+      "name": "worktree.CheckBranch",
+      "file": "internal/workflow/step/worktree/check_branch.go",
+      "desc": "The branch is free in every worktree but the one adopted.",
       "writes": "nothing"
     },
     {
-      "name": "WorktreeFetchOrigin",
-      "file": "internal/bay/step/worktree_fetch_origin.go",
+      "name": "worktree.FetchOrigin",
+      "file": "internal/workflow/step/worktree/fetch_origin.go",
       "desc": "`git fetch origin`. The one read-only step that touches disk: it updates the `origin/*` refs the plan needs.",
       "writes": "remote-tracking refs only"
     },
     {
-      "name": "WorktreePickRef",
-      "file": "internal/bay/step/worktree_pick_ref.go",
+      "name": "worktree.PickRef",
+      "file": "internal/workflow/step/worktree/pick_ref.go",
       "desc": "The local branch, then the branch on origin, then a new branch from the base.",
-      "writes": "`state.Ref`, `state.GitAdd`"
+      "writes": "`state.Worktree.Ref`, `state.Worktree.Add`"
     },
     {
-      "name": "WorktreeCheckRef",
-      "file": "internal/bay/step/worktree_check_ref.go",
+      "name": "worktree.CheckRef",
+      "file": "internal/workflow/step/worktree/check_ref.go",
       "desc": "The ref does not commit the override.",
       "writes": "nothing"
     },
     {
-      "name": "WorktreeCheckReset",
-      "file": "internal/bay/step/worktree_check_reset.go",
-      "desc": "Refuses main and keeps the checkout in `Reset`, which `bay dock` adopts by its path, with its dock, offset, project and base.",
-      "writes": "`state.Reset`, `state.Branch`"
+      "name": "worktree.CheckReset",
+      "file": "internal/workflow/step/worktree/check_reset.go",
+      "desc": "Refuses main and keeps the worktree in `Reset`, which `bay dock` adopts by its path, with its dock, offset, project and base.",
+      "writes": "`state.Worktree.Reset`, `state.Worktree.Branch`"
     },
     {
-      "name": "WorktreeCheckConsumers",
-      "file": "internal/bay/step/worktree_check_consumers.go",
-      "desc": "Refuses a dock that other docks share an item from, naming each one and its items. With `--force`, warns instead. `Kept`, for `--keep-volumes`, counts only an item that leaves `fresh`.",
+      "name": "worktree.CheckConsumers",
+      "file": "internal/workflow/step/worktree/check_consumers.go",
+      "desc": "Refuses a dock that other docks share an item from, naming each one and its items. With `--force`, warns instead. `Items.KeepVolumes`, which `cargo.KeepModes` sets for `--keep-volumes`, counts only an item that leaves `fresh`.",
       "writes": "nothing"
     },
     {
-      "name": "WorktreeCheckSafe",
-      "file": "internal/bay/step/worktree_check_safe.go",
-      "desc": "Refuses main. With `--remove-worktree` and without `--force`, refuses uncommitted changes and commits on no remote. With neither flag, marks a worktree `bay dock` created as `Owned`. Sets `KeepBranch` for a branch `bay dock` did not create, under any flag. `merged` makes the commits safe.",
-      "writes": "nothing"
+      "name": "worktree.CheckSafe",
+      "file": "internal/workflow/step/worktree/check_safe.go",
+      "desc": "Refuses main. With `--remove-worktree` and without `--force`, refuses uncommitted changes and commits on no remote. With neither flag, marks a worktree `bay dock` created as `Owned`. Sets `KeepBranch` for a branch `bay dock` did not create, under any flag. `Worktree.Merged`, which `bay prune` sets, makes the commits safe.",
+      "writes": "`state.Worktree.Owned`, `state.Worktree.KeepBranch`"
     },
     {
-      "name": "WorktreeCreate",
+      "name": "worktree.Create",
       "mutating": true,
-      "file": "internal/bay/step/worktree_create.go",
-      "desc": "`git worktree add`, unless adopted, the state file, the exclude line of the override."
+      "file": "internal/workflow/step/worktree/create.go",
+      "desc": "`git worktree add`, unless adopted, and the exclude line of the override."
     },
     {
-      "name": "WorktreeWriteOverride",
+      "name": "dock.WriteOverride",
       "mutating": true,
-      "file": "internal/bay/step/worktree_write_override.go",
+      "file": "internal/workflow/step/dock/write_override.go",
       "desc": "Writes the Compose override: project, ports of the dock, scale 0 on services in `share` or `skip`, network, `share` volumes. Fails first on a port the offset moves outside 1 to 65535."
     },
     {
-      "name": "WorktreeCheckOverride",
+      "name": "dock.CheckOverride",
       "mutating": true,
-      "file": "internal/bay/step/worktree_check_override.go",
-      "desc": "Checks that a plain `docker compose` in the worktree reads the override. Its `DryRun` does nothing."
+      "file": "internal/workflow/step/dock/check_override.go",
+      "desc": "Checks that a plain `docker compose` in the worktree reads the override. Its `Plan` does nothing."
     },
     {
-      "name": "WorktreeWriteState",
+      "name": "dock.WriteState",
       "mutating": true,
-      "file": "internal/bay/step/worktree_write_state.go",
-      "desc": "The modes of the stack into the state file, keeping the branch, dock, offset and base."
+      "file": "internal/workflow/step/dock/write_state.go",
+      "desc": "Docks the worktree: the state file with the slot, the offset, the modes and sources, the base, and what bay dock created. bay reset keeps the base, `owns` and `brought` it had. Under `bay reset --keep-volumes`, rewrites only the modes and sources of the file."
     },
     {
-      "name": "WorktreeRelease",
+      "name": "dock.Release",
       "mutating": true,
-      "file": "internal/bay/step/worktree_release.go",
-      "desc": "Removes the state file and the override, keeping the checkout."
+      "file": "internal/workflow/step/dock/release.go",
+      "desc": "Removes the state file and the override, keeping the worktree.",
+      "writes": "`state.Worktree.Released`, besides the files it removes"
     },
     {
-      "name": "WorktreeRemove",
+      "name": "worktree.Remove",
       "mutating": true,
-      "file": "internal/bay/step/worktree_remove.go",
+      "file": "internal/workflow/step/worktree/remove.go",
       "desc": "With `--remove-worktree`, or `Owned`, checks for work again and removes the worktree, then its branch: `-D` for a merged branch, one `bay dock` created, or `--force`, else `-d`. An `Owned` worktree with work stays, with a warning. A branch `bay dock` did not create stays. One `bay dock` created that the worktree left stays, with a warning."
     },
     {
-      "name": "CargoResolveModes",
-      "file": "internal/bay/step/cargo_resolve_modes.go",
+      "name": "cargo.ResolveModes",
+      "file": "internal/workflow/step/cargo/resolve_modes.go",
       "desc": "The mode of each cargo: `--inherit` and `--inherits`, then the question, then the config.",
-      "writes": "`state.Modes`"
+      "writes": "`state.Items.Modes`"
     },
     {
-      "name": "CargoResolveSources",
-      "file": "internal/bay/step/cargo_resolve_sources.go",
+      "name": "cargo.ResolveSources",
+      "file": "internal/workflow/step/cargo/resolve_sources.go",
       "desc": "The dock of each `<id>=share@<dock>`, followed once to the dock that runs the item `fresh` or to main. `bay reset` keeps the source of an item that stays in `share`.",
-      "writes": "`state.Sources`"
+      "writes": "`state.Items.Sources`, and `state.Cargo.Dock.Sources` on a worktree"
     },
     {
-      "name": "CargoKeepModes",
-      "file": "internal/bay/step/cargo_keep_modes.go",
+      "name": "cargo.KeepModes",
+      "file": "internal/workflow/step/cargo/keep_modes.go",
       "desc": "The modes of a worktree for the current config: `--inherit` and `--inherits`, then the state file, then the question or the config. Refuses a move that needs data or `before` or `after` commands.",
-      "writes": "`state.Modes`, `state.Stack`"
+      "writes": "`state.Items.Modes`, `state.Cargo.Dock.Modes`, `state.Items.KeepVolumes`"
     },
     {
-      "name": "CargoCheckSharedVolumes",
-      "file": "internal/bay/step/cargo_check_shared_volumes.go",
+      "name": "cargo.CheckSharedVolumes",
+      "file": "internal/workflow/step/cargo/check_shared_volumes.go",
       "desc": "Main has each volume in mode `share`. A volume that a service in mode `share` mounts in main counts as there.",
       "writes": "nothing"
     },
     {
-      "name": "CargoCheckSharedServices",
-      "file": "internal/bay/step/cargo_check_shared_services.go",
-      "desc": "Each service in mode `share` runs in main or in the dock it comes from, or starts there, before anything is made. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists, and after it puts them back on the network of each other dock that shares them.",
-      "writes": "nothing"
+      "name": "cargo.CheckStoppedServices",
+      "file": "internal/workflow/step/cargo/check_stopped_services.go",
+      "desc": "Each service in mode `share` must be reachable in main or in the dock it comes from. Keeps those that do not run, and that this command has not started yet, for `cargo.StartServices`.",
+      "writes": "`state.Items.Stopped`"
     },
     {
-      "name": "CargoConfirmDrop",
-      "file": "internal/bay/step/worktree_check_reset.go",
-      "desc": "Asks before it removes the containers and the volumes, once the checks of `bay dock` passed, and keeps the volumes it named. With `--dry-run`, says that nothing goes.",
-      "writes": "`state.DropVolumes`"
-    },
-    {
-      "name": "CargoRunBefore",
+      "name": "cargo.StartServices",
       "mutating": true,
-      "file": "internal/bay/step/cargo_run_before.go",
+      "file": "internal/workflow/step/cargo/start_services.go",
+      "desc": "Starts the services `cargo.CheckStoppedServices` kept, in the dock that runs them, before anything is made. First it takes the containers of that project off each `_bay` network that no longer exists, and right after each up it puts them back on the network of each other dock that shares them.",
+      "writes": "`state.Items.StartedInMain`, under `--dry-run` too, besides the services it starts"
+    },
+    {
+      "name": "cargo.ConfirmDrop",
+      "planOnly": true,
+      "file": "internal/workflow/step/cargo/confirm_drop.go",
+      "desc": "Asks before it removes the containers and the volumes, once the checks of `bay dock` passed, and keeps the volumes it named. With `--dry-run`, says that nothing goes.",
+      "writes": "`state.Items.DropVolumes`"
+    },
+    {
+      "name": "cargo.RunBefore",
+      "mutating": true,
+      "file": "internal/workflow/step/cargo/run_before.go",
       "desc": "Runs the `before` commands of each cargo for `dock`, then for its mode, once the worktree exists and before any file."
     },
     {
-      "name": "CargoBringFiles",
+      "name": "cargo.BringFiles",
       "mutating": true,
-      "file": "internal/bay/step/cargo_bring_files.go",
-      "desc": "Each entry of `cargo.files`: `share` links it to the file of main, `copy` copies it. A pair `{source, target}` writes `target`, which git must ignore. Records the sha256 of each copy in `brought` of the state file."
+      "file": "internal/workflow/step/cargo/bring_files.go",
+      "desc": "Each entry of `cargo.files`: `share` links it to the file of main, `copy` copies it. A pair `{source, target}` writes `target`, which git must ignore. Records the sha256 of each copy in `brought` of the state file.",
+      "writes": "`state.Cargo.Dock.Brought`, besides the files and the state file"
     },
     {
-      "name": "CargoRewriteFiles",
+      "name": "cargo.RewriteFiles",
       "mutating": true,
-      "file": "internal/bay/step/cargo_rewrite_files.go",
+      "file": "internal/workflow/step/cargo/rewrite_files.go",
       "desc": "Each entry of `cargo.files` with `dotenv: true`: the dotenv file copied from the worktree or main, or created, its ports moved (with `host: true`, the host of each http URL too), `vars` set and the bay block appended."
     },
     {
-      "name": "CargoConnectServices",
+      "name": "cargo.ConnectServices",
       "mutating": true,
-      "file": "internal/bay/step/cargo_connect_services.go",
-      "desc": "Connects each container in mode `share`, of main or of the dock it comes from, to the network, with the service name as alias. A service it starts first leaves each `_bay` network that no longer exists, and goes back on the network of each other dock that shares it, as in `CargoCheckSharedServices`."
+      "file": "internal/workflow/step/cargo/connect_services.go",
+      "desc": "Connects each container in mode `share`, of main or of the dock it comes from, to the network, with the service name as alias."
     },
     {
-      "name": "CargoCopyVolumes",
+      "name": "cargo.CopyVolumes",
       "mutating": true,
-      "file": "internal/bay/step/cargo_copy_volumes.go",
-      "desc": "Creates and copies each volume in mode `copy` that main has, with the containers of main that use it stopped. A volume main lacks is skipped, so the worktree one starts empty. Its line counts the volumes it copied and the fresh ones that `docker compose up` creates: neither external, nor in mode `share`, nor there already. Then it names each one."
+      "file": "internal/workflow/step/cargo/copy_volumes.go",
+      "desc": "Creates and copies each volume in mode `copy` that main has, with the containers of main that use it stopped: it names each one, `[stopped]` and then `[running]`. A volume main lacks is skipped, so the worktree one starts empty. Its line counts the volumes it copied and the fresh ones that `docker compose up` creates: neither external, nor in mode `share`, nor there already. Then it names each one."
     },
     {
-      "name": "CargoRunAfter",
+      "name": "cargo.RunAfter",
       "mutating": true,
-      "file": "internal/bay/step/cargo_run_after.go",
+      "file": "internal/workflow/step/cargo/run_after.go",
       "desc": "Runs the `after` commands of each cargo for its mode, then for `dock`, once main is back up."
     },
     {
-      "name": "CargoRunBeforeUndock",
+      "name": "cargo.RunBeforeUndock",
       "mutating": true,
-      "file": "internal/bay/step/cargo_run_undock.go",
+      "file": "internal/workflow/step/cargo/run_undock.go",
       "desc": "Runs the `before.undock` commands of each cargo before the containers go. A failure stops the command, a warning with `--force`."
     },
     {
-      "name": "CargoRunAfterUndock",
+      "name": "cargo.RunAfterUndock",
       "mutating": true,
-      "file": "internal/bay/step/cargo_run_undock.go",
+      "file": "internal/workflow/step/cargo/run_undock.go",
       "desc": "Runs the `after.undock` commands of each cargo once the project, its volumes and its network are gone. A failure is a warning."
     },
     {
-      "name": "CargoDropVolumes",
+      "name": "cargo.DropVolumes",
       "mutating": true,
-      "file": "internal/bay/step/cargo_drop_volumes.go",
+      "file": "internal/workflow/step/cargo/drop_volumes.go",
       "desc": "Removes every volume of the project, by name and by Compose label."
     },
     {
-      "name": "CargoDropFiles",
+      "name": "cargo.DropFiles",
       "mutating": true,
-      "file": "internal/bay/step/cargo_drop_files.go",
-      "desc": "For `bay reset`, removes the files of `files` whose item changes mode, so `step.CargoBringFiles` brings them in the new mode."
+      "file": "internal/workflow/step/cargo/drop_files.go",
+      "desc": "For `bay reset`, removes the files of `files` whose item changes mode, so `cargo.BringFiles` brings them in the new mode."
     },
     {
-      "name": "StackPickDock",
-      "file": "internal/bay/step/stack_pick_dock.go",
-      "desc": "The lowest dock from 1 that no worktree uses, and the port offset: hashed or from the dock, with every port free.",
-      "writes": "`state.Dock`, `state.Offset`"
+      "name": "dock.PickSlot",
+      "file": "internal/workflow/step/dock/pick_slot.go",
+      "desc": "The slot and the port offset: the lowest free slot from 1 and a hashed offset, or with `ports.offset: step` the lowest slot whose offset is free, slot times step. Every port must be free. `bay reset` keeps the slot and offset the worktree had while its ports are free.",
+      "writes": "`state.Ports.Slot`, `state.Ports.Offset`"
     },
     {
-      "name": "StackBuild",
-      "file": "internal/bay/step/stack_build.go",
-      "desc": "The `bay.Stack` of a new worktree. With `--dry-run`, exports the ref into `state.Export`.",
-      "writes": "`state.Stack`"
+      "name": "dock.Build",
+      "file": "internal/workflow/step/dock/build.go",
+      "desc": "The `bay.Dock` of a new worktree, and its `bay.Cargo`. With `--dry-run`, exports the ref into the preview of `state.Worktree.Preview`, which the cargo reads.",
+      "writes": "`state.Cargo`"
     },
     {
-      "name": "NetworkCheckLinkable",
-      "file": "internal/bay/step/network_check_linkable.go",
+      "name": "network.CheckLinkable",
+      "file": "internal/workflow/step/network/check_linkable.go",
       "desc": "Refuses main, which has nothing to link.",
       "writes": "nothing"
     },
     {
-      "name": "NetworkCreate",
+      "name": "network.Create",
       "mutating": true,
-      "file": "internal/bay/step/network_create.go",
+      "file": "internal/workflow/step/network/create.go",
       "desc": "Creates `<BAY_PROJECT>_bay` when a service is in mode `share`."
     },
     {
-      "name": "NetworkRemove",
+      "name": "network.DisconnectMissing",
       "mutating": true,
-      "file": "internal/bay/step/network_remove.go",
+      "file": "internal/workflow/step/network/disconnect_missing.go",
+      "desc": "Takes the containers of the stack off each `_bay` network that no longer exists (`bay.Hangar.DisconnectMissing`), since Docker refuses to start a container that names a removed network."
+    },
+    {
+      "name": "network.ReconnectDocks",
+      "mutating": true,
+      "file": "internal/workflow/step/network/reconnect_docks.go",
+      "desc": "After the up, puts the running containers of the stack back on the network of each other dock that shares them (`bay.Hangar.ReconnectDocks`). A failed connect warns and never fails the command."
+    },
+    {
+      "name": "network.Remove",
+      "mutating": true,
+      "file": "internal/workflow/step/network/remove.go",
       "desc": "Disconnects what is left on the network, running or stopped (`docker ps -a --filter network=`), then removes it."
     },
     {
-      "name": "ContainersStart",
+      "name": "container.Start",
       "mutating": true,
-      "file": "internal/bay/step/containers_start.go",
-      "desc": "`docker compose up -d --wait`, through `engine.Engine.ComposeUp`, or `docker compose up -d` through `engine.Engine.ComposeUpNoWait` with `--no-wait` or `containers.wait: false`. In a worktree, without the variables of its `.env`. First takes its containers off each `_bay` network that no longer exists (`engine.Engine.MissingNetworks`). After the up, puts its running containers back on the network of each other dock that shares them."
+      "file": "internal/workflow/step/container/start.go",
+      "desc": "`docker compose up -d --wait`, through `engine.Engine.ComposeUp`, or `docker compose up -d` through `engine.Engine.ComposeUpNoWait` with `--no-wait` or `containers.wait: false`. In a worktree, the variables its `.env` sets are unset from the environment, so the `.env` wins over the shell."
     },
     {
-      "name": "ContainersStop",
+      "name": "container.Stop",
       "mutating": true,
-      "file": "internal/bay/step/containers_stop.go",
+      "file": "internal/workflow/step/container/stop.go",
       "desc": "`docker compose stop`, which keeps the containers. Warns each dock that shares an item from it."
     },
     {
-      "name": "ContainersRemove",
+      "name": "container.Remove",
       "mutating": true,
-      "file": "internal/bay/step/containers_remove.go",
+      "file": "internal/workflow/step/container/remove.go",
       "desc": "`docker compose down --remove-orphans`, or removal by label with `--force`."
     },
     {
-      "name": "ContainersReadStates",
-      "file": "internal/bay/step/containers_read_states.go",
-      "desc": "Each container of the checkout, then with `--share` those it shares, of main or of the dock of each source.",
-      "writes": "`state.Containers`"
+      "name": "container.ReadStates",
+      "file": "internal/workflow/step/container/read_states.go",
+      "desc": "Each container of the worktree, then with `--share` those it shares, of main or of the dock of each source.",
+      "writes": "`state.Containers.Rows`"
     },
     {
-      "name": "PruneFindCandidates",
-      "file": "internal/bay/step/prune_find_candidates.go",
+      "name": "dock.FindPrunable",
+      "file": "internal/workflow/step/dock/find_prunable.go",
       "desc": "Clean worktrees whose branch is merged into the base, or squash merged with its upstream gone. Keeps, with a warning, a source of a dock that stays, and puts each consumer before its source.",
-      "writes": "`state.Candidates`"
+      "writes": "`state.Prune.Candidates`"
     },
     {
-      "name": "PruneListCandidates",
-      "file": "internal/bay/step/prune_list_candidates.go",
+      "name": "dock.ListPrunable",
+      "file": "internal/workflow/step/dock/list_prunable.go",
       "desc": "Prints each candidate, or that there is nothing to prune.",
       "writes": "nothing"
     },
     {
-      "name": "PruneRemoveCandidates",
-      "file": "internal/bay/step/prune_remove_candidates.go",
-      "desc": "With `--yes`, runs `workflow.BaysUndock` on each candidate as merged. Without it, returns at once. A failure goes to `err`, so the CLI exits 1.",
-      "writes": "`state.Failed`",
+      "name": "dock.RemovePrunable",
+      "file": "internal/workflow/step/dock/remove_prunable.go",
+      "desc": "With `--yes`, runs `workflow.DockRemove` on each candidate as merged. Without it, returns at once. A failure goes to stderr and the rest still run. `state.Prune.Failed` makes the CLI exit 1.",
+      "writes": "`state.Prune.Failed`",
       "runs": [
-        { "workflow": "BaysUndock", "note": "once per candidate, with --yes" }
+        { "workflow": "DockRemove", "note": "once per candidate, with --yes" }
       ]
     },
     {
-      "name": "ListReadCheckouts",
-      "file": "internal/bay/step/list_read_checkouts.go",
-      "desc": "Main and the docked worktrees, with `--all` the others too, every container, and with `--volumes` the volume sizes.",
-      "writes": "`state.Checkouts`, `state.Undocked`, `state.ContainersOf`, `state.Sizes`"
+      "name": "dock.Read",
+      "file": "internal/workflow/step/dock/read.go",
+      "desc": "Main, the docked worktrees and the others, every container, and with `--volumes` the volume sizes.",
+      "writes": "`state.Listing.Docks`, `state.Listing.Undocked`, `state.Listing.Broken`, `state.Listing.ContainersOf`, `state.Listing.Sizes`"
     },
     {
-      "name": "ListWarnBroken",
-      "file": "internal/bay/step/list_warn_broken.go",
+      "name": "dock.WarnBroken",
+      "file": "internal/workflow/step/dock/warn_broken.go",
       "desc": "Warns of each worktree the table skipped for a broken state file.",
       "writes": "nothing"
     },
     {
-      "name": "ListWarnOrphans",
-      "file": "internal/bay/step/list_warn_orphans.go",
+      "name": "dock.WarnOrphans",
+      "file": "internal/workflow/step/dock/warn_orphans.go",
       "desc": "Warns of each worktree with no state file whose Compose project has containers.",
       "writes": "nothing"
     }
@@ -887,17 +925,17 @@ code { font-family: var(--mono); font-size: 0.92em; }
 }
 </script>
 <script>
-// The data above is checked against the code by internal/bay/workflow/pipelines_test.go.
+// The data above is checked against the code by internal/workflow/pipelines_test.go.
 const data = JSON.parse(document.getElementById("pipelines").textContent);
 const kids = runs => (runs || []).map(r => r.workflow ? { id: "w:" + r.workflow, note: r.note } : { id: "s:" + r.step, note: r.note });
 const commands = data.commands.map(c => ({ ...c, id: "c:" + c.name, kind: "c", kids: kids(c.runs) }));
 const workflows = data.workflows.map(w => ({ ...w, id: "w:" + w.name, kind: "w", top: !!w.command, kids: kids(w.runs) }));
 const steps = data.steps.map(s => ({ ...s, id: "s:" + s.name, kind: "s", mut: !!s.mutating, kids: kids(s.runs) }));
 
-const RES = ['Worktree', 'Cargo', 'Stack', 'Network', 'Containers', 'Prune', 'List'];
+const RES = ['Worktree', 'Cargo', 'Dock', 'Network', 'Containers'];
 const all = [...commands, ...workflows, ...steps];
 const N = Object.fromEntries(all.map(n => [n.id, n]));
-all.forEach(n => { n.res = n.kind === 'c' ? '' : (RES.find(r => n.name.startsWith(r)) || 'Bays'); n.parents = []; });
+all.forEach(n => { n.res = n.kind === 'c' ? '' : (RES.find(r => n.name.startsWith(r) || n.name.startsWith(r.toLowerCase() + '.')) || 'Bays'); n.parents = []; });
 const edges = [];
 all.forEach(n => [...new Set(n.kids.map(k => k.id))].forEach(k => { edges.push([n.id, k]); N[k].parents.push(n.id); }));
 
@@ -956,13 +994,13 @@ function dryRun(n) {
   const reach = commands.filter(c => up.has(c.id)).map(c => c.name);
   const dry = reach.filter(c => dryRunCommands.includes(c));
   if (!dry.length) return 'Not reached: ' + reach.map(c => '<code>bay ' + esc(c) + '</code>').join(', ') + ' take no <code>--dry-run</code>';
-  return (n.mut ? 'Runs <code>DryRun</code>, changes nothing' : 'Runs <code>Run</code> as is') + ', in ' + dry.map(c => '<code>bay ' + esc(c) + '</code>').join(', ');
+  return (n.mut || n.planOnly ? 'Runs <code>Plan</code>, changes nothing' : 'Runs <code>Run</code> as is') + ', in ' + dry.map(c => '<code>bay ' + esc(c) + '</code>').join(', ');
 }
 
 function renderPanel() {
   const n = N[selected];
-  const type = n.kind === 'c' ? `[Command${n.engine ? ': engine group' : ''}${n.hidden ? ': hidden' : ''}]` : n.kind === 'w' ? `[Workflow: pipeline "${n.label}"]` : `[Step: ${n.mut ? 'changes state' : 'read-only'}]`;
-  let h = `<div><div class="type">${esc(type)}</div><h3>${n.kind === 'c' ? 'bay ' + esc(n.name) : (n.kind === 'w' ? 'workflow.' : 'step.') + esc(n.name)}</h3></div><p>${rich(n.desc)}</p><dl>`;
+  const type = n.kind === 'c' ? `[Command${n.engine ? ': engine group' : ''}${n.hidden ? ': hidden' : ''}]` : n.kind === 'w' ? `[Workflow: label "${n.label}"]` : `[Step: ${n.mut ? 'changes state' : 'read-only'}]`;
+  let h = `<div><div class="type">${esc(type)}</div><h3>${n.kind === 'c' ? 'bay ' + esc(n.name) : (n.kind === 'w' ? 'workflow.' : '') + esc(n.name)}</h3></div><p>${rich(n.desc)}</p><dl>`;
   if (n.usage) h += `<dt>Usage</dt><dd><code>bay ${esc(n.usage)}</code></dd>`;
   if (n.kind === 's') h += `<dt>Writes</dt><dd>${rich(n.writes || 'the resource itself')}</dd><dt>--dry-run</dt><dd>${dryRun(n)}</dd>`;
   if (n.around) h += `<dt>Wrapped by</dt><dd>${rich(n.around)}</dd>`;

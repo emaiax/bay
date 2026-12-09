@@ -47,256 +47,249 @@ type resource struct {
 
 // Progress takes the events of a Compose call that changes state, nil under --quiet. docs/spec/runtime.md says how
 // they print, in the tree and off a terminal.
-func (l *Log) Progress(project string) (func(engine.ComposeLine), func()) {
-	if !l.on("info") {
+func (log *Log) Progress(project string) (func(engine.ComposeLine), func()) {
+	if !log.on("info") {
 		return nil, func() {}
 	}
-	if !l.tree {
-		l.flush()
-	} else if n := len(l.steps); n > 0 && l.open != l.steps[n-1].label {
-		l.headline(l.steps[n-1].label, nil)
+	if !log.tree {
+		log.flush()
+	} else if count := len(log.steps); count > 0 && log.open != log.steps[count-1].label {
+		log.headline(log.steps[count-1].label, nil)
 	}
-	if l.tree {
+	if log.tree {
 		// The engine calls of the step so far came before Compose.
-		l.flush()
+		log.flush()
 	}
-	c := &composeRun{log: l, project: project, start: l.now(), call: l.calling}
+	run := &composeRun{log: log, project: project, start: log.now(), call: log.calling}
 	// The line of the step waits: this call draws its own.
-	l.Pause()
-	if l.live {
-		c.stop, c.ended = make(chan struct{}), make(chan struct{})
-		go c.tick()
+	log.Pause()
+	if log.live {
+		run.stop, run.ended = make(chan struct{}), make(chan struct{})
+		go run.tick()
 	}
-	return c.event, c.done
+	return run.event, run.done
 }
 
 // tick redraws the live line, so the spinner and the time move while Compose waits on a healthcheck.
-func (c *composeRun) tick() {
-	defer close(c.ended)
-	ticker := time.NewTicker(120 * time.Millisecond)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-c.stop:
-			return
-		case <-ticker.C:
-			c.mu.Lock()
-			c.frame++
-			c.draw()
-			c.mu.Unlock()
-		}
-	}
+func (run *composeRun) tick() {
+	defer close(run.ended)
+	every(run.stop, func() {
+		run.mu.Lock()
+		run.frame++
+		run.draw()
+		run.mu.Unlock()
+	})
 }
 
-func (c *composeRun) event(e engine.ComposeLine) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	l := c.log
-	if e.ID == "" {
-		if l.tree {
+func (run *composeRun) event(line engine.ComposeLine) {
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	log := run.log
+	if line.ID == "" {
+		if log.tree {
 			// A job that exited 0 ends its resource: up --wait left it waiting.
-			if name, ok := c.job(e.Message); ok {
-				r := c.items[slices.IndexFunc(c.items, func(r *resource) bool { return r.id == "Container "+name })]
-				r.status, r.text = "Done", "Exited"
+			if name, ok := run.job(line.Message); ok {
+				resource := run.items[slices.IndexFunc(run.items, func(item *resource) bool { return item.id == "Container "+name })]
+				resource.status, resource.text = "Done", "Exited"
 				return
 			}
-			c.messages = append(c.messages, e)
+			run.messages = append(run.messages, line)
 			return
 		}
-		c.message(e)
+		run.message(line)
 		return
 	}
-	now := l.now()
-	id := e.ID
-	if e.Parent != "" {
-		id = e.Parent
+	now := log.now()
+	resourceID := line.ID
+	if line.Parent != "" {
+		resourceID = line.Parent
 	}
-	i := slices.IndexFunc(c.items, func(r *resource) bool { return r.id == id })
-	if i < 0 {
-		c.items = append(c.items, &resource{id: id, name: c.name(id), first: now})
-		i = len(c.items) - 1
+	index := slices.IndexFunc(run.items, func(resource *resource) bool { return resource.id == resourceID })
+	if index < 0 {
+		run.items = append(run.items, &resource{id: resourceID, name: run.name(resourceID), first: now})
+		index = len(run.items) - 1
 	}
-	r := c.items[i]
-	r.last = now
+	resource := run.items[index]
+	resource.last = now
 	// A layer of an image keeps its image running; only the image says when it is done.
-	if e.Parent != "" && r.status == "" {
-		r.status, r.text = "Working", "Pulling"
+	if line.Parent != "" && resource.status == "" {
+		resource.status, resource.text = "Working", "Pulling"
 	}
-	if e.Parent == "" {
-		r.status, r.text, r.details = e.Status, e.Text, e.Details
-		if !l.tree && e.Status != "Working" {
-			l.Info(l.columns("compose", r.name, r.state()))
+	if line.Parent == "" {
+		resource.status, resource.text, resource.details = line.Status, line.Text, line.Details
+		if !log.tree && line.Status != "Working" {
+			log.Info(log.columns("compose", resource.name, resource.state()))
 		}
 	}
-	c.draw()
+	run.draw()
 }
 
 // message prints a line of Compose that names no resource: under the step in the tree, a line of its own elsewhere.
-func (c *composeRun) message(e engine.ComposeLine) {
-	l := c.log
-	if !l.tree {
-		l.Info(l.columns("compose", "", e.Message))
+func (run *composeRun) message(line engine.ComposeLine) {
+	log := run.log
+	if !log.tree {
+		log.Info(log.columns("compose", "", line.Message))
 		return
 	}
 	mark, color := "·", green
-	switch e.Level {
+	switch line.Level {
 	case "warning", "warn":
 		mark, color = "!", yellow
 	case "error":
 		// up --wait fails on any container that exited 0, and ComposeUp takes each one as a job and goes on without
 		// it: no failure to mark.
-		if !exitedZero.MatchString(e.Message) {
+		if !exitedZero.MatchString(line.Message) {
 			mark, color = "!", red
 		}
 	}
-	l.tell(c.indent() + l.paint(l.out, color, mark, " ") + l.paint(l.out, gray, e.Message, ""))
+	log.tell(run.indent() + log.paint(log.out, color, mark, " ") + log.paint(log.out, gray, line.Message, ""))
 }
 
 // job gives the container of a message of a job that exited 0, when Compose named it before.
-func (c *composeRun) job(message string) (string, bool) {
+func (run *composeRun) job(message string) (string, bool) {
 	if !exitedZero.MatchString(message) {
 		return "", false
 	}
 	name := strings.Fields(message)[1]
-	return name, slices.ContainsFunc(c.items, func(r *resource) bool { return r.id == "Container "+name })
+	return name, slices.ContainsFunc(run.items, func(resource *resource) bool { return resource.id == "Container "+name })
 }
 
 // indent is where the output of the call starts: deeper when the line of the call heads it.
-func (c *composeRun) indent() string {
-	if c.call != nil {
+func (run *composeRun) indent() string {
+	if run.call != nil {
 		return deeper
 	}
 	return under
 }
 
 // done ends the call: the live line goes, and in the tree each resource prints with its last state and its time.
-func (c *composeRun) done() {
-	if c.stop != nil {
-		close(c.stop)
-		<-c.ended
+func (run *composeRun) done() {
+	if run.stop != nil {
+		close(run.stop)
+		<-run.ended
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.clear()
-	l := c.log
-	defer l.Resume()
-	if !l.tree {
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	run.clear()
+	log := run.log
+	defer log.Resume()
+	if !log.tree {
 		return
 	}
-	if c.call != nil {
+	if run.call != nil {
 		// The line of the call heads its output, with its time: the engine reports the same call next, which it drops.
-		took := l.now().Sub(c.start)
-		l.tell(l.process(command(c.call.tool, c.call.kind, c.call.subject), duration(took), timeColor(took)))
-		l.headed = c.call
+		took := log.now().Sub(run.start)
+		log.tell(log.process(command(run.call.tool, run.call.kind, run.call.subject), duration(took), timeColor(took)))
+		log.headed = run.call
 	}
-	for _, e := range c.messages {
-		c.message(e)
+	for _, line := range run.messages {
+		run.message(line)
 	}
 	width := 0
-	for _, r := range c.items {
-		width = max(width, len([]rune(r.name)))
+	for _, resource := range run.items {
+		width = max(width, len([]rune(resource.name)))
 	}
-	for _, r := range c.items {
+	for _, resource := range run.items {
 		spent := ""
-		if d := r.last.Sub(r.first); d >= 100*time.Millisecond {
-			spent = "  " + duration(d)
+		if elapsed := resource.last.Sub(resource.first); elapsed >= 100*time.Millisecond {
+			spent = "  " + duration(elapsed)
 		}
-		l.tell(c.indent() + l.paint(l.out, green, "·", " ") + l.paint(l.out, gray, fmt.Sprintf("%-*s  ", width, r.name), "") +
-			l.paint(l.out, r.color(), r.state(), "") + l.paint(l.out, gray, spent, ""))
+		log.tell(run.indent() + log.paint(log.out, green, "·", " ") + log.paint(log.out, gray, fmt.Sprintf("%-*s  ", width, resource.name), "") +
+			log.paint(log.out, resource.color(), resource.state(), "") + log.paint(log.out, gray, spent, ""))
 	}
 }
 
 // color is the color of the state of a resource by its outcome: green once it reached a state it stays in, red for an
 // error, yellow for a warning, and gray while it works or for a job that exited 0.
-func (r *resource) color() string {
+func (resource *resource) color() string {
 	switch {
-	case r.status == "Error":
+	case resource.status == "Error":
 		return red
-	case r.status == "Warning":
+	case resource.status == "Warning":
 		return yellow
-	case r.status == "Working" || r.text == "Exited":
+	case resource.status == "Working" || resource.text == "Exited":
 		return gray
 	}
 	return green
 }
 
 // state is the last text of a resource, and for an error or a warning the details where Compose says why.
-func (r *resource) state() string {
-	if (r.status == "Error" || r.status == "Warning") && r.details != "" {
-		return r.text + ": " + r.details
+func (resource *resource) state() string {
+	if (resource.status == "Error" || resource.status == "Warning") && resource.details != "" {
+		return resource.text + ": " + resource.details
 	}
-	return r.text
+	return resource.text
 }
 
 // draw puts the live line under the step: a spinner, how many resources are done, the ones that still run, and the
 // time since the call started.
-func (c *composeRun) draw() {
-	l := c.log
-	if !l.live || len(c.items) == 0 && len(c.messages) == 0 {
+func (run *composeRun) draw() {
+	log := run.log
+	if !log.live || len(run.items) == 0 && len(run.messages) == 0 {
 		return
 	}
 	var running []string
 	done := 0
-	for _, r := range c.items {
-		if r.status == "Working" {
-			running = append(running, r.name)
+	for _, resource := range run.items {
+		if resource.status == "Working" {
+			running = append(running, resource.name)
 		} else {
 			done++
 		}
 	}
 	var parts []string
 	// The tree prints warnings and errors once the call ends: the last one shows now.
-	for _, e := range slices.Backward(c.messages) {
-		if (e.Level == "warning" || e.Level == "warn" || e.Level == "error") && !exitedZero.MatchString(e.Message) {
-			parts = append(parts, "! "+e.Message)
+	for _, line := range slices.Backward(run.messages) {
+		if (line.Level == "warning" || line.Level == "warn" || line.Level == "error") && !exitedZero.MatchString(line.Message) {
+			parts = append(parts, "! "+line.Message)
 			break
 		}
 	}
-	if len(c.items) > 0 {
-		parts = append(parts, fmt.Sprintf("%d of %d done", done, len(c.items)))
+	if len(run.items) > 0 {
+		parts = append(parts, fmt.Sprintf("%d of %d done", done, len(run.items)))
 	}
 	text := strings.Join(parts, ", ")
 	if len(running) > 0 {
-		text += ", " + strings.ToLower(c.items[slices.IndexFunc(c.items, func(r *resource) bool {
-			return r.status == "Working"
+		text += ", " + strings.ToLower(run.items[slices.IndexFunc(run.items, func(resource *resource) bool {
+			return resource.status == "Working"
 		})].text) + ": " + fold(running)
 	}
-	text += "  " + duration(l.now().Sub(c.start))
+	text += "  " + duration(log.now().Sub(run.start))
 	// The call that runs leads the line, as its line leads the output once it ends.
 	lead := under
-	if c.call != nil {
+	if run.call != nil {
 		lead = "    "
-		text = "↳ " + command(c.call.tool, c.call.kind, c.call.subject) + ": " + text
+		text = "↳ " + command(run.call.tool, run.call.kind, run.call.subject) + ": " + text
 	}
-	_, width := l.size()
+	_, width := log.size()
 	if runes := []rune(lead + "⠋ " + text); len(runes) > width {
 		text = string([]rune(text)[:max(0, width-len([]rune(lead))-3)]) + "…"
 	}
 	// The line of the step is paused: this one takes its place on the screen, which every line of the log clears.
-	l.lv.mu.Lock()
-	defer l.lv.mu.Unlock()
-	fmt.Fprint(l.out, "\r\x1b[K"+l.paint(l.out, gray, lead, "")+ //nolint:errcheck // as println
-		l.paint(l.out, yellow, spinner[c.frame%len(spinner)], " ")+l.paint(l.out, gray, text, ""))
-	l.lv.shown = true
+	log.lv.mu.Lock()
+	defer log.lv.mu.Unlock()
+	fmt.Fprint(log.out, "\r\x1b[K"+log.paint(log.out, gray, lead, "")+ //nolint:errcheck // as println
+		log.paint(log.out, yellow, spinner[run.frame%len(spinner)], " ")+log.paint(log.out, gray, text, ""))
+	log.lv.shown = true
 }
 
 // clear takes the live line off the screen, for a line to print in its place.
-func (c *composeRun) clear() {
-	c.log.living(func(*liveLine) { c.log.clearLive() })
+func (run *composeRun) clear() {
+	run.log.living(func(*liveLine) { run.log.clearLive() })
 }
 
 // name is a resource as a person reads it: the service of a container, without the project and the first replica,
 // and the kind and the name of anything else, without the project.
-func (c *composeRun) name(id string) string {
-	kind, name, ok := strings.Cut(id, " ")
+func (run *composeRun) name(resourceID string) string {
+	kind, name, ok := strings.Cut(resourceID, " ")
 	if !ok {
-		return id
+		return resourceID
 	}
 	if kind == "Container" {
-		name = strings.TrimSuffix(strings.TrimPrefix(name, c.project+"-"), "-1")
+		name = strings.TrimSuffix(strings.TrimPrefix(name, run.project+"-"), "-1")
 		return name
 	}
-	return strings.ToLower(kind) + " " + strings.TrimPrefix(name, c.project+"_")
+	return strings.ToLower(kind) + " " + strings.TrimPrefix(name, run.project+"_")
 }
 
 // fold is the resources the live line names: one, the one and ×N when they are all the same, or the first three and

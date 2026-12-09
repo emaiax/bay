@@ -44,9 +44,9 @@ func main() {
 		home = ""
 	}
 	env := map[string]string{}
-	for _, kv := range os.Environ() {
-		k, v, _ := strings.Cut(kv, "=")
-		env[k] = v
+	for _, entry := range os.Environ() {
+		key, value, _ := strings.Cut(entry, "=")
+		env[key] = value
 	}
 	code := cli.Run(ctx, os.Args[1:], cli.Deps{
 		Groups: groups,
@@ -71,12 +71,12 @@ func release() string {
 	return tagOf(info.Main.Version)
 }
 
-// tagOf is v when it names a tag, and "" for (devel), a pseudo-version, or a +dirty build of a checkout.
-func tagOf(v string) string {
-	if !strings.HasPrefix(v, "v") || strings.Contains(v, "+") || pseudo.MatchString(v) {
+// tagOf is version when it names a tag, and "" for (devel), a pseudo-version, or a +dirty build of a checkout.
+func tagOf(version string) string {
+	if !strings.HasPrefix(version, "v") || strings.Contains(version, "+") || pseudo.MatchString(version) {
 		return ""
 	}
-	return v
+	return version
 }
 
 // commit is main.revision, else the vcs.revision of the build cut to the short form, else "".
@@ -88,9 +88,9 @@ func commit() string {
 	if !ok {
 		return ""
 	}
-	for _, s := range info.Settings {
-		if s.Key == "vcs.revision" && len(s.Value) >= 7 {
-			return s.Value[:7]
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs.revision" && len(setting.Value) >= 7 {
+			return setting.Value[:7]
 		}
 	}
 	return ""
@@ -98,42 +98,42 @@ func commit() string {
 
 // width is the terminal width: COLUMNS, else the terminal of stdin or stdout, and 80 when none gives 10 or more.
 func width(env map[string]string) int {
-	n, _ := strconv.Atoi(strings.TrimSpace(env["COLUMNS"]))
-	if n < 10 {
-		n = termWidth(os.Stdin)
+	columns, _ := strconv.Atoi(strings.TrimSpace(env["COLUMNS"]))
+	if columns < 10 {
+		columns = termWidth(os.Stdin)
 	}
-	if n < 10 {
-		n = termWidth(os.Stdout)
+	if columns < 10 {
+		columns = termWidth(os.Stdout)
 	}
-	if n < 10 {
+	if columns < 10 {
 		return 80
 	}
-	return n
+	return columns
 }
 
-func termWidth(f *os.File) int {
-	w, _, err := term.GetSize(int(f.Fd()))
+func termWidth(file *os.File) int {
+	width, _, err := term.GetSize(int(file.Fd()))
 	if err != nil {
 		return 0
 	}
-	return w
+	return width
 }
 
 // escalate takes the signals of bay. The first Ctrl-C or SIGTERM cancels the steps, which interrupts the docker call that
 // runs: Compose stops gracefully. The second interrupts it again, which Compose reads as force, or ends bay when none
 // runs. The third kills the groups and ends bay. A closed terminal hangs up the groups and ends bay, as it would them.
 func escalate(signals <-chan os.Signal, stop func(), groups *engine.Groups, exit func(int)) {
-	n := 0
+	received := 0
 	for sig := range signals {
-		n++
+		received++
 		switch {
 		case sig == syscall.SIGHUP:
 			groups.Signal(syscall.SIGHUP)
 			exit(129)
 			return
-		case n == 1:
+		case received == 1:
 			stop()
-		case n == 2 && groups.Signal(syscall.SIGINT):
+		case received == 2 && groups.Signal(syscall.SIGINT):
 		default:
 			groups.Signal(syscall.SIGKILL)
 			exit(130)

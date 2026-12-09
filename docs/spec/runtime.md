@@ -4,7 +4,7 @@ This file defines `bay`'s log format and levels, exported environment variables,
 
 ## Logging
 
-Each action logs under a label whose first word is its phase (`worktree`, `cargo`, `network`, `containers`), such as `network create`. Primary command output (`bay env`, `bay ls`, `bay print-urls`, etc.) is not a log line and always prints.
+Each action logs under a label whose first word is its phase (`worktree`, `cargo`, `network`, `container`, `dock`), such as `network create`. Primary command output (`bay env`, `bay ls`, `bay print-urls`, etc.) is not a log line and always prints.
 
 ### Log levels
 
@@ -27,12 +27,12 @@ At `info`, the engine logs each mutating call after it succeeds: `network create
 
 ### Terminal output (TTY tree)
 
-When stdout is a terminal, actions render as a tree. `docs/log-design.html` is the design system of the tree: the role of each color, the glyphs by column and every command drawn with them. When it and `internal/cli/log.go` disagree, the code wins: fix the page.
+When stdout is a terminal, actions render as a tree. `docs/log-design.html` is the design system of the tree: the role of each color, the glyphs by column and every command drawn with them. When it and `internal/cli` (`color.go` for the colors, `tree.go` for the glyphs and columns) disagree, the code wins: fix the page.
 
 - A blank line and a phase heading print whenever the phase changes.
 - Each action prints one line marked `✓` (succeeded), `·` (skipped, with the reason in gray) or `✗` (failed), then a summary that names what it touched, with no verb: the step name is the verb.
 - Engine calls of an action appear below the line it printed after them, as `↳ docker <kind> <subject>  <time>` lines, so calls stay grouped with the line that logged them (such as each dock reconnect).
-- Extra lines printed by an action are its items: four spaces, a green `·`, then gray text. A step that can do different things to its items tags every item with what it did, as `[kept] idp-users.yaml` in `cargo bring files` and `[fresh] archive_data` in `cargo copy volumes`. Paths print with `~` for the home directory.
+- Extra lines printed by an action are its items: four spaces, a green `·`, then gray text. A step that can do different things to its items tags every item with what it did, or with what the item is now (`[running] orbit-terra-1`), as `[kept] idp-users.yaml` in `cargo bring files` and `[fresh] archive_data` in `cargo copy volumes`. Paths print with `~` for the home directory.
 - A warning or error of `bay` stands between blank lines. Only its `bay:` is colored. A `. Run <command>` at its end goes on a line of its own, as `     Run: <command>`; off a terminal the message stays one line.
 - An action that printed `✓` and later fails is updated to `✗` in place while its line is still on screen.
 - While an action runs for more than 300ms, a live gray line with a yellow spinner renders at the bottom (`⠋ worktree create  3.1s`) along with the engine call it waits on and that call's duration (`⠋ cargo copy volumes  ↳ docker volume copy <from> to <to>  14s`). Once the action prints its own line, the live line moves underneath it (`    ⠋ ↳ docker volume copy ...`). Incoming log lines replace it and it redraws below them; prompts clear it until answered, and so does a hook command from its first write until it ends, since it may wait for what a user types.
@@ -41,10 +41,18 @@ When stdout is a terminal, actions render as a tree. `docs/log-design.html` is t
 - The tree ends with `done in <time>: <phase> <time>, ...` (omitted under `--dry-run`) as the very last line of the command: `bay dock`, `bay run` and `bay start` print it after the URLs, separated by a blank line. Durations format as `120ms` under a second, `1.4s` under a minute and `2m18s` above.
 
 ```text
+cargo
+  ✓ resolve modes      12 items
+    · [copy] idp-users, dotenv, portal-local
+    · [share] tool-versions, bundle, db, infra, archive, survey
+    · [skip] db_data, archive_data, dashboards
+
 worktree
   ✓ create             worktree orbit-feat-warp-drive from origin/main
     · checked out in ~/code/orbit/.worktrees/orbit-feat-warp-drive
-    · state file with dock 1 and the modes of 12 items
+
+dock
+  ✓ write state        feat/warp-drive docked at slot 1
 
 network
   ✓ create             orbit-feat-warp-drive_bay
@@ -55,28 +63,28 @@ cargo
     ↳ docker network connect orbit-feat-warp-drive_bay terra  33ms
     ↳ docker network connect orbit-feat-warp-drive_bay sol  28ms
 
-done in 3.2s: worktree 1.1s, network 42ms, cargo 61ms
+done in 3.2s: cargo 63ms, worktree 0.9s, dock 0.2s, network 42ms
 ```
 
-Every line of the tree follows one grammar (when this table and `internal/cli/log.go` disagree, the code wins and the table should be updated):
+Every line of the tree follows one grammar (when this table and `internal/cli/log.go` with `tree.go` disagree, the code wins and the table should be updated):
 
-| Element         | Shape                                    | Color                                                     |
-| --------------- | ---------------------------------------- | --------------------------------------------------------- |
-| Phase           | `cargo`                                  | bold in the hue of the phase                              |
-| Step done       | `✓ bring files  from main to dock x`     | `✓` green, name bold, summary gray with its entities bold |
-| Step skipped    | `· run before  <reason>`                 | `·` and reason gray, name bold                            |
-| Step failed     | `✗ start`                                | red                                                       |
-| Step running    | `⠋ copy volumes  ↳ <call>  14s`          | spinner yellow, the rest gray, redrawn                    |
-| Item of a step  | `    · [kept] idp-users.yaml`            | `·` green, text gray                                      |
-| Process         | `    ↳ docker <kind> <subject>  <time>`  | `↳` green, text gray, the time yellow from 10s            |
-| Process output  | `      · terra  Healthy`                 | `·` green, text gray, a Compose state by its outcome      |
-| Warning, error  | `bay: <message>`, then `     Run: <cmd>` | `bay:` yellow or red, `Run` bold, the rest default        |
-| End             | `done in <time>: <phase> <time>, ...`    | gray, the last line of the command                        |
+| Element        | Shape                                    | Color                                                     |
+| -------------- | ---------------------------------------- | --------------------------------------------------------- |
+| Phase          | `cargo`                                  | bold in the hue of the phase                              |
+| Step done      | `✓ bring files  from main to dock x`     | `✓` green, name bold, summary gray with its entities bold |
+| Step skipped   | `· run before  <reason>`                 | `·` and reason gray, name bold                            |
+| Step failed    | `✗ start`                                | red                                                       |
+| Step running   | `⠋ copy volumes  ↳ <call>  14s`          | spinner yellow, the rest gray, redrawn                    |
+| Item of a step | `    · [kept] idp-users.yaml`            | `·` green, text gray                                      |
+| Process        | `    ↳ docker <kind> <subject>  <time>`  | `↳` green, text gray, the time yellow from 10s            |
+| Process output | `      · terra  Healthy`                 | `·` green, text gray, a Compose state by its outcome      |
+| Warning, error | `bay: <message>`, then `     Run: <cmd>` | `bay:` yellow or red, `Run` bold, the rest default        |
+| End            | `done in <time>: <phase> <time>, ...`    | gray, the last line of the command                        |
 
 #### Multi-item actions
 
 - A step summary states what it acted on and where. When its engine calls already name the items, those calls are the list: `cargo connect services` prints `dock <network> to <n> services of main` (plus one line per source dock) with a `network connect` line per service; `cargo drop volumes` prints `3 volumes of the dock` with a `volume rm` line per volume.
-- A step whose items are not engine calls (`cargo bring files`, services started in main) shows the count on its line (or leaves the line bare when there is no count) and lists one item per line underneath, even a single one. `cargo bring files` names where its files came from instead: `from <branch of the main checkout> to dock <name>`, its short commit when detached, and no summary when no file came from main.
+- A step whose items are not engine calls (`cargo bring files`, services started in main) shows the count on its line (or leaves the line bare when there is no count) and lists one item per line underneath, even a single one. `cargo bring files` names where its files came from instead: `from <branch of the main worktree> to dock <name>`, its short commit when detached, and no summary when no file came from main.
 - In the tree, `<project>_` is stripped from listed item names when every listed name shares that worktree project prefix.
 
 ```text
@@ -106,7 +114,7 @@ Multi-item actions repeat their line for each item using its full name (and each
 On a terminal (unless `NO_COLOR` is non-empty, [no-color.org](https://no-color.org)):
 
 - Each color has one role: green ok (`✓`, the `·` of an item, the `↳` of a process, a final Compose state), yellow warn, red fail, blue `34` ident (a URL or a variable to copy), gray muted, bold strong.
-- Phases are bold in a hue no role uses: `worktree` violet `38;5;99`, `cargo` orange `38;5;208`, `network` cyan `36`, `containers` sand `38;5;180`. Any other phase is bold alone.
+- Phases are bold in a hue no role uses: `worktree` violet `38;5;99`, `dock` teal `38;5;43`, `cargo` orange `38;5;208`, `network` cyan `36`, `container` sand `38;5;180`. Any other phase is bold alone.
 - Step names are bold. A summary is gray with what it touched, a count or a name, bold.
 - Items, skipped actions, processes and their output are gray; engine call durations of 10s or more are yellow.
 - URLs after steps and in `bay print-urls` start with `dock: <branch>, host: <host>`, the branch and the host bold, then each `:port` gray and each URL blue. Each `VAR` in `bay env` is blue.
@@ -121,21 +129,21 @@ Mutating Compose calls (`docker compose up`, `stop` and `down`) run with `--prog
 - **On a terminal**: the action line prints bare when Compose starts to draw under it (preceded by any earlier engine calls), and its result fills it in place once Compose ends. While Compose runs, a live line updates in place with a spinner, the call (`↳ docker compose up -d --wait`, with the services it starts when it starts some), the latest Compose warning/error (`! <message>`), done count, active resources and elapsed time. When Compose finishes, that line is replaced by `↳ docker compose up -d --wait  <time>` (the only engine line for that call), followed at column 6 by Compose warnings/errors marked `!` in yellow or red (except `container <name> exited (0)`, which ends the resource as `Exited`, or prints after a green `·` for a job Compose did not name earlier) and one line per resource after a green `·`: resource name (service name without project and `-1`, or `volume terra_data`, `network default`, `image busybox:1.36`), state, details on error/warning, and duration from 100ms. The state takes the color of its outcome: green once final (`Created`, `Started`, `Healthy`, `Stopped`, `Removed`), gray while working or for `Exited` of a job, red for `Error`, yellow for a warning. An `up` continuing past a zero-exit job runs Compose twice in one block so each resource prints once with its second-run state. A later line of the step, as a reconnect, prints as an item, `    · <line>`, and so does the result when its line has scrolled off the screen or under `--verbose`. If the action fails after printing resources, its action line updates to `✗` in place.
 - **Off a terminal**: each resource reaching a final state prints one line (`compose` phase, resource name in the step column, state), such as `  0.1s  compose    terra              Healthy`. In-progress states like `Waiting` are omitted.
 - **Fallback and flags**: `--quiet` suppresses Compose progress. If Compose rejects `--progress json`, `bay` retries without it and shows Compose output only on error. Ctrl-C forwards to Compose so it can stop what it started.
-- **The line of a `containers` step**: `start`, `stop` and `remove` print their line once Compose ends, with the result: `13 of 14 containers up. Exited: sidekiq (17), web (129, out of memory)`, `30 containers of orbit`, `8 containers of orbit-feat-warp-drive`. In the tree, the line prints bare when Compose starts to draw under it, and the result fills it in place; when that line has scrolled off the screen, or under `--verbose`, the result goes as an item instead. The call under it names its flags, `docker compose up -d --wait`, and carries the time. Off a terminal, the line follows the call.
+- **The line of a `container` step**: `start`, `stop` and `remove` print their line once Compose ends, with the result: `13 of 14 containers up. Exited: sidekiq (17), web (129, out of memory)`, `30 containers of orbit`, `8 containers of orbit-feat-warp-drive`. In the tree, the line prints bare when Compose starts to draw under it, and the result fills it in place; when that line has scrolled off the screen, or under `--verbose`, the result goes as an item instead. The call under it names its flags, `docker compose up -d --wait`, and carries the time. Off a terminal, the line follows the call.
 - **One-shot services**: if `docker compose up --wait` stops because one-shot services exited 0, `bay` waits for the remaining services and succeeds. Otherwise it fails with the last 5 Compose lines (already visible on a terminal) and `Exited: <service> (<code>)` for each non-zero exit.
 - **Without `--wait`**: under `--no-wait` (or `containers.wait: false` with no `--wait`), `bay` runs `docker compose up -d` and prints `up without waiting for healthchecks: bay ps shows the state of each container`. Because Compose returns before healthchecks run, `bay` counts no containers and does not apply the one-shot rule.
 
 ### Failure reports (`--debug`)
 
-`--debug` sets log level `debug` and writes a failure report on exit. The last of `--debug`, `--no-debug` and `--skip-debug` (or `--no_debug` and `--skip_debug`) wins, and a trailing or `=` value of `true`, `t`, `false` or `f` (any case) decides it even after `--no-debug`.
+`--debug` sets log level `debug` and writes a failure report on exit. The last of `--debug`, `--no-debug` and `--skip-debug` (or `--no_debug` and `--skip_debug`) wins, and a trailing or `=` value of `true`, `TRUE`, `t`, `T`, `false`, `FALSE`, `f` or `F` decides it even after `--no-debug`.
 
 - Log lines prefix their level in place of `bay: ` (`[debug]`, `[info]`, `[error]`). `--dry-run` and primary command output keep no prefix.
-- On exit (success or failure), `bay` overwrites `.bay.env` in the current checkout root and adds `/.bay.env` to `.git/info/exclude`.
-- `.bay.env` contains `BAY_DEBUG_COMMAND`, `BAY_DEBUG_EXIT`, `BAY_DEBUG_ERROR`, `BAY_DEBUG_AT`, one `BAY_CONTEXT_<KEY>` per workflow state field (JSON with sorted map keys and false options omitted), and `bay env` variables (or `BAY_DEBUG_VARS_ERROR`). Values with characters outside `[\w./:@,+=-]` are JSON-encoded.
+- On exit (success or failure), `bay` overwrites `.bay.env` in the current worktree root and adds `/.bay.env` to `.git/info/exclude`.
+- `.bay.env` contains `BAY_DEBUG_COMMAND`, `BAY_DEBUG_EXIT`, `BAY_DEBUG_ERROR`, `BAY_DEBUG_AT`, one `BAY_CONTEXT_<KEY>` per workflow state field, keyed by the snake_case of the Go field or by its `bay:` tag (JSON with sorted map keys; fields at their zero value, such as false options, omitted), and `bay env` variables (or `BAY_DEBUG_VARS_ERROR`). The keys follow the field names, such as `BAY_CONTEXT_HANGAR`, `BAY_CONTEXT_CARGO` for the Compose project and `BAY_CONTEXT_SLOT` for the number, so they are no stable interface: before #171 the project was `BAY_CONTEXT_STACK` and the number `BAY_CONTEXT_DOCK`, and before #176 the project was `BAY_CONTEXT_DOCK`. Before #199 the flags of `bay ls` wrote `BAY_CONTEXT_MODES`, `BAY_CONTEXT_PATH` and `BAY_CONTEXT_CONTAINERS`, keys that other fields of the state write too, and `BAY_CONTEXT_ALL`: #199 renamed them with a `_FLAG` suffix, and #225 took them out of the state: `cli` alone reads them, so `.bay.env` writes none of them. A test of `internal/workflow/run` refuses two fields with one key. Since #199 `.bay.env` leaves out the watcher of the trace and the answers of `--inherit`, which wrote only their type: `BAY_CONTEXT_WATCH` and `BAY_CONTEXT_ANSWERS` are gone. Since #201 `--remove-worktree` writes `BAY_CONTEXT_REMOVE_WORKTREE`, not `BAY_CONTEXT_WORKTREE`. The fields of the groups of the state (`Worktree`, `Items`, `Ports`, `Containers`, `Prune`, `Listing`) go inline: `BAY_CONTEXT_SLOT`, not `BAY_CONTEXT_PORTS`. Values with characters outside `[\w./:@,+=-]` are JSON-encoded.
 
 ## Variables
 
-`bay` exports these variables for `before`/`after` commands, dotenv `vars` and `bay exec`, replacing shell values. Unset `BAY_*` variables from the calling shell are cleared so stale values never leak. Git repo variables (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the rest of `git rev-parse --local-env-vars`, excluding config variables) are cleared too so commands run from git hooks see the target checkout.
+`bay` exports these variables for `before`/`after` commands, dotenv `vars` and `bay exec`, replacing shell values. Unset `BAY_*` variables from the calling shell are cleared so stale values never leak. Git repo variables (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the rest of `git rev-parse --local-env-vars`, excluding config variables) are cleared too so commands run from git hooks see the target worktree.
 
 Example: project `orbit`, branch `feat/warp-drive`, dock 4.
 
@@ -170,23 +178,23 @@ Exceptions and notes:
 ## Worktree paths and state file
 
 - **Directory**: `.worktrees/<BAY_PROJECT>`. The Compose override sets `name: <BAY_PROJECT>` (overriding any `name:` in the base Compose file) so plain `docker compose` inside the worktree never targets main.
-- **State file**: `$(git rev-parse --git-dir)/bay` (lives under main's `.git`, never committed, removed by `git worktree remove`). Persists `branch`, `dock`, `offset`, `modes`, starting commit (`base`), and `sources` for dock-shared services (`docs/spec/ports.md`, "Services shared from a dock").
-- **State validation**: a state file with `dock` (or legacy `slot`) outside 1 to 99, `offset` outside 1 to 65534, or missing `modes` is invalid. `bay ls` skips it with a warning, and commands targeting it report the file path.
+- **State file**: `$(git rev-parse --absolute-git-dir)/bay` (lives under main's `.git`, never committed, removed by `git worktree remove`). Persists `branch`, `dock`, `offset`, `modes`, `sources` for dock-shared services (`docs/spec/ports.md`, "Services shared from a dock"), starting commit (`base`), `owns` and `brought` (`docs/spec/commands.md`, `bay undock`).
+- **State validation**: a state file with `dock` (or legacy `slot`) outside 1 to 99, `offset` outside 1 to 65534, missing `modes`, or a malformed `base`, `sources`, `owns` or `brought` is invalid. `bay ls` skips it with a warning, and commands targeting it report the file path.
 - **Port bounds**: if the offset moves any port outside 1 to 65535, `bay` exits 1 naming the service and port before writing the override, printing `BAY_PORT_*` or printing URLs.
 
 ## Actions
 
-An action represents one checkout resource. `up` creates it and `down` removes it. Resources cleaned up together with another (such as files with the worktree) only have `up`. Commands run actions top-to-bottom going `up`, and in reverse order going `down`.
+An action represents one worktree resource. `up` creates it and `down` removes it. Resources cleaned up together with another (such as files with the worktree) only have `up`. Commands run actions top-to-bottom going `up`, and in reverse order going `down`.
 
-| Action       | `up`                                                                                  | `down`                                                                                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `worktree`   | `git worktree add` (unless adopted), state file, override exclude line, then `before` | Removes state file and override. With `--remove-worktree`, or on what `bay dock` created, runs `git worktree remove` and `git branch -d` (`-D` with `--force` or a merged branch) |
-| `files`      | Copies or links `files` and writes dotenv files (`docs/spec/config.md`)               |                                                                                                                                                                                   |
-| `overrides`  | Writes the Compose override and verifies Compose reads it                             |                                                                                                                                                                                   |
-| `network`    | Creates `<BAY_PROJECT>_bay` when a service is in mode `share`                         | Disconnects remaining containers and removes the network                                                                                                                          |
-| `services`   | Connects main's `share` containers to the network                                     |                                                                                                                                                                                   |
-| `volumes`    | Copies `copy` volumes (stopping main's users during copy), then runs `after` commands | Removes volumes starting with `<BAY_PROJECT>_` or carrying the worktree's Compose project label                                                                                   |
-| `containers` | `docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` alone with `--no-wait`     | `docker compose -p <BAY_PROJECT> down --remove-orphans` (volumes stay)                                                                                                            |
+| Action       | `up`                                                                                  | `down`                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worktree`   | `git worktree add` (unless adopted), state file, override exclude line, then `before` | Removes state file and override. With `--remove-worktree`, or on what `bay dock` created, runs `git worktree remove`, then `git branch -d` on a branch `bay dock` created (`-D` with `--force` or a merged branch). A branch `bay dock` did not create stays |
+| `files`      | Copies or links `files` and writes dotenv files (`docs/spec/config.md`)               |                                                                                                                                                                                                                 |
+| `overrides`  | Writes the Compose override and verifies Compose reads it                             |                                                                                                                                                                                                                 |
+| `network`    | Creates `<BAY_PROJECT>_bay` when a service is in mode `share`                         | Disconnects remaining containers and removes the network                                                                                                                                                        |
+| `services`   | Connects main's `share` containers to the network                                     |                                                                                                                                                                                                                 |
+| `volumes`    | Copies `copy` volumes (stopping main's users during copy), then runs `after` commands | Removes volumes starting with `<BAY_PROJECT>_` or carrying the worktree's Compose project label                                                                                                                 |
+| `containers` | `docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` alone with `--no-wait`     | `docker compose -p <BAY_PROJECT> down --remove-orphans` (volumes stay)                                                                                                                                          |
 
 On failure, `bay` stops and appends `Done: <labels>` for every side-effect action that completed (omitted under `--dry-run`).
 
