@@ -88,6 +88,9 @@ func runningIn(ctx context.Context, st *bay.State, step interface{ Label() strin
 		st.StartedInMain = append(st.StartedInMain, p.started(service))
 	}
 	ws := st.Workspace
+	if err := disconnectMissing(ctx, st, step, p.project); err != nil {
+		return nil, err
+	}
 	if st.DryRun {
 		ws.Log.Plan("would start " + names + " in " + p.name)
 		return found, nil
@@ -95,6 +98,7 @@ func runningIn(ctx context.Context, st *bay.State, step interface{ Label() strin
 	if err := ws.Engine.ComposeUp(ctx, p.project, p.dir, p.unset, stopped...); err != nil {
 		return nil, err
 	}
+	reconnectDocks(ctx, st, step, p.project)
 	st.List(step, "services", stopped, func(what string) string { return "started " + what + " in " + p.name })
 	return containersOf(ctx, st, p)
 }

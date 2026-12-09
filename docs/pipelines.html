@@ -721,7 +721,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     {
       "name": "CargoCheckSharedServices",
       "file": "internal/bay/step/cargo_check_shared_services.go",
-      "desc": "Each service in mode `share` runs in main or in the dock it comes from, or starts there, before anything is made.",
+      "desc": "Each service in mode `share` runs in main or in the dock it comes from, or starts there, before anything is made. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists, and after it puts them back on the network of each other dock that shares them.",
       "writes": "nothing"
     },
     {
@@ -752,7 +752,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "CargoConnectServices",
       "mutating": true,
       "file": "internal/bay/step/cargo_connect_services.go",
-      "desc": "Connects each container in mode `share`, of main or of the dock it comes from, to the network, with the service name as alias."
+      "desc": "Connects each container in mode `share`, of main or of the dock it comes from, to the network, with the service name as alias. A service it starts first leaves each `_bay` network that no longer exists, and goes back on the network of each other dock that shares it, as in `CargoCheckSharedServices`."
     },
     {
       "name": "CargoCopyVolumes",
@@ -818,13 +818,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
       "name": "NetworkRemove",
       "mutating": true,
       "file": "internal/bay/step/network_remove.go",
-      "desc": "Disconnects what is left on the network, then removes it."
+      "desc": "Disconnects what is left on the network, running or stopped (`docker ps -a --filter network=`), then removes it."
     },
     {
       "name": "ContainersStart",
       "mutating": true,
       "file": "internal/bay/step/containers_start.go",
-      "desc": "`docker compose up -d --wait`, through `engine.Engine.ComposeUp`, or `docker compose up -d` through `engine.Engine.ComposeUpNoWait` with `--no-wait` or `containers.wait: false`. In a worktree, without the variables of its `.env`."
+      "desc": "`docker compose up -d --wait`, through `engine.Engine.ComposeUp`, or `docker compose up -d` through `engine.Engine.ComposeUpNoWait` with `--no-wait` or `containers.wait: false`. In a worktree, without the variables of its `.env`. First takes its containers off each `_bay` network that no longer exists (`engine.Engine.MissingNetworks`). After the up, puts its running containers back on the network of each other dock that shares them."
     },
     {
       "name": "ContainersStop",

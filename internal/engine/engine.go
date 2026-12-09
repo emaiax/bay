@@ -58,8 +58,12 @@ type Engine interface {
 	// ProjectVolumes gives the volumes with the Compose label of a project.
 	ProjectVolumes(ctx context.Context, project string) ([]string, error)
 	RemoveVolume(ctx context.Context, name string) error
-	// NetworkContainers gives the names of the containers on a network, sorted, or none when it does not exist.
+	// NetworkContainers gives the names of the containers on a network, running or not, sorted. A stopped container
+	// still names a network that was removed under it.
 	NetworkContainers(ctx context.Context, network string) ([]string, error)
+	// MissingNetworks gives each network that a container of the project names but that no longer exists, or exists
+	// again under a new ID, with those containers, sorted. Docker refuses to start such a container.
+	MissingNetworks(ctx context.Context, project string) (map[string][]string, error)
 	// Disconnect takes a container off a network. A network or container that is gone is no error.
 	Disconnect(ctx context.Context, network, container string) error
 	// RemoveNetwork removes a network, false when it did not exist.
