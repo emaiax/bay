@@ -3,6 +3,7 @@ package engine
 import (
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -79,6 +80,12 @@ func fakeDocker(t *testing.T, script string) string {
 	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	// The scripts use sleep, head, ls and tr, which the Nix build sandbox leaves out of /usr/bin and /bin: add the
+	// directory of the test's own sleep, after the fake so the fake docker still comes first
+	path := bin + ":/usr/bin:/bin"
+	if sleep, err := exec.LookPath("sleep"); err == nil {
+		path = bin + ":" + filepath.Dir(sleep) + ":/usr/bin:/bin"
+	}
+	t.Setenv("PATH", path)
 	return bin
 }
