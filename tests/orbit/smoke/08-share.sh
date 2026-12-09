@@ -7,8 +7,8 @@ branch=feat/smoke-share
 project=orbit-feat-smoke-share
 trap 'need_main; remove_worktree $branch; remove_worktree feat/smoke-share-new' EXIT
 
-hide "$BAY" dock $branch --yes && exit_code=0 || exit_code=$?
-check "bay dock exits 0 while main has the volume" 0 "$exit_code"
+output=$("$BAY" dock $branch --yes 2>&1) && exit_code=0 || exit_code=$?
+exits "bay dock exits 0 while main has the volume" 0 "$output"
 
 hide docker compose -p orbit rm -sf sol fleet
 hide docker volume rm orbit_sol_bundle
@@ -16,13 +16,13 @@ message="volume orbit_sol_bundle of main does not exist, so bundle cannot share 
 before=$(container_states orbit)
 
 output=$("$BAY" start $branch 2>&1) && exit_code=0 || exit_code=$?
-check "bay start exits 1" 1 "$exit_code"
+exits "bay start exits 1" 1 "$output"
 contains "bay start names the volume and the item" "$message" "$output"
 check "bay start started nothing in the worktree" "" "$(docker compose -p $project ps -aq)"
 check "bay start leaves main as it was" "$before" "$(container_states orbit)"
 
 output=$("$BAY" run feat/smoke-share-new --yes 2>&1) && exit_code=0 || exit_code=$?
-check "bay run exits 1" 1 "$exit_code"
+exits "bay run exits 1" 1 "$output"
 contains "bay run names the volume and the item" "$message" "$output"
 check "bay run makes no worktree" no "$(worktree_exists orbit-feat-smoke-share-new)"
 check "bay run leaves main as it was" "$before" "$(container_states orbit)"

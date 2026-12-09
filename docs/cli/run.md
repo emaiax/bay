@@ -10,11 +10,11 @@ With `db` in mode `fresh`, so the worktree runs its own six databases, and `db_d
 
 ```console
 $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
-  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      17 items
   0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local, db_data
   0.1s  cargo      resolve modes      [share] tool-versions, bundle, infra, archive, survey
-  0.1s  cargo      resolve modes      [skip] archive_data, dashboards
-  0.1s  cargo      resolve modes      [fresh] db
+  0.1s  cargo      resolve modes      [skip] archive_data, outposts, dashboards
+  0.1s  cargo      resolve modes      [fresh] api, workers, queue, front, db
   0.1s  cargo      resolve sources    from dock main
   0.1s  worktree   create             worktree orbit-feat-colony-ship from origin/develop
   0.1s  worktree   create             checked out in ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship
@@ -114,17 +114,17 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Started
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Waiting
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Waiting
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Waiting
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Waiting
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Waiting
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Healthy
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Healthy
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Healthy
   0.1s  cargo      run after          ALTER SUBSCRIPTION
   0.1s  cargo      run after          ALTER SUBSCRIPTION
@@ -139,111 +139,89 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after          applied 001_add_outposts
   0.1s  cargo      run after          applied 002_add_missions
   0.1s  cargo      run after          applied 003_add_frontier_worlds
-  0.1s  compose    proxima            Running
-  0.1s  compose    terra              Running
-  0.1s  compose    gliese             Running
-  0.1s  compose    barnard            Running
   0.1s  compose    sirius             Running
+  0.1s  compose    gliese             Running
+  0.1s  compose    terra              Running
+  0.1s  compose    proxima            Running
   0.1s  compose    trappist           Running
+  0.1s  compose    barnard            Running
   0.1s  compose    volume survey_south_data Created
-  0.1s  compose    volume launchpad_data Created
   0.1s  compose    volume survey_north_data Created
-  0.1s  compose    volume hangar_data Created
+  0.1s  compose    volume launchpad_data Created
   0.1s  compose    volume archive_data Created
-  0.1s  compose    probe              Created
-  0.1s  compose    barnard-outpost    Created
-  0.1s  compose    sirius-outpost     Created
-  0.1s  compose    proxima-outpost    Created
-  0.1s  compose    gliese-outpost     Created
+  0.1s  compose    volume hangar_data Created
   0.1s  compose    launchpad          Created
-  0.1s  compose    trappist-outpost   Created
+  0.1s  compose    probe              Created
   0.1s  compose    courier            Created
   0.1s  compose    fleet              Created
   0.1s  compose    sol                Created
   0.1s  compose    portal             Created
-  0.1s  compose    bridge             Created
   0.1s  compose    relay              Created
+  0.1s  compose    bridge             Created
   0.1s  compose    terra              Healthy
   0.1s  compose    proxima            Healthy
   0.1s  compose    gliese             Healthy
   0.1s  compose    launchpad          Started
   0.1s  compose    probe              Started
-  0.1s  compose    proxima-outpost    Started
-  0.1s  compose    barnard-outpost    Started
-  0.1s  compose    sirius-outpost     Started
-  0.1s  compose    gliese-outpost     Started
-  0.1s  compose    trappist-outpost   Started
   0.1s  compose    courier            Started
   0.1s  compose    fleet              Started
   0.1s  compose    sol                Started
   0.1s  compose    relay              Started
   0.1s  compose    portal             Started
   0.1s  compose    bridge             Started
+  0.1s  compose    sirius             Healthy
+  0.1s  compose    trappist           Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    terra              Healthy
+  0.1s  compose    bridge             Healthy
   0.1s  compose    launchpad          Healthy
-  0.1s  compose    barnard            Healthy
-  0.1s  compose    barnard-outpost    Healthy
-  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose    relay              Healthy
   0.1s  compose                       container orbit-feat-colony-ship-probe-1 exited (0)
-  0.1s  compose    barnard-outpost    Running
-  0.1s  compose    launchpad          Running
+  0.1s  compose    bridge             Running
   0.1s  compose    relay              Running
-  0.1s  compose    terra              Running
-  0.1s  compose    trappist-outpost   Running
-  0.1s  compose    gliese-outpost     Running
   0.1s  compose    portal             Running
-  0.1s  compose    trappist           Running
-  0.1s  compose    courier            Running
-  0.1s  compose    gliese             Running
   0.1s  compose    fleet              Running
-  0.1s  compose    proxima            Running
-  0.1s  compose    proxima-outpost    Running
-  0.1s  compose    barnard            Running
   0.1s  compose    sirius             Running
   0.1s  compose    sol                Running
-  0.1s  compose    bridge             Running
-  0.1s  compose    sirius-outpost     Running
+  0.1s  compose    courier            Running
+  0.1s  compose    gliese             Running
+  0.1s  compose    barnard            Running
+  0.1s  compose    terra              Running
+  0.1s  compose    proxima            Running
+  0.1s  compose    trappist           Running
+  0.1s  compose    launchpad          Running
   0.1s  compose    terra              Healthy
   0.1s  compose    proxima            Healthy
   0.1s  compose    gliese             Healthy
-  0.1s  compose    bridge             Healthy
-  0.1s  compose    courier            Healthy
-  0.1s  compose    portal             Healthy
-  0.1s  compose    sol                Healthy
-  0.1s  compose    sirius-outpost     Healthy
-  0.1s  compose    proxima            Healthy
-  0.1s  compose    barnard-outpost    Healthy
-  0.1s  compose    barnard            Healthy
-  0.1s  compose    terra              Healthy
-  0.1s  compose    trappist           Healthy
-  0.1s  compose    fleet              Healthy
-  0.1s  compose    proxima-outpost    Healthy
-  0.1s  compose    gliese-outpost     Healthy
   0.1s  compose    launchpad          Healthy
-  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    trappist           Healthy
   0.1s  compose    relay              Healthy
+  0.1s  compose    sol                Healthy
   0.1s  compose    sirius             Healthy
   0.1s  compose    gliese             Healthy
+  0.1s  compose    terra              Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    barnard            Healthy
+  0.1s  compose    fleet              Healthy
+  0.1s  compose    portal             Healthy
   0.1s  docker     compose up         -d --wait  50ms
-  0.1s  container  start              18 of 19 containers up. Exited: probe (0)
+  0.1s  container  start              13 of 14 containers up. Exited: probe (0)
 
 dock: feat/colony-ship, host: feat-colony-ship.orbit.localhost
 
-  barnard           :5432   http://feat-colony-ship.orbit.localhost:19840
-  barnard-outpost   :3000   http://feat-colony-ship.orbit.localhost:17408
-  bridge            :8081   http://feat-colony-ship.orbit.localhost:22487
-  gliese            :5432   http://feat-colony-ship.orbit.localhost:19842
-  gliese-outpost    :3000   http://feat-colony-ship.orbit.localhost:17410
-  launchpad         :6379   http://feat-colony-ship.orbit.localhost:20785
-  portal            :8080   http://feat-colony-ship.orbit.localhost:22486
-  proxima           :5432   http://feat-colony-ship.orbit.localhost:19839
-  proxima-outpost   :3000   http://feat-colony-ship.orbit.localhost:17407
-  relay             :4000   http://feat-colony-ship.orbit.localhost:18406
-  sirius            :5432   http://feat-colony-ship.orbit.localhost:19841
-  sirius-outpost    :3000   http://feat-colony-ship.orbit.localhost:17409
-  sol               :3000   http://feat-colony-ship.orbit.localhost:17406
-  terra             :5432   http://feat-colony-ship.orbit.localhost:19838
-  trappist          :5432   http://feat-colony-ship.orbit.localhost:19843
-  trappist-outpost  :3000   http://feat-colony-ship.orbit.localhost:17411
+  barnard    :5432   http://feat-colony-ship.orbit.localhost:19840
+  bridge     :8081   http://feat-colony-ship.orbit.localhost:22487
+  gliese     :5432   http://feat-colony-ship.orbit.localhost:19842
+  launchpad  :6379   http://feat-colony-ship.orbit.localhost:20785
+  portal     :8080   http://feat-colony-ship.orbit.localhost:22486
+  proxima    :5432   http://feat-colony-ship.orbit.localhost:19839
+  relay      :4000   http://feat-colony-ship.orbit.localhost:18406
+  sirius     :5432   http://feat-colony-ship.orbit.localhost:19841
+  sol        :3000   http://feat-colony-ship.orbit.localhost:17406
+  terra      :5432   http://feat-colony-ship.orbit.localhost:19838
+  trappist   :5432   http://feat-colony-ship.orbit.localhost:19843
 ```
 
 Exit code: 0. `db/uplink.sh`, the `after` of `db_data` in mode `copy`, starts the copied databases and points each colony at the upstream of this project: one `ALTER SUBSCRIPTION` per colony. The `after` of `db` in mode `fresh` then starts `terra` and runs `just migrate`. The URLs come after the start: the `report` of `internal/cli/lifecycle.go` prints them once the workflow returns. The databases have URLs here, since the worktree runs them.
@@ -253,7 +231,7 @@ With `--dry-run`, the plan of `bay dock` comes first, as in `dock.md`. The last 
 ```console
 $ bay run feat/x --dry-run --yes
 would create network orbit-feat-x_bay
-would connect terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-x_bay
+would connect terra, proxima, barnard, sirius, gliese, trappist, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-x_bay
 [cargo copy volumes] skip: no volume in mode copy
 [cargo run after] skip: no after command
 would run docker compose -p orbit-feat-x up -d --wait

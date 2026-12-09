@@ -6,7 +6,7 @@ This guide installs bay from the flake of this repo, through `nix run` or home-m
 
 ```sh
 nix run git+https://github.com/emaiax/bay -- version                          # expected: v<release>+<commit of main>
-nix run 'git+https://github.com/emaiax/bay?ref=refs/tags/v0.1.0' -- version   # expected: v0.1.0+<commit of the tag>
+nix run 'git+https://github.com/emaiax/bay?ref=refs/tags/v0.1.1' -- version   # expected: v0.1.1+<commit of the tag>
 ```
 
 To install it with home-manager, add the flake as an input, pass `inputs` to the home-manager module (through `extraSpecialArgs`, or `specialArgs` of nix-darwin or NixOS), and put its package in `home.packages`:

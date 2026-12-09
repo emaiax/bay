@@ -21,25 +21,15 @@ With `--yes`:
 $ bay prune --yes
 feat/colony-ship
   0.1s  cargo      run before undock  skip: no before command
-  0.1s  compose    relay              Stopped
-  0.1s  compose    sirius-outpost     Stopped
-  0.1s  compose    relay              Removed
-  0.1s  compose    proxima-outpost    Stopped
-  0.1s  compose    sirius-outpost     Removed
   0.1s  compose    bridge             Stopped
-  0.1s  compose    proxima-outpost    Removed
-  0.1s  compose    trappist-outpost   Stopped
-  0.1s  compose    gliese-outpost     Stopped
   0.1s  compose    bridge             Removed
   0.1s  compose    courier            Stopped
-  0.1s  compose    trappist-outpost   Removed
-  0.1s  compose    portal             Stopped
-  0.1s  compose    gliese-outpost     Removed
-  0.1s  compose    barnard-outpost    Stopped
   0.1s  compose    courier            Removed
+  0.1s  compose    portal             Stopped
   0.1s  compose    portal             Removed
+  0.1s  compose    relay              Stopped
   0.1s  compose    probe              Stopped
-  0.1s  compose    barnard-outpost    Removed
+  0.1s  compose    relay              Removed
   0.1s  compose    probe              Removed
   0.1s  compose    sirius             Stopped
   0.1s  compose    sirius             Removed
@@ -48,20 +38,20 @@ feat/colony-ship
   0.1s  compose    sol                Stopped
   0.1s  compose    sol                Removed
   0.1s  compose    gliese             Stopped
-  0.1s  compose    fleet              Stopped
   0.1s  compose    gliese             Removed
+  0.1s  compose    fleet              Stopped
   0.1s  compose    fleet              Removed
   0.1s  compose    launchpad          Stopped
-  0.1s  compose    barnard            Stopped
   0.1s  compose    launchpad          Removed
-  0.1s  compose    proxima            Stopped
+  0.1s  compose    barnard            Stopped
   0.1s  compose    barnard            Removed
+  0.1s  compose    proxima            Stopped
   0.1s  compose    proxima            Removed
   0.1s  compose    terra              Stopped
   0.1s  compose    terra              Removed
   0.1s  compose    network default    Removed
   0.1s  docker     compose down       --remove-orphans  50ms
-  0.1s  container  remove             19 containers of orbit-feat-colony-ship
+  0.1s  container  remove             14 containers of orbit-feat-colony-ship
   0.1s  docker     volume rm          orbit-feat-colony-ship_archive_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_barnard_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_gliese_data  50ms

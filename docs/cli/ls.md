@@ -14,7 +14,7 @@ $ bay ls --all
 * main    develop (main)                orbit.localhost                    29/30
   1       feat/warp-drive               feat-warp-drive.orbit.localhost    0/8
   -       feat/sketch                   -                                  -
-  -       (detached e6f3715) probe-a    -                                  -
+  -       (detached 1772dd0) probe-a    -                                  -
 ```
 
 Exit code: 0. The `*` marks main, the worktree bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
@@ -35,8 +35,8 @@ Both columns of the options, with `feat/warp-drive` running:
 ```console
 $ bay ls --modes --volumes
   DOCK    BRANCH             HOST                               CONTAINERS    VOLUMES    MODES
-* main    develop (main)     orbit.localhost                    29/30         289.8MB
-  1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8           0B         idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
+* main    develop (main)     orbit.localhost                    29/30         289.7MB
+  1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8           0B         idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share api=fresh workers=fresh queue=fresh front=fresh db=share infra=share archive=share survey=share outposts=skip dashboards=skip
 ```
 
 Exit code: 0. The worktree shares `sol_bundle` and `relay_bundle` with main, so it owns 0B of volumes. On a host with 10GB of volumes, `docker system df -v` behind `--volumes` took 40s.

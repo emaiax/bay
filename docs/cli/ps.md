@@ -27,33 +27,28 @@ With `--share`, the containers of main that `feat/warp-drive` uses in mode `shar
 
 ```console
 $ bay ps feat/warp-drive --share
-SERVICE             PROJECT                  STATE      STATUS
-bridge              orbit-feat-warp-drive    running    Up 30 seconds
-courier             orbit-feat-warp-drive    running    Up 30 seconds
-fleet               orbit-feat-warp-drive    running    Up 30 seconds
-launchpad           orbit-feat-warp-drive    running    Up 30 seconds
-portal              orbit-feat-warp-drive    running    Up 30 seconds
-probe               orbit-feat-warp-drive    exited     Exited (0) 30 seconds ago
-relay               orbit-feat-warp-drive    running    Up 30 seconds
-sol                 orbit-feat-warp-drive    running    Up 30 seconds
-archive             orbit                    running    Up 30 seconds
-barnard             orbit                    running    Up 30 seconds (healthy)
-barnard-outpost     orbit                    running    Up 30 seconds
-cartographer        orbit                    running    Up 30 seconds
-comms               orbit                    running    Up 30 seconds
-customs             orbit                    running    Up 30 seconds
-gliese              orbit                    running    Up 30 seconds (healthy)
-gliese-outpost      orbit                    running    Up 30 seconds
-hangar              orbit                    running    Up 30 seconds
-proxima             orbit                    running    Up 30 seconds (healthy)
-proxima-outpost     orbit                    running    Up 30 seconds
-sirius              orbit                    running    Up 30 seconds (healthy)
-sirius-outpost      orbit                    running    Up 30 seconds
-survey-north        orbit                    running    Up 30 seconds
-survey-south        orbit                    running    Up 30 seconds
-terra               orbit                    running    Up 30 seconds (healthy)
-trappist            orbit                    running    Up 30 seconds (healthy)
-trappist-outpost    orbit                    running    Up 30 seconds
+SERVICE         PROJECT                  STATE      STATUS
+bridge          orbit-feat-warp-drive    running    Up 30 seconds
+courier         orbit-feat-warp-drive    running    Up 30 seconds
+fleet           orbit-feat-warp-drive    running    Up 30 seconds
+launchpad       orbit-feat-warp-drive    running    Up 30 seconds
+portal          orbit-feat-warp-drive    running    Up 30 seconds
+probe           orbit-feat-warp-drive    exited     Exited (0) 30 seconds ago
+relay           orbit-feat-warp-drive    running    Up 30 seconds
+sol             orbit-feat-warp-drive    running    Up 30 seconds
+archive         orbit                    running    Up 30 seconds
+barnard         orbit                    running    Up 30 seconds (healthy)
+cartographer    orbit                    running    Up 30 seconds
+comms           orbit                    running    Up 30 seconds
+customs         orbit                    running    Up 30 seconds
+gliese          orbit                    running    Up 30 seconds (healthy)
+hangar          orbit                    running    Up 30 seconds
+proxima         orbit                    running    Up 30 seconds (healthy)
+sirius          orbit                    running    Up 30 seconds (healthy)
+survey-north    orbit                    running    Up 30 seconds
+survey-south    orbit                    running    Up 30 seconds
+terra           orbit                    running    Up 30 seconds (healthy)
+trappist        orbit                    running    Up 30 seconds (healthy)
 ```
 
 Exit code: 0. The six databases and the services of `infra` and `survey` are containers of main, in project `orbit`.

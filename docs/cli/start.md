@@ -17,11 +17,6 @@ $ bay start feat/warp-drive
   0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  already connected
@@ -29,54 +24,53 @@ $ bay start feat/warp-drive
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
-  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
-  0.1s  compose    volume hangar_data Created
-  0.1s  compose    volume sirius_data Created
-  0.1s  compose    volume launchpad_data Created
-  0.1s  compose    volume archive_data Created
-  0.1s  compose    volume terra_data  Created
-  0.1s  compose    volume survey_north_data Created
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 13 services of main
   0.1s  compose    volume survey_south_data Created
-  0.1s  compose    volume barnard_data Created
   0.1s  compose    volume gliese_data Created
-  0.1s  compose    volume proxima_data Created
+  0.1s  compose    volume sirius_data Created
+  0.1s  compose    volume hangar_data Created
+  0.1s  compose    volume survey_north_data Created
   0.1s  compose    volume trappist_data Created
+  0.1s  compose    volume terra_data  Created
+  0.1s  compose    volume archive_data Created
+  0.1s  compose    volume barnard_data Created
+  0.1s  compose    volume proxima_data Created
+  0.1s  compose    volume launchpad_data Created
   0.1s  compose    network default    Created
-  0.1s  compose    launchpad          Created
   0.1s  compose    probe              Created
-  0.1s  compose    courier            Created
+  0.1s  compose    launchpad          Created
   0.1s  compose    fleet              Created
+  0.1s  compose    courier            Created
   0.1s  compose    sol                Created
-  0.1s  compose    relay              Created
-  0.1s  compose    bridge             Created
   0.1s  compose    portal             Created
+  0.1s  compose    bridge             Created
+  0.1s  compose    relay              Created
   0.1s  compose    launchpad          Started
   0.1s  compose    probe              Started
-  0.1s  compose    courier            Started
   0.1s  compose    fleet              Started
+  0.1s  compose    courier            Started
   0.1s  compose    sol                Started
   0.1s  compose    relay              Started
-  0.1s  compose    portal             Started
   0.1s  compose    bridge             Started
+  0.1s  compose    portal             Started
+  0.1s  compose    fleet              Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    portal             Healthy
+  0.1s  compose                       container orbit-feat-warp-drive-probe-1 exited (0)
+  0.1s  compose    launchpad          Running
+  0.1s  compose    fleet              Running
+  0.1s  compose    relay              Running
+  0.1s  compose    sol                Running
+  0.1s  compose    courier            Running
+  0.1s  compose    portal             Running
+  0.1s  compose    bridge             Running
   0.1s  compose    relay              Healthy
   0.1s  compose    portal             Healthy
-  0.1s  compose    fleet              Healthy
   0.1s  compose    launchpad          Healthy
-  0.1s  compose                       container orbit-feat-warp-drive-probe-1 exited (0)
-  0.1s  compose    sol                Running
-  0.1s  compose    relay              Running
-  0.1s  compose    portal             Running
-  0.1s  compose    fleet              Running
-  0.1s  compose    courier            Running
-  0.1s  compose    bridge             Running
-  0.1s  compose    launchpad          Running
-  0.1s  compose    portal             Healthy
-  0.1s  compose    launchpad          Healthy
-  0.1s  compose    fleet              Healthy
   0.1s  compose    courier            Healthy
+  0.1s  compose    fleet              Healthy
   0.1s  compose    bridge             Healthy
   0.1s  compose    sol                Healthy
-  0.1s  compose    relay              Healthy
   0.1s  docker     compose up         -d --wait  50ms
   0.1s  container  start              7 of 8 containers up. Exited: probe (0)
 
@@ -97,101 +91,100 @@ Main, after `bay stop develop`:
 $ bay start develop
   0.1s  network    create             skip: isolated
   0.1s  cargo      connect services   skip: main
-  0.1s  compose    survey-south       Started
-  0.1s  compose    courier-monitor    Started
   0.1s  compose    launchpad          Started
-  0.1s  compose    cartographer       Started
-  0.1s  compose    comms              Started
-  0.1s  compose    hangar             Started
-  0.1s  compose    customs            Started
-  0.1s  compose    fleet-monitor      Started
-  0.1s  compose    terra              Started
+  0.1s  compose    courier-monitor    Started
   0.1s  compose    probe              Started
+  0.1s  compose    blueprints-bridge  Started
+  0.1s  compose    comms              Started
+  0.1s  compose    survey-south       Started
+  0.1s  compose    fleet-monitor      Started
+  0.1s  compose    customs            Started
+  0.1s  compose    terra              Started
+  0.1s  compose    cartographer       Started
   0.1s  compose    archive            Started
-  0.1s  compose    survey-north       Started
+  0.1s  compose    hangar             Started
   0.1s  compose    courier            Started
   0.1s  compose    blueprints-portal  Started
-  0.1s  compose    blueprints-bridge  Started
+  0.1s  compose    survey-north       Started
   0.1s  compose    terra              Healthy
-  0.1s  compose    proxima            Started
-  0.1s  compose    proxima-outpost    Started
   0.1s  compose    sirius             Started
+  0.1s  compose    proxima            Started
   0.1s  compose    barnard            Started
-  0.1s  compose    barnard-outpost    Started
   0.1s  compose    sirius-outpost     Started
+  0.1s  compose    proxima-outpost    Started
+  0.1s  compose    barnard-outpost    Started
   0.1s  compose    fleet              Started
   0.1s  compose    sol                Started
+  0.1s  compose    bridge             Started
   0.1s  compose    relay              Started
   0.1s  compose    portal             Started
-  0.1s  compose    bridge             Started
   0.1s  compose    proxima            Healthy
   0.1s  compose    gliese             Started
   0.1s  compose    gliese-outpost     Started
   0.1s  compose    gliese             Healthy
   0.1s  compose    trappist           Started
   0.1s  compose    trappist-outpost   Started
-  0.1s  compose    fleet-monitor      Healthy
   0.1s  compose                       container orbit-probe-1 exited (0)
-  0.1s  compose    barnard-outpost    Running
-  0.1s  compose    blueprints-bridge  Running
-  0.1s  compose    gliese-outpost     Running
-  0.1s  compose    gliese             Running
-  0.1s  compose    courier            Running
-  0.1s  compose    proxima-outpost    Running
   0.1s  compose    cartographer       Running
-  0.1s  compose    blueprints-portal  Running
-  0.1s  compose    courier-monitor    Running
-  0.1s  compose    survey-north       Running
-  0.1s  compose    proxima            Running
-  0.1s  compose    bridge             Running
-  0.1s  compose    fleet-monitor      Running
-  0.1s  compose    archive            Running
-  0.1s  compose    customs            Running
-  0.1s  compose    sirius             Running
-  0.1s  compose    portal             Running
-  0.1s  compose    survey-south       Running
-  0.1s  compose    comms              Running
   0.1s  compose    trappist-outpost   Running
-  0.1s  compose    fleet              Running
-  0.1s  compose    launchpad          Running
-  0.1s  compose    trappist           Running
-  0.1s  compose    terra              Running
-  0.1s  compose    hangar             Running
+  0.1s  compose    blueprints-portal  Running
   0.1s  compose    sol                Running
+  0.1s  compose    terra              Running
+  0.1s  compose    relay              Running
+  0.1s  compose    gliese             Running
+  0.1s  compose    courier-monitor    Running
+  0.1s  compose    portal             Running
+  0.1s  compose    proxima            Running
+  0.1s  compose    fleet              Running
+  0.1s  compose    survey-north       Running
+  0.1s  compose    hangar             Running
+  0.1s  compose    sirius             Running
+  0.1s  compose    survey-south       Running
+  0.1s  compose    blueprints-bridge  Running
+  0.1s  compose    proxima-outpost    Running
+  0.1s  compose    comms              Running
+  0.1s  compose    trappist           Running
   0.1s  compose    barnard            Running
   0.1s  compose    sirius-outpost     Running
-  0.1s  compose    relay              Running
+  0.1s  compose    archive            Running
+  0.1s  compose    gliese-outpost     Running
+  0.1s  compose    launchpad          Running
+  0.1s  compose    courier            Running
+  0.1s  compose    barnard-outpost    Running
+  0.1s  compose    customs            Running
+  0.1s  compose    bridge             Running
+  0.1s  compose    fleet-monitor      Running
   0.1s  compose    terra              Healthy
   0.1s  compose    proxima            Healthy
   0.1s  compose    gliese             Healthy
-  0.1s  compose    proxima            Healthy
-  0.1s  compose    fleet              Healthy
-  0.1s  compose    fleet-monitor      Healthy
-  0.1s  compose    bridge             Healthy
-  0.1s  compose    hangar             Healthy
-  0.1s  compose    barnard-outpost    Healthy
-  0.1s  compose    launchpad          Healthy
-  0.1s  compose    gliese-outpost     Healthy
-  0.1s  compose    survey-south       Healthy
-  0.1s  compose    comms              Healthy
-  0.1s  compose    archive            Healthy
-  0.1s  compose    portal             Healthy
-  0.1s  compose    blueprints-bridge  Healthy
-  0.1s  compose    blueprints-portal  Healthy
+  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose    terra              Healthy
   0.1s  compose    courier-monitor    Healthy
   0.1s  compose    proxima-outpost    Healthy
-  0.1s  compose    cartographer       Healthy
-  0.1s  compose    gliese             Healthy
-  0.1s  compose    relay              Healthy
-  0.1s  compose    sol                Healthy
-  0.1s  compose    courier            Healthy
-  0.1s  compose    sirius-outpost     Healthy
-  0.1s  compose    trappist-outpost   Healthy
-  0.1s  compose    barnard            Healthy
-  0.1s  compose    terra              Healthy
+  0.1s  compose    fleet-monitor      Healthy
+  0.1s  compose    comms              Healthy
   0.1s  compose    customs            Healthy
-  0.1s  compose    survey-north       Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    launchpad          Healthy
+  0.1s  compose    barnard            Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    fleet              Healthy
+  0.1s  compose    barnard-outpost    Healthy
+  0.1s  compose    sirius-outpost     Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    hangar             Healthy
+  0.1s  compose    sol                Healthy
   0.1s  compose    sirius             Healthy
+  0.1s  compose    survey-north       Healthy
+  0.1s  compose    survey-south       Healthy
+  0.1s  compose    blueprints-bridge  Healthy
+  0.1s  compose    cartographer       Healthy
+  0.1s  compose    gliese-outpost     Healthy
+  0.1s  compose    relay              Healthy
+  0.1s  compose    blueprints-portal  Healthy
+  0.1s  compose    archive            Healthy
+  0.1s  compose    portal             Healthy
   0.1s  compose    trappist           Healthy
   0.1s  docker     compose up         -d --wait  50ms
   0.1s  container  start              29 of 30 containers up. Exited: probe (0)

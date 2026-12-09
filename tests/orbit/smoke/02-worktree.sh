@@ -11,7 +11,7 @@ contains "the dry run says it creates nothing" "dry run: nothing created" "$outp
 check "the dry run makes no worktree" no "$(worktree_exists $project)"
 
 output=$("$BAY" run $branch --yes 2>&1) && exit_code=0 || exit_code=$?
-check "bay run exits 0" 0 "$exit_code"
+exits "bay run exits 0" 0 "$output"
 contains "the worktree runs 7 of its 8 containers" "7 of 8 containers up" "$output"
 contains "probe is the one that exited, with 0" "Exited: probe (0)" "$output"
 
@@ -20,8 +20,9 @@ check "the portal of the worktree calls the sol of the worktree" "API_URL=http:/
   "$(grep '^API_URL=' .worktrees/$project/apps/portal/.env)"
 check "the .env.local of the portal comes from its tracked sample, with the port of the worktree" \
   "API_URL=http://localhost:$sol_port" "$(grep '^API_URL=' .worktrees/$project/apps/portal/.env.local)"
+# terra. with the dot: busybox nslookup tries only the search domain of the host, which a CI runner has.
 check "sol of the worktree resolves terra of main" 0 \
-  "$(hide docker compose -p $project exec -T sol nslookup terra && echo 0 || echo 1)"
+  "$(hide docker compose -p $project exec -T sol nslookup terra. && echo 0 || echo 1)"
 check "terra runs only in main" "" "$(docker compose -p $project ps -q terra)"
 contains "print-urls lists sol on its port" ":$sol_port" "$("$BAY" print-urls $branch)"
 dock=$("$BAY" env $branch | sed -n 's/^BAY_DOCK=//p')

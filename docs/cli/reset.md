@@ -36,11 +36,6 @@ $ bay reset feat/warp-drive --keep-volumes --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  already connected
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  already connected
@@ -48,7 +43,7 @@ $ bay reset feat/warp-drive --keep-volumes --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
-  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 13 services of main
 
 dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
@@ -89,22 +84,23 @@ Without `--keep-volumes`, the same change passes: bay takes the stack down as `b
 
 ```console
 $ bay reset feat/warp-drive --inherit bundle=copy --yes
-  0.1s  cargo      resolve modes      12 items
+  0.1s  cargo      resolve modes      17 items
   0.1s  cargo      resolve modes      [copy] idp-users, dotenv, portal-local, bundle
   0.1s  cargo      resolve modes      [share] tool-versions, db, infra, archive, survey
-  0.1s  cargo      resolve modes      [skip] db_data, archive_data, dashboards
+  0.1s  cargo      resolve modes      [skip] db_data, archive_data, outposts, dashboards
+  0.1s  cargo      resolve modes      [fresh] api, workers, queue, front
   0.1s  cargo      resolve sources    from dock main
   0.1s  cargo      run before undock  skip: no before command
-  0.1s  compose    courier            Stopped
-  0.1s  compose    courier            Removed
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    bridge             Removed
   0.1s  compose    portal             Stopped
   0.1s  compose    portal             Removed
-  0.1s  compose    bridge             Stopped
-  0.1s  compose    relay              Stopped
-  0.1s  compose    bridge             Removed
   0.1s  compose    probe              Stopped
-  0.1s  compose    relay              Removed
   0.1s  compose    probe              Removed
+  0.1s  compose    relay              Stopped
+  0.1s  compose    relay              Removed
+  0.1s  compose    courier            Stopped
+  0.1s  compose    courier            Removed
   0.1s  compose    sol                Stopped
   0.1s  compose    sol                Removed
   0.1s  compose    fleet              Stopped
@@ -128,22 +124,17 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  cargo      drop volumes       11 volumes of the dock
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-archive-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-cartographer-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-comms-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-customs-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-hangar-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-outpost-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-north-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-south-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-terra-1  50ms
   0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-1  50ms
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -171,11 +162,6 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  50ms
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  50ms
@@ -183,7 +169,7 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  50ms
   0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  50ms
-  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 18 services of main
+  0.1s  cargo      connect services   dock orbit-feat-warp-drive_bay to 13 services of main
   0.1s  cargo      copy volumes       2 copied from main, 11 fresh that compose up creates
   0.1s  docker     stop               4 containers  50ms
   0.1s  cargo      copy volumes       stop 4 containers of main during the copy
@@ -226,4 +212,3 @@ dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 ```
 
 Exit code: 0.
-

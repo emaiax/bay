@@ -39,7 +39,7 @@ hide "$BAY" reset $branch --yes
 check "bay reset removes the callback, then adds it again" "$before
 $registered" "$(cat "$ORBIT_CALLBACKS")"
 
-hide "$BAY" undock $branch --remove-worktree && exit_code=0 || exit_code=$?
-check "bay undock exits 0" 0 "$exit_code"
+output=$("$BAY" undock $branch --remove-worktree 2>&1) && exit_code=0 || exit_code=$?
+exits "bay undock exits 0" 0 "$output"
 check "and the list of customs ends as it began" "$before" "$(cat "$ORBIT_CALLBACKS")"
 finish

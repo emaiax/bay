@@ -26,7 +26,7 @@ Every `docker compose` call passes `-p <BAY_PROJECT>` from the target worktree (
 
 ## The orbit examples
 
-Each command file's `Example with orbit` section was recorded on 2026-12-06 (Docker 29.10.1, Compose v5.8.1) against `scenario/orbit` (`just orbit-reset`, branch `develop`, `docker compose -p orbit up -d`). Re-record with `just orbit-docs` (`tests/orbit/README.md`).
+Each command file's `Example with orbit` section was recorded on 2026-12-08 (Docker 29.10.1, Compose v5.8.1) against `scenario/orbit` (`just orbit-reset`, branch `develop`, `docker compose -p orbit up -d`). Re-record with `just orbit-docs` (`tests/orbit/README.md`).
 
 | Order | Commands                                                                                                             | Files                                                 |
 | ----- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |

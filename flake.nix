@@ -13,7 +13,7 @@
         "x86_64-linux"
       ];
       # The last release, which bay version prints: a flake does not see the tag of its commit. Bump it in the PR that
-      # cuts a release, as docs/develop.md says; GoReleaser fails a tag that does not match it.
+      # cuts a release: GoReleaser fails a tag that does not match it.
       release = "0.1.1";
       # The commit of the build, which bay version prints after a +: dirty when the tree has uncommitted changes. Empty
       # with no git metadata, and bay version prints the release alone then.
@@ -48,7 +48,7 @@
             unset subPackages
           '';
           # Update after each change to go.mod or go.sum: nix build prints the new hash.
-          vendorHash = "sha256-ZnDtPWBBXc8QVfm+zKC+iccuYbzW3/xTeBVLfJlzkxk=";
+          vendorHash = "sha256-W4Zz7w6D2Qu7d45T+ObdpYjHSaoSusX9nZgxxwLnomE=";
           env.CGO_ENABLED = 0;
           nativeBuildInputs = [ pkgs.installShellFiles ];
           # bay completion prints the script of each shell, which home-manager finds in share/ with no config.
@@ -70,6 +70,7 @@
           meta = {
             description = "Composable stacks for worktrees";
             homepage = "https://github.com/emaiax/bay";
+            license = lib.licenses.mit;
             mainProgram = "bay";
             platforms = systems;
           };
