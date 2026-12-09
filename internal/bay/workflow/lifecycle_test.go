@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"cmp"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -323,6 +324,69 @@ func TestBaysDockStartsAStoppedSharedService(t *testing.T) {
 	}
 	if slices.Contains(fake.Calls, "ComposeUp shop "+st.Workspace.Repo.Main+" db") {
 		t.Errorf("dry run started db: %v", fake.Calls)
+	}
+}
+
+// A shared service of main stopped while a dock was undocked still names the network of that dock, which is gone: bay
+// takes it off before it starts the service, or Docker refuses to start it.
+func TestBaysDockDisconnectsAMissingNetworkBeforeItStartsMain(t *testing.T) {
+	st, fake, _ := shop(t)
+	fake.RunningIDs = nil
+	fake.Missing = map[string]map[string][]string{"shop": {"shop-feat-old_bay": {"shop-db-1"}}}
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	disconnect := slices.Index(fake.Calls, "Disconnect shop-feat-old_bay shop-db-1")
+	up := slices.Index(fake.Calls, "ComposeUp shop "+st.Workspace.Repo.Main+" db")
+	if disconnect < 0 || up < disconnect {
+		t.Errorf("calls = %v", fake.Calls)
+	}
+}
+
+// A shared container of main that Compose recreates comes back on the networks of main only, so bay start of main puts
+// it back on the network of each dock that shares it. Under --dry-run nothing starts, so nothing is connected.
+func TestBaysStartOfMainReconnectsTheDocks(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		st, fake, l := shop(t)
+		if err := BaysDock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		fake.Connected = nil
+		main, err := st.Workspace.Checkouts().Main(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := &bay.State{Workspace: st.Workspace, Stack: st.Workspace.StackFor(main, "")}
+		start.DryRun = dryRun
+		fake.Calls, l.lines = nil, nil
+		if err := BaysStart().Run(t.Context(), start); err != nil {
+			t.Fatal(err)
+		}
+		connect := slices.Contains(fake.Calls, "Connect shop-feat-x_bay c0ffee db")
+		reconnected := l.has("[containers start] reconnected db to shop-feat-x_bay")
+		if connect == dryRun || reconnected == dryRun {
+			t.Errorf("dry run %v: calls = %v\nlog = %v", dryRun, fake.Calls, l.lines)
+		}
+	}
+}
+
+// The stack is up once Compose returns, so a dock bay cannot reconnect warns and bay start of main still succeeds.
+func TestBaysStartOfMainWarnsWhenADockCannotBeReconnected(t *testing.T) {
+	st, fake, l := shop(t)
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	main, err := st.Workspace.Checkouts().Main(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.Fail = map[string]error{"Running": errors.New("daemon hiccup")}
+	start := &bay.State{Workspace: st.Workspace, Stack: st.Workspace.StackFor(main, "")}
+	if err := BaysStart().Run(t.Context(), start); err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	if !l.has("warn: cannot reconnect the shared services of feat/x: daemon hiccup") {
+		t.Errorf("log = %v", l.lines)
 	}
 }
 

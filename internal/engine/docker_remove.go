@@ -11,6 +11,10 @@ import (
 // missing matches the stderr of docker for a network or container that does not exist.
 var missing = regexp.MustCompile(`(?i)not found|no such`)
 
+// removed matches the stderr of docker inspect for a container that is gone, and no other failure such as a missing
+// socket.
+var removed = regexp.MustCompile(`(?i)no such (object|container)`)
+
 func (d Docker) ComposeDown(ctx context.Context, project, dir string, unset []string) (err error) {
 	defer d.did("compose down", project)(&err)
 	return d.show(ctx, project, dir, unset, "down", "--remove-orphans")
@@ -26,7 +30,8 @@ func (d Docker) RemoveProject(ctx context.Context, project string) error {
 			return err
 		}
 	}
-	out, err = d.run(ctx, "", nil, "network", "ls", "-q", "--filter", projectLabel(project))
+	// By name: the ps filter of NetworkContainers matches no short ID.
+	out, err = d.run(ctx, "", nil, "network", "ls", "--filter", projectLabel(project), "--format", "{{.Name}}")
 	if err != nil {
 		return err
 	}
@@ -64,19 +69,62 @@ func (d Docker) RemoveVolume(ctx context.Context, name string) (err error) {
 	return err
 }
 
+// NetworkContainers asks docker ps, since docker network inspect leaves out stopped containers. The filter matches by
+// name even once the network is gone.
 func (d Docker) NetworkContainers(ctx context.Context, network string) ([]string, error) {
-	out, stderr, err := d.capture(ctx, "", nil, "network", "inspect", "--format", "{{range .Containers}}{{.Name}} {{end}}", network)
-	switch {
-	case err != nil:
+	out, err := d.run(ctx, "", nil, "ps", "-a", "--filter", "network="+network, "--format", "{{.Names}}")
+	names := strings.Fields(out)
+	slices.Sort(names)
+	return names, err
+}
+
+// MissingNetworks also counts a network removed and made again under the same name: the container keeps the old ID,
+// and Docker refuses it as it does a network that is gone.
+func (d Docker) MissingNetworks(ctx context.Context, project string) (map[string][]string, error) {
+	ids, err := d.run(ctx, "", nil, "ps", "-aq", "--filter", projectLabel(project))
+	if err != nil || strings.TrimSpace(ids) == "" {
 		return nil, err
-	case stderr == nil:
-		names := strings.Fields(out)
-		slices.Sort(names)
-		return names, nil
-	case missing.MatchString(*stderr):
-		return nil, nil
 	}
-	return nil, fmt.Errorf("docker network inspect %s: %s", network, strings.TrimSpace(*stderr))
+	format := "{{.Name}}{{range $name, $net := .NetworkSettings.Networks}} {{$name}}={{$net.NetworkID}}{{end}}"
+	args := append([]string{"inspect", "--type", "container", "--format", format}, strings.Fields(ids)...)
+	named, stderr, err := d.capture(ctx, "", nil, args...)
+	if err != nil {
+		return nil, err
+	}
+	// A container removed since ps fails inspect for that ID alone: the others are still in the output.
+	if stderr != nil && slices.ContainsFunc(strings.Split(strings.TrimSpace(*stderr), "\n"), func(l string) bool {
+		return !removed.MatchString(l)
+	}) {
+		return nil, fmt.Errorf("docker inspect: %s", strings.TrimSpace(*stderr))
+	}
+	out, err := d.run(ctx, "", nil, "network", "ls", "--no-trunc", "--format", "{{.Name}} {{.ID}}")
+	if err != nil {
+		return nil, err
+	}
+	exist := map[string]string{}
+	for line := range strings.Lines(out) {
+		if name, id, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
+			exist[name] = id
+		}
+	}
+	gone := map[string][]string{}
+	for line := range strings.Lines(named) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		for _, endpoint := range fields[1:] {
+			network, id, _ := strings.Cut(endpoint, "=")
+			// A container never started has no ID yet: only the name counts.
+			if now, ok := exist[network]; !ok || id != "" && id != now {
+				gone[network] = append(gone[network], strings.TrimPrefix(fields[0], "/"))
+			}
+		}
+	}
+	for _, names := range gone {
+		slices.Sort(names)
+	}
+	return gone, nil
 }
 
 func (d Docker) Disconnect(ctx context.Context, network, container string) error {

@@ -64,6 +64,10 @@ func (Podman) RemoveVolume(context.Context, string) error { return errPodman }
 
 func (Podman) NetworkContainers(context.Context, string) ([]string, error) { return nil, errPodman }
 
+func (Podman) MissingNetworks(context.Context, string) (map[string][]string, error) {
+	return nil, errPodman
+}
+
 func (Podman) Disconnect(context.Context, string, string) error { return errPodman }
 
 func (Podman) RemoveNetwork(context.Context, string) (bool, error) { return false, errPodman }

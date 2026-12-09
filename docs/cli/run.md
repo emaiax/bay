@@ -303,9 +303,9 @@ flowchart LR
 
 Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
 
-| #  | Step                   | Dry run  | Does                                                                                                                                                                              | Writes     |
-| -- | ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 21 | `step.ContainersStart` | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait` | containers |
+| #  | Step                   | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                       | Writes     |
+| -- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 21 | `step.ContainersStart` | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`. First takes its containers off each `_bay` network that no longer exists. After the up, puts its running containers back on the network of each other dock that shares them, with `reconnected <service> to <network>`. | containers |
 
 `workflow.BaysDock` already docked the stack, so `workflow.NetworkUp` does not run again.
 
@@ -335,7 +335,7 @@ Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
     copied --> kept: error
   ```
 
-- With `--dry-run`, `step.ContainersStart` prints `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` under `--no-wait` or `containers.wait: false`.
+- With `--dry-run`, `step.ContainersStart` prints `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` under `--no-wait` or `containers.wait: false`. Before it, a container that still names a `_bay` network that no longer exists gets `would disconnect <container> from <network>, which no longer exists`.
 
 ## Types
 

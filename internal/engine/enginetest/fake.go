@@ -29,6 +29,8 @@ type Fake struct {
 	Names    map[string][]string
 	Labeled  map[string][]string
 	Attached map[string][]string
+	// Missing gives, by project, each network that no longer exists with the containers that still name it.
+	Missing map[string]map[string][]string
 	// EventList is what Events gives, in order.
 	EventList []engine.Event
 	// Unset holds the unset of the last up, stop or down of each project.
@@ -176,6 +178,11 @@ func (f *Fake) RemoveVolume(_ context.Context, name string) error {
 func (f *Fake) NetworkContainers(_ context.Context, network string) ([]string, error) {
 	f.record("NetworkContainers", network)
 	return f.Attached[network], nil
+}
+
+func (f *Fake) MissingNetworks(_ context.Context, project string) (map[string][]string, error) {
+	f.record("MissingNetworks", project)
+	return f.Missing[project], f.Fail["MissingNetworks"]
 }
 
 func (f *Fake) Disconnect(_ context.Context, network, container string) error {

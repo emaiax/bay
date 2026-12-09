@@ -20,13 +20,22 @@ func (ContainersStart) Label() string { return "containers start" }
 
 func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 	ws, project := st.Workspace, st.Stack.Project()
+	if err := disconnectMissing(ctx, st, s, project); err != nil {
+		return err
+	}
 	if st.NoWait {
 		st.Say(s, "docker compose up -d, without --wait")
 		started := time.Now()
 		if err := ws.Engine.ComposeUpNoWait(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
 			return err
 		}
-		st.Say(s, noWaitSummary(time.Since(started)))
+		took := time.Since(started)
+		reconnectDocks(ctx, st, s, project)
+		// Ctrl-C during the reconnect still exits 130.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		st.Say(s, noWaitSummary(took))
 		return nil
 	}
 	st.Say(s, "docker compose up -d --wait, this can take minutes")
@@ -35,6 +44,7 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 		return err
 	}
 	took := time.Since(started)
+	reconnectDocks(ctx, st, s, project)
 	states, err := ws.Engine.ContainerStates(ctx, project)
 	if err != nil {
 		return err
@@ -43,7 +53,10 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 	return nil
 }
 
-func (ContainersStart) DryRun(_ context.Context, st *bay.State) error {
+func (s ContainersStart) DryRun(ctx context.Context, st *bay.State) error {
+	if err := disconnectMissing(ctx, st, s, st.Stack.Project()); err != nil {
+		return err
+	}
 	line := "would run docker compose -p " + st.Stack.Project() + " up -d"
 	if !st.NoWait {
 		line += " --wait"

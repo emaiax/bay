@@ -104,8 +104,9 @@ The ports in dotenv files, `BAY_PORT_*` and `bay print-urls` of a service shared
 The override sets `scale: 0` on each `share` service so `depends_on` stays valid without starting it. `bay` creates `<BAY_PROJECT>_bay`, attaches it as an external network to every non-`share` worktree service, and connects main's `share` containers to it with the service name as alias. Main's other services never join, so service names resolve cleanly to either main (for `share`) or the worktree (for everything else).
 
 1. Every `share` service must run in main (see Services of main in mode share above). A refusal exits 1 before `bay dock` creates anything.
-2. Recreating a container in main, or in the dock an item shares from, drops its network attachment; restarting keeps it. `bay link` or `bay start` reconnects it.
-3. `bay undock` disconnects main's containers and removes the network after removing worktree containers. Missing connections or networks are ignored.
-4. Do not use `profiles` (breaks `depends_on`) or join main's network directly (causes duplicate DNS aliases).
-5. Services using `network_mode` cannot join the bay network or reach main's `share` services.
-6. Compose still creates empty volumes for `scale: 0` services; `bay undock` removes them with the project's volumes.
+2. Recreating a container in main, or in the dock an item shares from, drops its network attachment; restarting keeps it. After each `docker compose up` it runs, `bay` puts the running shared containers of that project back on the network of every dock that shares them, and logs `reconnected <service> to <network>`. A recreate made outside `bay`, such as a plain `docker compose up` in main, needs `bay link` or `bay start` of each dock.
+3. `bay undock` disconnects main's containers, running or stopped, and removes the network after removing worktree containers. Missing connections or networks are ignored.
+4. A container that still names a `_bay` network that no longer exists cannot start: Docker fails with `network <id> not found`. Before each `docker compose up`, `bay` takes such containers off that network and logs `disconnected <container> from <network>, which no longer exists`, or `disconnected <n> containers from <network>, which no longer exists` with one line per container. Under `--dry-run` it prints `would disconnect <container> from <network>, which no longer exists` for each. A network made again under the same name counts as gone: the container still holds the old ID. Networks whose name does not end in `_bay` are not bay's and stay.
+5. Do not use `profiles` (breaks `depends_on`) or join main's network directly (causes duplicate DNS aliases).
+6. Services using `network_mode` cannot join the bay network or reach main's `share` services.
+7. Compose still creates empty volumes for `scale: 0` services; `bay undock` removes them with the project's volumes.

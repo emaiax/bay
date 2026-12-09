@@ -1,7 +1,10 @@
 package step
 
 import (
+	"context"
+	"errors"
 	"io"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -40,6 +43,21 @@ func (l *lines) Close()                                {}
 func (l *lines) Plan(plan ...string)                   { *l = append(*l, plan...) }
 func (l *lines) Nest(string) (io.Writer, func())       { return nil, func() {} }
 
+// gitRepo is an empty main checkout with no worktree, so no dock shares anything from it.
+func gitRepo(t *testing.T) worktree.Repo {
+	t.Helper()
+	dir := t.TempDir()
+	cmd := exec.Command("git", "-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "init", "-q", "-b", "main")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v\n%s", err, out)
+	}
+	repo, err := worktree.FindRepo(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
 // Without NoWait the step runs up -d --wait and counts the containers. With it, up -d returns once Compose started
 // them, so the step says it did not wait and counts nothing.
 func TestContainersStartWaitsUnlessNoWait(t *testing.T) {
@@ -49,19 +67,20 @@ func TestContainersStartWaitsUnlessNoWait(t *testing.T) {
 		calls          []string
 		log            []string
 	}{
-		{"wait", false, false, []string{"ComposeUp shop-feat-x <dir>", "ContainerStates shop-feat-x"},
+		{"wait", false, false, []string{"MissingNetworks shop-feat-x", "ComposeUp shop-feat-x <dir>", "ContainerStates shop-feat-x"},
 			[]string{"[containers start] docker compose up -d --wait, this can take minutes", "[containers start] 1 of 1 containers up in 0s"}},
-		{"no wait", true, false, []string{"ComposeUpNoWait shop-feat-x <dir>"},
+		{"no wait", true, false, []string{"MissingNetworks shop-feat-x", "ComposeUpNoWait shop-feat-x <dir>"},
 			[]string{"[containers start] docker compose up -d, without --wait", "[containers start] " + noWaitSummary(0)}},
-		{"wait dry run", false, true, nil, []string{"would run docker compose -p shop-feat-x up -d --wait"}},
-		{"no wait dry run", true, true, nil, []string{"would run docker compose -p shop-feat-x up -d"}},
+		{"wait dry run", false, true, []string{"MissingNetworks shop-feat-x"}, []string{"would run docker compose -p shop-feat-x up -d --wait"}},
+		{"no wait dry run", true, true, []string{"MissingNetworks shop-feat-x"}, []string{"would run docker compose -p shop-feat-x up -d"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
+			repo := gitRepo(t)
 			fake := &enginetest.Fake{States: map[string][]engine.ContainerState{"shop-feat-x": {{Service: "web", State: "running"}}}}
 			log := &lines{}
-			ws := &bay.Workspace{Config: config.Config{Project: "shop"}, Engine: fake, Log: log}
+			ws := &bay.Workspace{Repo: repo, Config: config.Config{Project: "shop"}, Engine: fake, Log: log}
 			st := &bay.State{Workspace: ws, Stack: bay.Stack{Workspace: ws, Checkout: worktree.Checkout{Branch: "feat/x", Dock: 1, Path: dir}},
 				NoWait: tc.noWait}
 			st.DryRun = tc.dryRun
@@ -80,5 +99,18 @@ func TestContainersStartWaitsUnlessNoWait(t *testing.T) {
 				t.Errorf("calls = %q, want %q\nlog = %q, want %q", calls, tc.calls, *log, tc.log)
 			}
 		})
+	}
+}
+
+// Ctrl-C after the up stops the step with the error of the context, which exits 130, instead of a summary.
+func TestContainersStartNoWaitStopsOnCtrlC(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	fake := &enginetest.Fake{}
+	ws := &bay.Workspace{Repo: gitRepo(t), Config: config.Config{Project: "shop"}, Engine: fake, Log: &lines{}}
+	st := &bay.State{Workspace: ws, Stack: bay.Stack{Workspace: ws, Checkout: worktree.Checkout{Branch: "feat/x", Dock: 1,
+		Path: t.TempDir()}}, NoWait: true}
+	cancel()
+	if err := (ContainersStart{}).Run(ctx, st); !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v", err)
 	}
 }
