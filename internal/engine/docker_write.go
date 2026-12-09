@@ -3,6 +3,7 @@ package engine
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -42,8 +43,18 @@ func (d Docker) ComposeUp(ctx context.Context, project, dir string, unset []stri
 	return d.up(ctx, project, dir, unset, rest, "--no-deps")
 }
 
+// ComposeUpNoWait runs up -d alone: Compose returns once it started the containers, so no exited job can fail it.
+func (d Docker) ComposeUpNoWait(ctx context.Context, project, dir string, unset []string) (err error) {
+	defer d.did("compose up", project)(&err)
+	return d.short(ctx, project, dir, unset, "up", "-d")
+}
+
 func (d Docker) up(ctx context.Context, project, dir string, unset, services []string, flags ...string) error {
-	args := append(append([]string{"up", "-d", "--wait"}, flags...), services...)
+	return d.short(ctx, project, dir, unset, append(append([]string{"up", "-d", "--wait"}, flags...), services...)...)
+}
+
+// short runs an up through show, and keeps only the last lines of its error.
+func (d Docker) short(ctx context.Context, project, dir string, unset []string, args ...string) error {
 	err := d.show(ctx, project, dir, unset, args...)
 	if err != nil && ctx.Err() == nil {
 		return errors.New(lastLines(err.Error()))
@@ -51,26 +62,41 @@ func (d Docker) up(ctx context.Context, project, dir string, unset, services []s
 	return err
 }
 
-// show runs a Compose call that changes state, which can build and wait for minutes, with its output where the log
-// shows it. Under --quiet the output goes only in the error. The variables of unset leave its environment.
+// show runs a Compose call that changes state, which can build and wait for minutes, with its events where the log
+// shows them. Under --quiet the output goes only in the error. The variables of unset leave its environment.
 func (d Docker) show(ctx context.Context, project, dir string, unset []string, args ...string) error {
-	var out io.Writer
-	terminal := false
+	var event func(ComposeLine)
+	done := func() {}
 	if d.log != nil {
-		out, terminal = d.log.Output()
+		event, done = d.log.Progress(project)
 	}
-	if out == nil {
+	if event == nil {
 		_, err := d.compose(ctx, project, dir, unset, args...)
 		return err
 	}
-	return d.stream(ctx, project, dir, unset, out, terminal, args...)
+	defer done()
+	err := d.stream(ctx, project, dir, unset, event, args...)
+	if errors.Is(err, errNoJSON) {
+		// A Compose too old for --progress json runs as under --quiet: its output goes only in the error.
+		d.log.Debug("docker compose has no --progress json, so bay does not show its output")
+		_, err = d.compose(ctx, project, dir, unset, args...)
+	}
+	return err
 }
 
-// stream runs Compose with its output on out as it comes. A terminal goes to Compose as is, for its live screen.
-// Elsewhere each line passes, and the error keeps the last lines.
-func (d Docker) stream(ctx context.Context, project, dir string, unset []string, out io.Writer, terminal bool,
+// refusesJSON says a line is the error of a Compose that has no --progress, or no json mode for it.
+func refusesJSON(line string) bool {
+	return strings.Contains(line, "unknown flag: --progress") || strings.Contains(line, `unsupported --progress value "json"`)
+}
+
+// errNoJSON says that Compose refused --progress json, before it did anything.
+var errNoJSON = errors.New("docker compose has no --progress json")
+
+// stream runs Compose with --progress json and hands each line to event as it comes, so bay draws the output itself.
+// The error keeps the last lines.
+func (d Docker) stream(ctx context.Context, project, dir string, unset []string, event func(ComposeLine),
 	args ...string) error {
-	args = append([]string{"compose", "-p", project}, args...)
+	args = append([]string{"compose", "-p", project, "--progress", "json"}, args...)
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		return fmt.Errorf("%s does not exist", dir)
 	}
@@ -78,14 +104,11 @@ func (d Docker) stream(ctx context.Context, project, dir string, unset []string,
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Dir = dir
 	cmd.Env = environ(cmd.Environ(), composeEnv(project, unset))
-	// Ctrl-C interrupts Compose, as the shell would, so it can put the terminal back before it exits.
+	// Ctrl-C interrupts Compose, as the shell would, so it can stop what it started.
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = 10 * time.Second
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
-	if terminal {
-		cmd.Stdout, cmd.Stderr = out, out
-	}
 	if err := cmd.Start(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
 			return errors.New("docker not found in PATH")
@@ -93,16 +116,21 @@ func (d Docker) stream(ctx context.Context, project, dir string, unset []string,
 		return err
 	}
 	var lines []string
+	refused := false
 	done := make(chan struct{})
 	go func() {
 		// A Reader, not a Scanner: a line past the 64KB of a Scanner would stop the reads and hang up.
 		reader := bufio.NewReader(r)
 		for {
 			line, err := reader.ReadString('\n')
-			if line != "" {
-				line = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
-				fmt.Fprintln(out, line) //nolint:errcheck // a line that fails to print has nowhere else to go
-				lines = append(lines[max(len(lines)-4, 0):], line)
+			if e := parseComposeLine(strings.TrimRight(line, "\r\n")); e != (ComposeLine{}) {
+				switch {
+				case e.ID == "" && refusesJSON(e.Message):
+					refused = true
+				default:
+					event(e)
+				}
+				lines = append(lines[max(len(lines)-4, 0):], e.String())
 			}
 			if err != nil {
 				break
@@ -119,11 +147,44 @@ func (d Docker) stream(ctx context.Context, project, dir string, unset []string,
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	// On the terminal the lines are on the screen already.
+	if refused {
+		return errNoJSON
+	}
 	if len(lines) == 0 {
 		return fmt.Errorf("docker %s: %w", strings.Join(args, " "), err)
 	}
 	return fmt.Errorf("docker %s: %s", strings.Join(args, " "), strings.Join(lines, "\n"))
+}
+
+// parseComposeLine reads one line of --progress json: a resource with its state, an error or a warning of Compose, or,
+// for a line that is none of these, the line as a message.
+func parseComposeLine(line string) ComposeLine {
+	var raw struct {
+		ID       string `json:"id"`
+		ParentID string `json:"parent_id"`
+		Status   string `json:"status"`
+		Text     string `json:"text"`
+		Details  string `json:"details"`
+		Error    bool   `json:"error"`
+		Message  string `json:"message"`
+		Msg      string `json:"msg"`
+		Level    string `json:"level"`
+	}
+	if json.Unmarshal([]byte(line), &raw) != nil {
+		return ComposeLine{Message: line}
+	}
+	switch {
+	case raw.ID != "":
+		return ComposeLine{ID: raw.ID, Parent: raw.ParentID, Status: raw.Status, Text: raw.Text, Details: raw.Details}
+	case raw.Error && raw.Message != "":
+		return ComposeLine{Message: raw.Message, Level: "error"}
+	case raw.Error && raw.Msg == "":
+		// An interrupted Compose ends with an error that says nothing: the log has no line to give it.
+		return ComposeLine{}
+	case raw.Msg != "":
+		return ComposeLine{Message: raw.Msg, Level: raw.Level}
+	}
+	return ComposeLine{Message: line}
 }
 
 type exitedContainer struct{ service, status string }

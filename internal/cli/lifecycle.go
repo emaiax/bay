@@ -7,6 +7,7 @@ import (
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/bay/workflow"
+	"github.com/emaiax/bay/internal/config"
 	"github.com/emaiax/bay/internal/pipeline"
 )
 
@@ -32,6 +33,7 @@ func (r *runner) create(ctx context.Context, opts *options, flow pipeline.Pipeli
 	}
 	st := r.newState(ws)
 	st.Branch, st.Answers, st.DryRun = branch, answers, opts.bools["dry-run"]
+	st.NoWait = !waits(opts, ws.Config)
 	if err := flow.Run(ctx, st); err != nil {
 		return err
 	}
@@ -56,6 +58,7 @@ func runStart(r *runner, ctx context.Context, opts *options, args []string) erro
 	if err != nil {
 		return err
 	}
+	st.NoWait = !waits(opts, st.Workspace.Config)
 	if err := workflow.BaysStart().Run(ctx, st); err != nil {
 		return err
 	}
@@ -76,6 +79,14 @@ func runLink(r *runner, ctx context.Context, opts *options, args []string) error
 		return err
 	}
 	return workflow.BaysLink().Run(ctx, st)
+}
+
+// waits says whether bay run or bay start waits for the containers: --wait or --no-wait, else containers.wait.
+func waits(opts *options, cfg config.Config) bool {
+	if v, given := opts.bools["wait"]; given {
+		return v
+	}
+	return cfg.ContainersWait
 }
 
 // stackState gives the state of a workflow over the stack of the branch in args, or of the checkout of cwd.

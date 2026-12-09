@@ -65,6 +65,18 @@
         }
       }
     },
+    "containers": {
+      "description": "How bay run and bay start bring the containers of a checkout up. --wait and --no-wait win over it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "wait": {
+          "description": "true runs docker compose up -d --wait, which returns once each container runs and passes its healthcheck. false runs docker compose up -d, which returns once Compose started them. The services of main in mode share always start with --wait.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
     "cargo": {
       "description": "What each worktree inherits from main, item by item, each under its id. Each item has a mode, which ask lets bay dock or bay reset pick per worktree, and which BAY_INHERIT_<ID> shows.",
       "type": "object",

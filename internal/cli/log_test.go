@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/emaiax/bay/internal/engine"
 )
 
 func TestLog(t *testing.T) {
@@ -100,16 +103,20 @@ func TestLogTree(t *testing.T) {
 	steps(l)
 	want := `worktree
   ✓ create             /w from origin/main
+
 cargo
   · run before         no before command
   ✓ rewrite files      a/.env (localhost:1 -> localhost:2)
-                       b/.env (localhost:3 -> localhost:4)
+    b/.env (localhost:3 -> localhost:4)
+
 network
   ✓ create             x_bay
     ↳ docker network create x_bay  80ms
+
 cargo
   ✓ connect services   connected terra, sol, luna, mars to x_bay
     ↳ docker network connect x_bay ×4  40ms
+
 done in 5.0s: worktree 1.0s, cargo 3.0s, network 1.0s
 
 `
@@ -186,9 +193,11 @@ func TestLogNestedSteps(t *testing.T) {
 	want := `network
   ✓ remove
     ↳ docker network rm a_bay  1ms
+
 prune
   ✓ remove candidates
     ↳ docker volume rm a_data  1ms
+
 done in 0ms: network 1.0s, cargo 1.0s
 
 `
@@ -271,10 +280,10 @@ func TestLogList(t *testing.T) {
 		tree        bool
 		want        string
 	}{
-		{"in the tree", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n                       db\n                       s3\n" +
-			"                       redis\n    ↳ docker volume rm ×3  3ms\n"},
+		{"in the tree", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n    db\n    s3\n" +
+			"    redis\n    ↳ docker volume rm ×3  3ms\n"},
 		{"in the tree under --verbose, with the names", "debug", true, "cargo\n  ✓ drop volumes       3 volumes\n" +
-			"                       db\n                       s3\n                       redis\n    ↳ docker volume rm x_db, x_s3, x_redis  3ms\n"},
+			"    db\n    s3\n    redis\n    ↳ docker volume rm x_db, x_s3, x_redis  3ms\n"},
 		{"off a terminal, one line each with the full name", "info", false, "  0.0s  docker     volume rm          x_db, x_s3, x_redis  3ms\n" +
 			"  0.0s  cargo      drop volumes       3 volumes\n  0.0s  cargo      drop volumes       x_db\n" +
 			"  0.0s  cargo      drop volumes       x_s3\n  0.0s  cargo      drop volumes       x_redis\n"},
@@ -292,22 +301,45 @@ func TestLogList(t *testing.T) {
 	}
 }
 
-// Compose shows its output on the terminal or as lines at info and debug, nowhere under --quiet. On the terminal the
-// step gets its line first, and the rows Compose draws are not counted, so a failed step gets a ✗ line of its own.
-func TestLogOutput(t *testing.T) {
+// composeEvents are the events of an up --wait of project p: a network, two containers, a warning, and a container
+// that fails.
+func composeEvents() []engine.ComposeLine {
+	return []engine.ComposeLine{
+		{ID: "Network p_default", Status: "Done", Text: "Created"},
+		{ID: "Container p-web-1", Status: "Working", Text: "Creating"},
+		{ID: "Container p-db-1", Status: "Done", Text: "Started"},
+		{ID: "Container p-web-1", Status: "Working", Text: "Waiting"},
+		{ID: "layer", Parent: "Image busybox:1.36", Status: "Working", Text: "Extracting"},
+		{Message: "Warning: slow", Level: "warning"},
+		{ID: "Container p-web-1", Status: "Done", Text: "Healthy"},
+		{ID: "Container p-db-2", Status: "Error", Text: "Error"},
+	}
+}
+
+// Compose events print nested under the line of their step in the tree, one line per resource once the call ends,
+// the warnings as they come. Off a terminal each resource that is done is one line as it happens. Under --quiet the
+// engine gets no event function, so the output stays in the error only.
+func TestLogProgress(t *testing.T) {
 	cases := []struct {
 		name, level string
 		tree        bool
-		wantOut     bool
-		terminal    bool
-		out         string
+		want        string
 	}{
-		{"shows nothing under --quiet", "error", true, false, false, ""},
-		{"takes lines off a terminal, after the engine calls so far", "info", false, true, false,
-			"  0.0s  docker     network create     a  1ms\n"},
-		{"gives the terminal to Compose under the line of the step", "info", true, true, true,
-			"containers\n  ✓ stop\n"},
-		{"shows the same under --verbose", "debug", true, true, true, "containers\n  ✓ stop\n"},
+		{"shows nothing under --quiet", "error", true, ""},
+		{"nests the resources under the step in the tree", "info", true, "containers\n  ✓ start\n" +
+			"    │ ! Warning: slow\n" +
+			"    │ ✔ network default     Created\n" +
+			"    │ ✔ web                 Healthy\n" +
+			"    │ ✔ db                  Started\n" +
+			"    │ · image busybox:1.36  Pulling\n" +
+			"    │ ✘ db-2                Error\n"},
+		{"prints each resource that is done off a terminal", "info", false,
+			"  0.0s  docker     network create     a  1ms\n" +
+				"  0.0s  compose    network default    Created\n" +
+				"  0.0s  compose    db                 Started\n" +
+				"  0.0s  compose                       Warning: slow\n" +
+				"  0.0s  compose    web                Healthy\n" +
+				"  0.0s  compose    db-2               Error\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -315,30 +347,43 @@ func TestLogOutput(t *testing.T) {
 			l := NewLog(&out, &bytes.Buffer{}, tc.level, false, false)
 			l.now = func() time.Time { return l.start }
 			l.tree = tc.tree
-			l.Begin("containers stop")
+			l.Begin("containers start")
 			if !tc.tree {
 				l.Engine("docker", "network create", "a", time.Millisecond)
 			}
-			w, terminal := l.Output()
-			if (w != nil) != tc.wantOut || terminal != tc.terminal || out.String() != tc.out {
-				t.Errorf("Output() = %v, %v, out %q; want %v, %v, out %q", w != nil, terminal, out.String(), tc.wantOut,
-					tc.terminal, tc.out)
+			event, done := l.Progress("p")
+			if tc.level == "error" {
+				if event != nil {
+					t.Fatal("Progress under --quiet gave an event function")
+				}
+				done()
+				return
+			}
+			for _, e := range composeEvents() {
+				event(e)
+			}
+			done()
+			if out.String() != tc.want {
+				t.Errorf("got\n%s\nwant\n%s", out.String(), tc.want)
 			}
 		})
 	}
 }
 
-// A step that drew Compose on the terminal and then fails gets a ✗ line of its own: its rows are not known.
+// A step that drew Compose in the tree and then fails gets its first line marked ✗ in place: the log counted the rows
+// of the resources.
 func TestLogFailedStepAfterCompose(t *testing.T) {
 	var out bytes.Buffer
 	l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
 	l.tree = true
 	l.Begin("containers start")
 	l.Step("containers start", "up")
-	w, _ := l.Output()
-	w.Write([]byte("[+] Running 1/1\n")) //nolint:errcheck // a buffer
+	event, done := l.Progress("p")
+	event(engine.ComposeLine{ID: "Container p-web-1", Status: "Error", Text: "Error"})
+	done()
 	l.End("containers start", time.Millisecond, errors.New("boom"))
-	if want := "containers\n  ✓ start              up\n[+] Running 1/1\n  ✗ start\n"; out.String() != want {
+	want := "containers\n  ✓ start              up\n    │ ✘ web  Error\n\x1b[2A\r  ✗\x1b[2B\r"
+	if out.String() != want {
 		t.Errorf("got\n%q\nwant\n%q", out.String(), want)
 	}
 }
@@ -359,5 +404,141 @@ func TestDevNullIsNotATerminal(t *testing.T) {
 	}
 	if inputTerminal(f) {
 		t.Error("inputTerminal(/dev/null) = true, want false")
+	}
+}
+
+// A tool that a step runs writes under the step: after the gutter in the tree, as lines of the step elsewhere, and
+// a line written in parts or redrawn with a carriage return prints once, with no space at its end. Under --quiet the tool gets no writer.
+func TestLogNest(t *testing.T) {
+	cases := []struct {
+		name, level string
+		tree        bool
+		want        string
+	}{
+		{"nests the lines under the step in the tree", "info", true,
+			"cargo\n  ✓ run after          db after fresh\n    │ $ make migrate\n    │ applied 001\n    │ 100%\n    │\n    │ done"},
+		{"prints lines of the step off a terminal", "info", false,
+			"  0.0s  cargo      run after          db after fresh\n" +
+				"  0.0s  cargo      run after          $ make migrate\n" +
+				"  0.0s  cargo      run after          applied 001\n" +
+				"  0.0s  cargo      run after          100%\n" +
+				"  0.0s  cargo      run after\n" +
+				"  0.0s  cargo      run after          done"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			l := NewLog(&out, &bytes.Buffer{}, tc.level, false, false)
+			l.now = func() time.Time { return l.start }
+			l.tree = tc.tree
+			l.Begin("cargo run after")
+			l.Step("cargo run after", "db after fresh")
+			w, done := l.Nest("cargo run after")
+			for _, part := range []string{"$ make migrate\napp", "lied 001 \t\n", "10%\r50%\r100%\n", "old\r   \n", "done"} {
+				w.Write([]byte(part)) //nolint:errcheck // a buffer
+			}
+			done()
+			if got := strings.TrimSuffix(out.String(), "\n"); got != tc.want {
+				t.Errorf("got\n%s\nwant\n%s", got, tc.want)
+			}
+		})
+	}
+	l := NewLog(&bytes.Buffer{}, &bytes.Buffer{}, "error", false, false)
+	if w, _ := l.Nest("cargo run after"); w != nil {
+		t.Error("Nest under --quiet gave a writer")
+	}
+}
+
+// A job that exited 0 fails up --wait but not bay: its error prints gray with no mark of failure, while any other
+// error of Compose stays red.
+func TestLogProgressJobExitedZero(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &bytes.Buffer{}, "info", false, true)
+	l.tree, l.forceColor = true, true
+	l.Begin("containers start")
+	l.Step("containers start", "up")
+	event, done := l.Progress("p")
+	event(engine.ComposeLine{Message: "container p-job-1 exited (0)", Level: "error"})
+	event(engine.ComposeLine{Message: "container p-web-1 exited (1)", Level: "error"})
+	done()
+	if s := out.String(); !strings.Contains(s, gray+"· container p-job-1 exited (0)"+reset) ||
+		!strings.Contains(s, red+"! "+reset+"container p-web-1 exited (1)") {
+		t.Errorf("out %q", s)
+	}
+}
+
+// The engine calls of a step that came before Compose print before its resources, not after them, also when the
+// step printed its line first.
+func TestLogProgressAfterAnEngineCall(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
+	l.tree = true
+	l.Begin("containers start")
+	l.Step("containers start", "up")
+	l.Engine("docker", "network connect", "p_bay", 0)
+	event, done := l.Progress("p")
+	event(engine.ComposeLine{ID: "Container p-web-1", Status: "Done", Text: "Started"})
+	done()
+	want := "containers\n  ✓ start              up\n    ↳ docker network connect p_bay  0ms\n    │ ✔ web  Started\n"
+	if got := out.String(); got != want {
+		t.Errorf("got\n%q\nwant\n%q", got, want)
+	}
+}
+
+// One summary closes the Compose resources of a step: what the step prints next goes under it as any other line.
+func TestLogSummaryAfterCompose(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &bytes.Buffer{}, "info", false, false)
+	l.tree = true
+	l.Begin("cargo connect services")
+	l.Step("cargo connect services", "starting terra in main")
+	event, done := l.Progress("p")
+	event(engine.ComposeLine{ID: "Container p-terra-1", Status: "Done", Text: "Started"})
+	done()
+	l.List("cargo connect services", "started 1 service in main", "", []string{"terra"})
+	l.Step("cargo connect services", "connected terra to x_bay")
+	want := "cargo\n  ✓ connect services   starting terra in main\n    │ ✔ terra  Started\n    │\n" +
+		"    │ => started 1 service in main\n    terra\n    connected terra to x_bay\n"
+	if got := out.String(); got != want {
+		t.Errorf("got\n%q\nwant\n%q", got, want)
+	}
+}
+
+// A warning in the middle of a step comes after the engine calls of the step, between blank lines. A blank line on an
+// error stream that is no terminal takes no row, so a later ✗ still finds the line of its step.
+func TestLogWarningInAStep(t *testing.T) {
+	var out, errOut bytes.Buffer
+	l := NewLog(&out, &errOut, "info", false, false)
+	l.tree = true
+	l.Begin("containers stop")
+	l.Step("containers stop", "orbit")
+	l.Engine("docker", "compose stop", "orbit", time.Millisecond)
+	rows := l.rows
+	l.Warn("the worktrees lose terra of main until bay start in main dock")
+	if want := "containers\n  ✓ stop               orbit\n    ↳ docker compose stop orbit  1ms\n"; out.String() != want {
+		t.Errorf("out\n%q\nwant\n%q", out.String(), want)
+	}
+	if want := "\nbay: the worktrees lose terra of main until bay start in main dock\n"; errOut.String() != want {
+		t.Errorf("err %q, want %q", errOut.String(), want)
+	}
+	if l.rows != rows+1 {
+		t.Errorf("rows %d, want %d: the ↳ line only", l.rows, rows+1)
+	}
+}
+
+// A time reads in milliseconds under a second, in seconds under a minute, and in minutes and seconds above.
+func TestDuration(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		120 * time.Millisecond:    "120ms",
+		1400 * time.Millisecond:   "1.4s",
+		59900 * time.Millisecond:  "59.9s",
+		59960 * time.Millisecond:  "1m00s",
+		time.Minute:               "1m00s",
+		137500 * time.Millisecond: "2m18s",
+		61 * time.Minute:          "61m00s",
+	} {
+		if got := duration(d); got != want {
+			t.Errorf("duration(%v) = %q, want %q", d, got, want)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package step
 
 import (
 	"context"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -31,12 +32,12 @@ func (WorktreeCreate) Label() string { return "worktree create" }
 func (s WorktreeCreate) Run(ctx context.Context, st *bay.State) error {
 	ws, checkout := st.Workspace, st.Stack.Checkout
 	if st.Adopt {
-		st.Say(s, checkout.Path+", checked out already")
+		st.Say(s, checkout.Branch+", checked out already", checkout.Path)
 	} else {
 		if err := ws.Repo.AddWorktree(ctx, st.GitAdd...); err != nil {
 			return err
 		}
-		st.Say(s, checkout.Path+" from "+st.Ref)
+		st.Say(s, st.Ref+" -> "+filepath.Base(checkout.Path), checkout.Path)
 	}
 	head, err := checkout.Head(ctx)
 	if err != nil {

@@ -24,6 +24,8 @@ type Shell struct {
 	Err io.Writer
 	// Debug logs each command before it runs, or is nil.
 	Debug func(line string)
+	// Begin hears each command before it runs, for the log to show it, or is nil.
+	Begin func(command string)
 }
 
 // Run runs each command of the hook name in order. The first that fails stops the list.
@@ -31,6 +33,9 @@ func (s Shell) Run(ctx context.Context, name string, commands []string) error {
 	for _, command := range commands {
 		if s.Debug != nil {
 			s.Debug(name + ": " + command + " (in " + s.Dir + ")")
+		}
+		if s.Begin != nil {
+			s.Begin(command)
 		}
 		cmd := s.bash(ctx, command)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = s.In, s.Out, s.Err

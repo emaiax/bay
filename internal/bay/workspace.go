@@ -23,6 +23,9 @@ type Logger interface {
 	List(label, summary, prefix string, items []string)
 	Close()
 	Plan(lines ...string)
+	// Nest gives where a tool that a step runs writes, each line under the step label, and done ends it. It is nil
+	// under --quiet, for the tool to write to the output of bay as is.
+	Nest(label string) (w io.Writer, done func())
 }
 
 // Workspace is what one command works with and no checkout changes: the repo, its config, the engine, the env, and
@@ -34,7 +37,8 @@ type Workspace struct {
 	Env    map[string]string
 	Log    Logger
 	Out    io.Writer
-	// In and Err are the input and the error stream of bay, which the before and after commands inherit.
+	// In and Err are the input and the error stream of bay. The before and after commands read In, and write to Out and
+	// Err only under --quiet: Log.Nest takes their output otherwise.
 	In  io.Reader
 	Err io.Writer
 

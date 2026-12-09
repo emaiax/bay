@@ -1,0 +1,2 @@
+ok
+{"base":null,"cargo":[],"containers_wait":false,"engine":"docker","port_offset":"hash","port_step":10,"project":"shop","verbosity":"info","version":1}

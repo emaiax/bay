@@ -1,0 +1,13 @@
+{{ intro }}
+
+Dock 1, with each item in the mode of the config:
+
+{{ example "bay inspect feat/warp-drive" }}
+
+{{ exitCode "bay inspect feat/warp-drive" }} `base` is the commit of `origin/develop` when the worktree was docked: orbit makes a new one on each `just orbit-reset`, so it changes from run to run. The items in mode `share` come from main: a dock that shares from another names that dock in `FROM`.
+
+The state file itself, for `jq`:
+
+{{ example "bay inspect feat/warp-drive --json" }}
+
+{{ exitCode "bay inspect feat/warp-drive --json" }}

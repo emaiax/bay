@@ -31,97 +31,50 @@ $ bay start feat/warp-drive
   0.1s  cargo      connect services   survey-north
   0.1s  cargo      connect services   survey-south
   0.1s  containers start              docker compose up -d --wait, this can take minutes
- Network orbit-feat-warp-drive_default Creating 
- Volume orbit-feat-warp-drive_terra_data Creating 
- Volume orbit-feat-warp-drive_launchpad_data Creating 
- Volume orbit-feat-warp-drive_survey_south_data Creating 
- Volume orbit-feat-warp-drive_hangar_data Creating 
- Volume orbit-feat-warp-drive_trappist_data Creating 
- Volume orbit-feat-warp-drive_proxima_data Creating 
- Volume orbit-feat-warp-drive_barnard_data Creating 
- Volume orbit-feat-warp-drive_survey_north_data Creating 
- Volume orbit-feat-warp-drive_sirius_data Creating 
- Volume orbit-feat-warp-drive_archive_data Creating 
- Volume orbit-feat-warp-drive_gliese_data Creating 
- Volume orbit-feat-warp-drive_archive_data Created 
- Volume orbit-feat-warp-drive_hangar_data Created 
- Volume orbit-feat-warp-drive_sirius_data Created 
- Volume orbit-feat-warp-drive_trappist_data Created 
- Volume orbit-feat-warp-drive_barnard_data Created 
- Volume orbit-feat-warp-drive_survey_north_data Created 
- Volume orbit-feat-warp-drive_launchpad_data Created 
- Volume orbit-feat-warp-drive_gliese_data Created 
- Volume orbit-feat-warp-drive_survey_south_data Created 
- Volume orbit-feat-warp-drive_proxima_data Created 
- Volume orbit-feat-warp-drive_terra_data Created 
- Network orbit-feat-warp-drive_default Created 
- Container orbit-feat-warp-drive-launchpad-1 Creating 
- Container orbit-feat-warp-drive-probe-1 Creating 
- Container orbit-feat-warp-drive-probe-1 Created 
- Container orbit-feat-warp-drive-launchpad-1 Created 
- Container orbit-feat-warp-drive-courier-1 Creating 
- Container orbit-feat-warp-drive-fleet-1 Creating 
- Container orbit-feat-warp-drive-fleet-1 Created 
- Container orbit-feat-warp-drive-sol-1 Creating 
- Container orbit-feat-warp-drive-courier-1 Created 
- Container orbit-feat-warp-drive-sol-1 Created 
- Container orbit-feat-warp-drive-relay-1 Creating 
- Container orbit-feat-warp-drive-bridge-1 Creating 
- Container orbit-feat-warp-drive-portal-1 Creating 
- Container orbit-feat-warp-drive-bridge-1 Created 
- Container orbit-feat-warp-drive-relay-1 Created 
- Container orbit-feat-warp-drive-portal-1 Created 
- Container orbit-feat-warp-drive-launchpad-1 Starting 
- Container orbit-feat-warp-drive-probe-1 Starting 
- Container orbit-feat-warp-drive-probe-1 Started 
- Container orbit-feat-warp-drive-launchpad-1 Started 
- Container orbit-feat-warp-drive-fleet-1 Starting 
- Container orbit-feat-warp-drive-courier-1 Starting 
- Container orbit-feat-warp-drive-fleet-1 Started 
- Container orbit-feat-warp-drive-sol-1 Starting 
- Container orbit-feat-warp-drive-courier-1 Started 
- Container orbit-feat-warp-drive-sol-1 Started 
- Container orbit-feat-warp-drive-relay-1 Starting 
- Container orbit-feat-warp-drive-bridge-1 Starting 
- Container orbit-feat-warp-drive-portal-1 Starting 
- Container orbit-feat-warp-drive-relay-1 Started 
- Container orbit-feat-warp-drive-bridge-1 Started 
- Container orbit-feat-warp-drive-portal-1 Started 
- Container orbit-feat-warp-drive-portal-1 Waiting 
- Container orbit-feat-warp-drive-sol-1 Waiting 
- Container orbit-feat-warp-drive-bridge-1 Waiting 
- Container orbit-feat-warp-drive-launchpad-1 Waiting 
- Container orbit-feat-warp-drive-courier-1 Waiting 
- Container orbit-feat-warp-drive-probe-1 Waiting 
- Container orbit-feat-warp-drive-relay-1 Waiting 
- Container orbit-feat-warp-drive-fleet-1 Waiting 
- Container orbit-feat-warp-drive-launchpad-1 Healthy 
- Container orbit-feat-warp-drive-courier-1 Healthy 
- Container orbit-feat-warp-drive-sol-1 Healthy 
- Container orbit-feat-warp-drive-relay-1 Healthy 
- Container orbit-feat-warp-drive-portal-1 Healthy 
-container orbit-feat-warp-drive-probe-1 exited (0)
- Container orbit-feat-warp-drive-sol-1 Running 
- Container orbit-feat-warp-drive-bridge-1 Running 
- Container orbit-feat-warp-drive-relay-1 Running 
- Container orbit-feat-warp-drive-launchpad-1 Running 
- Container orbit-feat-warp-drive-portal-1 Running 
- Container orbit-feat-warp-drive-fleet-1 Running 
- Container orbit-feat-warp-drive-courier-1 Running 
- Container orbit-feat-warp-drive-portal-1 Waiting 
- Container orbit-feat-warp-drive-fleet-1 Waiting 
- Container orbit-feat-warp-drive-courier-1 Waiting 
- Container orbit-feat-warp-drive-sol-1 Waiting 
- Container orbit-feat-warp-drive-bridge-1 Waiting 
- Container orbit-feat-warp-drive-relay-1 Waiting 
- Container orbit-feat-warp-drive-launchpad-1 Waiting 
- Container orbit-feat-warp-drive-launchpad-1 Healthy 
- Container orbit-feat-warp-drive-sol-1 Healthy 
- Container orbit-feat-warp-drive-bridge-1 Healthy 
- Container orbit-feat-warp-drive-portal-1 Healthy 
- Container orbit-feat-warp-drive-relay-1 Healthy 
- Container orbit-feat-warp-drive-courier-1 Healthy 
- Container orbit-feat-warp-drive-fleet-1 Healthy 
+  0.1s  compose    volume barnard_data Created
+  0.1s  compose    volume terra_data  Created
+  0.1s  compose    volume trappist_data Created
+  0.1s  compose    volume launchpad_data Created
+  0.1s  compose    volume sirius_data Created
+  0.1s  compose    volume hangar_data Created
+  0.1s  compose    volume survey_south_data Created
+  0.1s  compose    volume proxima_data Created
+  0.1s  compose    volume survey_north_data Created
+  0.1s  compose    volume gliese_data Created
+  0.1s  compose    volume archive_data Created
+  0.1s  compose    network default    Created
+  0.1s  compose    launchpad          Created
+  0.1s  compose    probe              Created
+  0.1s  compose    fleet              Created
+  0.1s  compose    courier            Created
+  0.1s  compose    sol                Created
+  0.1s  compose    portal             Created
+  0.1s  compose    relay              Created
+  0.1s  compose    bridge             Created
+  0.1s  compose    launchpad          Started
+  0.1s  compose    probe              Started
+  0.1s  compose    fleet              Started
+  0.1s  compose    courier            Started
+  0.1s  compose    sol                Started
+  0.1s  compose    relay              Started
+  0.1s  compose    portal             Started
+  0.1s  compose    bridge             Started
+  0.1s  compose    portal             Healthy
+  0.1s  compose                       container orbit-feat-warp-drive-probe-1 exited (0)
+  0.1s  compose    bridge             Running
+  0.1s  compose    portal             Running
+  0.1s  compose    courier            Running
+  0.1s  compose    launchpad          Running
+  0.1s  compose    fleet              Running
+  0.1s  compose    sol                Running
+  0.1s  compose    relay              Running
+  0.1s  compose    fleet              Healthy
+  0.1s  compose    portal             Healthy
+  0.1s  compose    launchpad          Healthy
+  0.1s  compose    sol                Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    relay              Healthy
   0.1s  docker     compose up         orbit-feat-warp-drive  50ms
   0.1s  containers start              7 of 8 containers up in 10s. Exited: probe (0)
 
@@ -145,219 +98,121 @@ $ bay start develop
   0.1s  network    create             skip: isolated
   0.1s  cargo      connect services   skip: main
   0.1s  containers start              docker compose up -d --wait, this can take minutes
- Container orbit-probe-1 Starting 
- Container orbit-terra-1 Starting 
- Container orbit-launchpad-1 Starting 
- Container orbit-archive-1 Starting 
- Container orbit-customs-1 Starting 
- Container orbit-cartographer-1 Starting 
- Container orbit-hangar-1 Starting 
- Container orbit-comms-1 Starting 
- Container orbit-fleet-monitor-1 Starting 
- Container orbit-survey-south-1 Starting 
- Container orbit-courier-monitor-1 Starting 
- Container orbit-probe-1 Started 
- Container orbit-blueprints-portal-1 Starting 
- Container orbit-blueprints-bridge-1 Starting 
- Container orbit-terra-1 Started 
- Container orbit-terra-1 Waiting 
- Container orbit-launchpad-1 Started 
- Container orbit-courier-1 Starting 
- Container orbit-archive-1 Started 
- Container orbit-customs-1 Started 
- Container orbit-cartographer-1 Started 
- Container orbit-hangar-1 Started 
- Container orbit-comms-1 Started 
- Container orbit-fleet-monitor-1 Started 
- Container orbit-survey-south-1 Started 
- Container orbit-survey-north-1 Starting 
- Container orbit-survey-north-1 Started 
- Container orbit-courier-monitor-1 Started 
- Container orbit-blueprints-portal-1 Started 
- Container orbit-terra-1 Healthy 
- Container orbit-barnard-1 Starting 
- Container orbit-proxima-1 Starting 
- Container orbit-sirius-1 Starting 
- Container orbit-blueprints-bridge-1 Started 
- Container orbit-courier-1 Started 
- Container orbit-barnard-1 Started 
- Container orbit-barnard-outpost-1 Starting 
- Container orbit-proxima-1 Started 
- Container orbit-proxima-1 Waiting 
- Container orbit-proxima-outpost-1 Starting 
- Container orbit-fleet-1 Starting 
- Container orbit-sirius-1 Started 
- Container orbit-sirius-outpost-1 Starting 
- Container orbit-barnard-outpost-1 Started 
- Container orbit-proxima-outpost-1 Started 
- Container orbit-fleet-1 Started 
- Container orbit-sol-1 Starting 
- Container orbit-sirius-outpost-1 Started 
- Container orbit-sol-1 Started 
- Container orbit-relay-1 Starting 
- Container orbit-portal-1 Starting 
- Container orbit-bridge-1 Starting 
- Container orbit-relay-1 Started 
- Container orbit-portal-1 Started 
- Container orbit-bridge-1 Started 
- Container orbit-proxima-1 Healthy 
- Container orbit-gliese-1 Starting 
- Container orbit-gliese-1 Started 
- Container orbit-gliese-outpost-1 Starting 
- Container orbit-gliese-1 Waiting 
- Container orbit-gliese-outpost-1 Started 
- Container orbit-gliese-1 Healthy 
- Container orbit-trappist-1 Starting 
- Container orbit-trappist-1 Started 
- Container orbit-trappist-outpost-1 Starting 
- Container orbit-trappist-outpost-1 Started 
- Container orbit-fleet-1 Waiting 
- Container orbit-launchpad-1 Waiting 
- Container orbit-bridge-1 Waiting 
- Container orbit-trappist-1 Waiting 
- Container orbit-customs-1 Waiting 
- Container orbit-archive-1 Waiting 
- Container orbit-proxima-1 Waiting 
- Container orbit-gliese-1 Waiting 
- Container orbit-sol-1 Waiting 
- Container orbit-comms-1 Waiting 
- Container orbit-fleet-monitor-1 Waiting 
- Container orbit-blueprints-portal-1 Waiting 
- Container orbit-gliese-outpost-1 Waiting 
- Container orbit-probe-1 Waiting 
- Container orbit-hangar-1 Waiting 
- Container orbit-courier-1 Waiting 
- Container orbit-sirius-outpost-1 Waiting 
- Container orbit-terra-1 Waiting 
- Container orbit-proxima-outpost-1 Waiting 
- Container orbit-blueprints-bridge-1 Waiting 
- Container orbit-survey-south-1 Waiting 
- Container orbit-relay-1 Waiting 
- Container orbit-portal-1 Waiting 
- Container orbit-cartographer-1 Waiting 
- Container orbit-sirius-1 Waiting 
- Container orbit-barnard-outpost-1 Waiting 
- Container orbit-trappist-outpost-1 Waiting 
- Container orbit-courier-monitor-1 Waiting 
- Container orbit-barnard-1 Waiting 
- Container orbit-survey-north-1 Waiting 
- Container orbit-sol-1 Healthy 
- Container orbit-trappist-outpost-1 Healthy 
- Container orbit-sirius-outpost-1 Healthy 
- Container orbit-courier-monitor-1 Healthy 
- Container orbit-courier-1 Healthy 
- Container orbit-barnard-outpost-1 Healthy 
- Container orbit-hangar-1 Healthy 
- Container orbit-proxima-outpost-1 Healthy 
- Container orbit-comms-1 Healthy 
- Container orbit-bridge-1 Healthy 
- Container orbit-blueprints-portal-1 Healthy 
- Container orbit-survey-south-1 Healthy 
- Container orbit-fleet-1 Healthy 
- Container orbit-terra-1 Healthy 
- Container orbit-sirius-1 Healthy 
- Container orbit-cartographer-1 Healthy 
- Container orbit-fleet-monitor-1 Healthy 
- Container orbit-proxima-1 Healthy 
- Container orbit-customs-1 Healthy 
- Container orbit-gliese-outpost-1 Healthy 
- Container orbit-archive-1 Healthy 
- Container orbit-relay-1 Healthy 
- Container orbit-gliese-1 Healthy 
-container orbit-probe-1 exited (0)
- Container orbit-blueprints-portal-1 Running 
- Container orbit-fleet-monitor-1 Running 
- Container orbit-gliese-1 Running 
- Container orbit-comms-1 Running 
- Container orbit-courier-monitor-1 Running 
- Container orbit-cartographer-1 Running 
- Container orbit-relay-1 Running 
- Container orbit-terra-1 Running 
- Container orbit-barnard-1 Running 
- Container orbit-archive-1 Running 
- Container orbit-sol-1 Running 
- Container orbit-sirius-outpost-1 Running 
- Container orbit-portal-1 Running 
- Container orbit-hangar-1 Running 
- Container orbit-sirius-1 Running 
- Container orbit-courier-1 Running 
- Container orbit-launchpad-1 Running 
- Container orbit-trappist-1 Running 
- Container orbit-trappist-outpost-1 Running 
- Container orbit-proxima-1 Running 
- Container orbit-blueprints-bridge-1 Running 
- Container orbit-gliese-outpost-1 Running 
- Container orbit-barnard-outpost-1 Running 
- Container orbit-survey-north-1 Running 
- Container orbit-survey-south-1 Running 
- Container orbit-proxima-outpost-1 Running 
- Container orbit-fleet-1 Running 
- Container orbit-customs-1 Running 
- Container orbit-bridge-1 Running 
- Container orbit-terra-1 Waiting 
- Container orbit-terra-1 Healthy 
- Container orbit-proxima-1 Waiting 
- Container orbit-proxima-1 Healthy 
- Container orbit-gliese-1 Waiting 
- Container orbit-gliese-1 Healthy 
- Container orbit-customs-1 Waiting 
- Container orbit-comms-1 Waiting 
- Container orbit-portal-1 Waiting 
- Container orbit-courier-1 Waiting 
- Container orbit-blueprints-bridge-1 Waiting 
- Container orbit-proxima-outpost-1 Waiting 
- Container orbit-sirius-1 Waiting 
- Container orbit-trappist-1 Waiting 
- Container orbit-barnard-outpost-1 Waiting 
- Container orbit-blueprints-portal-1 Waiting 
- Container orbit-terra-1 Waiting 
- Container orbit-archive-1 Waiting 
- Container orbit-hangar-1 Waiting 
- Container orbit-fleet-monitor-1 Waiting 
- Container orbit-sol-1 Waiting 
- Container orbit-proxima-1 Waiting 
- Container orbit-cartographer-1 Waiting 
- Container orbit-trappist-outpost-1 Waiting 
- Container orbit-courier-monitor-1 Waiting 
- Container orbit-relay-1 Waiting 
- Container orbit-gliese-outpost-1 Waiting 
- Container orbit-survey-north-1 Waiting 
- Container orbit-fleet-1 Waiting 
- Container orbit-bridge-1 Waiting 
- Container orbit-survey-south-1 Waiting 
- Container orbit-gliese-1 Waiting 
- Container orbit-barnard-1 Waiting 
- Container orbit-sirius-outpost-1 Waiting 
- Container orbit-launchpad-1 Waiting 
- Container orbit-relay-1 Healthy 
- Container orbit-cartographer-1 Healthy 
- Container orbit-bridge-1 Healthy 
- Container orbit-proxima-outpost-1 Healthy 
- Container orbit-sirius-1 Healthy 
- Container orbit-survey-south-1 Healthy 
- Container orbit-barnard-1 Healthy 
- Container orbit-survey-north-1 Healthy 
- Container orbit-customs-1 Healthy 
- Container orbit-archive-1 Healthy 
- Container orbit-gliese-outpost-1 Healthy 
- Container orbit-gliese-1 Healthy 
- Container orbit-trappist-outpost-1 Healthy 
- Container orbit-hangar-1 Healthy 
- Container orbit-sirius-outpost-1 Healthy 
- Container orbit-fleet-monitor-1 Healthy 
- Container orbit-comms-1 Healthy 
- Container orbit-proxima-1 Healthy 
- Container orbit-blueprints-portal-1 Healthy 
- Container orbit-portal-1 Healthy 
- Container orbit-courier-1 Healthy 
- Container orbit-sol-1 Healthy 
- Container orbit-fleet-1 Healthy 
- Container orbit-barnard-outpost-1 Healthy 
- Container orbit-terra-1 Healthy 
- Container orbit-trappist-1 Healthy 
- Container orbit-blueprints-bridge-1 Healthy 
- Container orbit-launchpad-1 Healthy 
- Container orbit-courier-monitor-1 Healthy 
+  0.1s  compose    archive            Started
+  0.1s  compose    comms              Started
+  0.1s  compose    hangar             Started
+  0.1s  compose    terra              Started
+  0.1s  compose    survey-south       Started
+  0.1s  compose    probe              Started
+  0.1s  compose    blueprints-bridge  Started
+  0.1s  compose    blueprints-portal  Started
+  0.1s  compose    courier-monitor    Started
+  0.1s  compose    customs            Started
+  0.1s  compose    launchpad          Started
+  0.1s  compose    fleet-monitor      Started
+  0.1s  compose    survey-north       Started
+  0.1s  compose    cartographer       Started
+  0.1s  compose    terra              Healthy
+  0.1s  compose    courier            Started
+  0.1s  compose    barnard            Started
+  0.1s  compose    proxima            Started
+  0.1s  compose    sirius             Started
+  0.1s  compose    barnard-outpost    Started
+  0.1s  compose    fleet              Started
+  0.1s  compose    proxima-outpost    Started
+  0.1s  compose    sirius-outpost     Started
+  0.1s  compose    sol                Started
+  0.1s  compose    relay              Started
+  0.1s  compose    bridge             Started
+  0.1s  compose    portal             Started
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    gliese             Started
+  0.1s  compose    gliese-outpost     Started
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    trappist           Started
+  0.1s  compose    trappist-outpost   Started
+  0.1s  compose    blueprints-bridge  Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    barnard-outpost    Healthy
+  0.1s  compose    blueprints-portal  Healthy
+  0.1s  compose    sol                Healthy
+  0.1s  compose    portal             Healthy
+  0.1s  compose    courier-monitor    Healthy
+  0.1s  compose    proxima-outpost    Healthy
+  0.1s  compose    customs            Healthy
+  0.1s  compose    relay              Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    gliese-outpost     Healthy
+  0.1s  compose    archive            Healthy
+  0.1s  compose    fleet-monitor      Healthy
+  0.1s  compose    launchpad          Healthy
+  0.1s  compose    comms              Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    sirius-outpost     Healthy
+  0.1s  compose    survey-north       Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose                       container orbit-probe-1 exited (0)
+  0.1s  compose    sirius             Running
+  0.1s  compose    customs            Running
+  0.1s  compose    blueprints-bridge  Running
+  0.1s  compose    fleet-monitor      Running
+  0.1s  compose    gliese-outpost     Running
+  0.1s  compose    cartographer       Running
+  0.1s  compose    survey-south       Running
+  0.1s  compose    survey-north       Running
+  0.1s  compose    portal             Running
+  0.1s  compose    sol                Running
+  0.1s  compose    relay              Running
+  0.1s  compose    archive            Running
+  0.1s  compose    bridge             Running
+  0.1s  compose    barnard-outpost    Running
+  0.1s  compose    launchpad          Running
+  0.1s  compose    hangar             Running
+  0.1s  compose    trappist           Running
+  0.1s  compose    gliese             Running
+  0.1s  compose    courier-monitor    Running
+  0.1s  compose    blueprints-portal  Running
+  0.1s  compose    proxima            Running
+  0.1s  compose    terra              Running
+  0.1s  compose    courier            Running
+  0.1s  compose    sirius-outpost     Running
+  0.1s  compose    trappist-outpost   Running
+  0.1s  compose    comms              Running
+  0.1s  compose    barnard            Running
+  0.1s  compose    fleet              Running
+  0.1s  compose    proxima-outpost    Running
+  0.1s  compose    terra              Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    terra              Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    fleet              Healthy
+  0.1s  compose    courier-monitor    Healthy
+  0.1s  compose    archive            Healthy
+  0.1s  compose    trappist           Healthy
+  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose    survey-south       Healthy
+  0.1s  compose    relay              Healthy
+  0.1s  compose    blueprints-bridge  Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    sol                Healthy
+  0.1s  compose    survey-north       Healthy
+  0.1s  compose    proxima-outpost    Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    customs            Healthy
+  0.1s  compose    portal             Healthy
+  0.1s  compose    launchpad          Healthy
+  0.1s  compose    barnard-outpost    Healthy
+  0.1s  compose    comms              Healthy
+  0.1s  compose    blueprints-portal  Healthy
+  0.1s  compose    fleet-monitor      Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    hangar             Healthy
+  0.1s  compose    gliese-outpost     Healthy
+  0.1s  compose    sirius             Healthy
+  0.1s  compose    barnard            Healthy
+  0.1s  compose    cartographer       Healthy
+  0.1s  compose    sirius-outpost     Healthy
   0.1s  docker     compose up         orbit  50ms
   0.1s  containers start              29 of 30 containers up in 10s. Exited: probe (0)
 
@@ -402,7 +257,7 @@ Exit code: 0. Main has no network of its own to dock, so both steps skip.
 
 ## Entry
 
-The Cobra command `start` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysStart` with a `*bay.State` that holds `Workspace` and `Stack`. Once it returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, then `Variables: bay env <branch>`. No `--dry-run`.
+The Cobra command `start` in `internal/cli` builds the `bay.Stack` with the `stack` method of `internal/cli/target.go` and calls `Run` on `workflow.BaysStart` with a `*bay.State` that holds `Workspace`, `Stack` and `NoWait`, from `--wait` or else `containers.wait` of the config. Once it returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, then `Variables: bay env <branch>`. No `--dry-run`.
 
 ## Workflows
 
@@ -432,14 +287,14 @@ flowchart LR
 | 2 | `step.CargoCheckSharedServices` | `Run`    | Checks, before anything is made, that every service in mode `share` runs in main or in the dock the state file names as its source, or starts it. A source no longer docked, or no longer running the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`                                                           | nothing            |
 | 3 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay` if it is gone, when a service is in mode `share`. Otherwise `[network create] skip: isolated`                                                                                                                                                                                                                                                                     | Docker network     |
 | 4 | `step.CargoConnectServices`     | `DryRun` | Each container in mode `share`, of main or of the dock the state file names as its source, on the network. A service that is not running starts there. On main: `[cargo connect services] skip: main`                                                                                                                                                                                 | network membership |
-| 5 | `step.ContainersStart`          | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`                                                                                                                                                                                                                                                                                                     | containers         |
+| 5 | `step.ContainersStart`          | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`                                                                                                                                                                                                     | containers         |
 
 Once it is done, the stack looks as in `run.md`, section What runs where.
 
 ## Types
 
-| Type                                              | Used for                                           |
-| ------------------------------------------------- | -------------------------------------------------- |
-| `bay.Stack`                                       | Project, network, Compose config and variables     |
-| `cli.URLs`, `compose.DockLabel`, `bay.Stack.Host` | What `bay start` prints once the workflow returns  |
-| `engine.Engine`                                   | `CreateNetwork`, `Running`, `Connect`, `ComposeUp` |
+| Type                                              | Used for                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `bay.Stack`                                       | Project, network, Compose config and variables                        |
+| `cli.URLs`, `compose.DockLabel`, `bay.Stack.Host` | What `bay start` prints once the workflow returns                     |
+| `engine.Engine`                                   | `CreateNetwork`, `Running`, `Connect`, `ComposeUp`, `ComposeUpNoWait` |

@@ -1,4 +1,4 @@
-# The first half of the orbit examples: dock, start, ps, print-urls, env, exec, link, ls, switch and stop.
+# The first half of the orbit examples: dock, start, ps, print-urls, inspect, env, exec, link, ls, switch and stop.
 . "$(dirname "$0")/../lib.sh"
 echo "## 0 main up"; hide docker compose -p orbit up -d; docker compose -p orbit ps --format '{{.State}}' | sort | uniq -c
 echo "## 1 dock"
@@ -15,7 +15,9 @@ run_bay ps feat/warp-drive --share
 run_bay print-urls feat/warp-drive
 run_bay print-urls develop
 run_bay print-urls 1
-echo "## 3 env exec"
+echo "## 3 inspect env exec"
+run_bay inspect feat/warp-drive
+run_bay inspect feat/warp-drive --json
 run_bay env feat/warp-drive
 run_bay env feat/warp-drive --export
 run_bay exec feat/warp-drive -- sh -c 'echo $COMPOSE_PROJECT_NAME $BAY_PORT_SOL_3000'

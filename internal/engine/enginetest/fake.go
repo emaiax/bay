@@ -86,6 +86,12 @@ func (f *Fake) ComposeUp(_ context.Context, project, dir string, unset []string,
 	return f.Fail["ComposeUp"]
 }
 
+func (f *Fake) ComposeUpNoWait(_ context.Context, project, dir string, unset []string) error {
+	f.record("ComposeUpNoWait", project, dir)
+	f.unset(project, unset)
+	return f.Fail["ComposeUpNoWait"]
+}
+
 func (f *Fake) ComposeStop(_ context.Context, project, dir string, unset []string) error {
 	f.record("ComposeStop", project, dir)
 	f.unset(project, unset)

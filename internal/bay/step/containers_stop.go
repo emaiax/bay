@@ -41,7 +41,7 @@ func (s ContainersStop) Run(ctx context.Context, st *bay.State) error {
 		}
 	}
 	if len(shared) > 0 {
-		ws.Log.Warn("the worktrees lose " + strings.Join(shared, ", ") + " of main until bay start in main")
+		ws.Log.Warn("the worktrees lose " + strings.Join(shared, ", ") + " of main until bay start in main dock")
 	}
 	return nil
 }

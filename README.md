@@ -1,101 +1,52 @@
 # bay
 
-**Run parallel git worktrees with isolated Docker Compose stacks, zero port collisions, and shared databases.**
+**One git worktree, one isolated Docker Compose stack.**
 
-[![Release](https://img.shields.io/github/v/release/emaiax/bay)](https://github.com/emaiax/bay/releases)
-[![CI](https://github.com/emaiax/bay/actions/workflows/check.yml/badge.svg)](https://github.com/emaiax/bay/actions/workflows/check.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/emaiax/bay)](go.mod)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-Review a PR, test a hotfix, or let coding agents work on separate branches at the same time without tearing down your local stack or hitting `port is already allocated`. `bay` creates a linked git worktree with its own Compose project and shifted ports, shares or copies selected files, volumes and services from `main`, and removes both when the branch is done.
+`bay` creates a linked git worktree with its own Docker Compose project and shifted ports, shares or copies selected files, volumes and services from `main`, and removes both when the branch is done. This repository (`bay`) is the Go implementation of `bay`.
 
 ```console
 $ bay run feat/warp-drive
 worktree
-  ✓ create             .worktrees/orbit-feat-warp-drive from origin/develop
+  ✓ create             origin/develop -> orbit-feat-warp-drive
+    ~/code/orbit/.worktrees/orbit-feat-warp-drive
+
 cargo
   ✓ rewrite files      apps/sol/.env (localhost:18080 -> localhost:22486)
+
 worktree
   ✓ write override     docker-compose.override.yml
+
 network
   ✓ create             orbit-feat-warp-drive_bay
     ↳ docker network create orbit-feat-warp-drive_bay  41ms
+
 cargo
   ✓ connect services   connected terra, archive, customs to orbit-feat-warp-drive_bay
     ↳ docker network connect orbit-feat-warp-drive_bay ×3  180ms
+
 containers
-  ✓ start              7 of 8 containers up in 9s. Exited: probe (0)
+  ✓ start              docker compose up -d --wait, this can take minutes
+    │ ✔ sol              Healthy  8.1s
+    │ ✔ probe            Exited
+    │
+    │ => 7 of 8 containers up in 9s. Exited: probe (0)
     ↳ docker compose up orbit-feat-warp-drive  9.0s
+
 done in 9.6s: worktree 0.4s, cargo 0.2s, network 41ms, containers 9.0s
 
 $ bay ls
-  DOCK  BRANCH           HOST                             CONTAINERS
-* main  develop (main)   orbit.localhost                  29/30
-  1     feat/warp-drive  feat-warp-drive.orbit.localhost  7/8
+  DOCK    BRANCH             HOST                               CONTAINERS
+* main    develop (main)     orbit.localhost                    29/30
+  1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8
 ```
-
-## Why bay
-
-Running `COMPOSE_PROJECT_NAME=branch docker compose up` in a second worktree fails as soon as two stacks publish the same port, read ignored `.env` files, or duplicate gigabytes of databases and caches.
-
-| Problem                    | Plain `git worktree` + `docker compose`                  | `bay`                                                                     |
-| -------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Port collisions            | Manual edits to compose files or `.env` on every branch  | Deterministic port offset per worktree (`hash` or `step`)                 |
-| Heavy databases and caches | Duplicate every container and volume, or wire by hand    | Per-service `share`, `fresh`, or `skip` modes over a dedicated network    |
-| Ignored `.env` files       | Copy manually and fix `localhost:<port>` references      | Copies files, rewrites shifted ports, exports `BAY_HOST` and `BAY_PORT_*` |
-| Daily Compose workflow     | Wrapper scripts or custom flags for every command        | Generates `docker-compose.override.yml` so plain `docker compose` works   |
-| Cleanup                    | Orphaned containers, networks, volumes, and stale trees  | `bay undock --worktree` and `bay prune`, guarded by `--dry-run`           |
-
-## Install
-
-Requires `git` and Docker Compose v2.
-
-### Prebuilt binary
-
-Download the archive for macOS or Linux (`amd64` / `arm64`) from [GitHub Releases](https://github.com/emaiax/bay/releases) and place `bay` on your `PATH`.
-
-### Go
-
-```sh
-go install github.com/emaiax/bay/cmd/bay@latest
-```
-
-### Nix
-
-```sh
-nix run git+https://github.com/emaiax/bay -- version
-```
-
-For `home-manager` and flake setup, see [`docs/develop-nix.md`](docs/develop-nix.md).
-
-## Quickstart
-
-Generate a starter `.bay.yaml` from your existing `docker compose config`, start a branch in its own worktree and stack, and tear both down when merged:
-
-```sh
-bay init                               # inspect compose config and write .bay.yaml
-bay run feat/my-branch                 # create worktree, shift ports, start containers
-bay undock feat/my-branch --worktree   # remove stack, worktree, and branch
-```
-
-### Shell integration (optional)
-
-Load the shell wrapper so `bay switch` changes your current directory, and enable completions for commands, branches, docks, and `--inherit` modes:
-
-```sh
-eval "$(bay shell-init zsh)"           # ~/.zshrc (also supports bash)
-bay shell-init fish | source           # ~/.config/fish/config.fish
-```
-
-`bay completion zsh` (or `bash`, `fish`) prints shell completions. Without `shell-init`, `bay switch` prints the checkout path instead of running `cd`. `bay switch --all` also lists worktrees without a dock.
 
 ## How it works
 
-Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset, and a generated `docker-compose.override.yml` so plain `docker compose` commands work inside any worktree.
+Each checkout gets a dock (the main dock, `0`, for `main`, `1..99` for worktrees), a port offset, and a `docker-compose.override.yml` so plain `docker compose` works inside any worktree.
 
 - **Git worktrees**: creates linked worktrees under `.worktrees/<project>-<branch>` (or adopts existing ones) so each branch stays in its own directory without stashing or switching branches.
 - **No port collisions**: shifts every published port by one offset per worktree (`hash` or `step`).
-- **Share or isolate**: attach `main` services over a dedicated network (`share`), run fresh copies (`fresh` / `copy`), or turn services off (`skip`).
+- **Share or isolate**: attach `main` services over a dedicated network (`share`), run fresh copies (`fresh`/`copy`), or turn services off (`skip`).
 - **Dotenv rewriting**: copies ignored `.env` files, rewrites `localhost:<port>` values, and exports `BAY_HOST` and `BAY_PORT_*`.
 - **Safe cleanup**: `--dry-run` previews without mutating; `bay undock --worktree` blocks on dirty trees or unpushed commits unless `--force` is passed.
 
@@ -103,27 +54,39 @@ Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset
   <img src="docs/assets/docks.svg" alt="bay docks architecture">
 </p>
 
-## Commands
+## Usage
 
-| Command                          | What it does                                                           | Reference                                          |
-| -------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| `bay dock <branch>`              | Create worktree and Compose stack with containers stopped              | [`docs/cli/dock.md`](docs/cli/dock.md)             |
-| `bay run <branch>`               | Create worktree, Compose stack, and start containers                   | [`docs/cli/run.md`](docs/cli/run.md)               |
-| `bay ls`                         | List `main` and worktrees by dock, host, and container status          | [`docs/cli/ls.md`](docs/cli/ls.md)                 |
-| `bay switch [dock]`              | `cd` into a dock checkout, or pick one from an interactive menu        | [`docs/cli/switch.md`](docs/cli/switch.md)         |
-| `bay ps [branch]`                | Inspect containers of a checkout                                       | [`docs/cli/ps.md`](docs/cli/ps.md)                 |
-| `bay events --since 1h`          | Show Docker events for containers, volumes, and networks of a checkout | [`docs/cli/events.md`](docs/cli/events.md)         |
-| `bay print-urls [branch]`        | Print shifted URLs for a checkout                                      | [`docs/cli/print-urls.md`](docs/cli/print-urls.md) |
-| `bay reset [branch]`             | Rebuild a worktree stack from `.bay.yaml`, prompting for service modes | [`docs/cli/reset.md`](docs/cli/reset.md)           |
-| `bay stop [branch]`              | Stop containers without removing them                                  | [`docs/cli/stop.md`](docs/cli/stop.md)             |
-| `bay undock <branch> --worktree` | Remove stack, worktree, and branch                                     | [`docs/cli/undock.md`](docs/cli/undock.md)         |
-| `bay prune --yes`                | Remove clean merged worktrees                                          | [`docs/cli/prune.md`](docs/cli/prune.md)           |
+```sh
+bay dock feat/warp-drive               # create worktree and stack (containers down)
+bay run feat/warp-drive                # create worktree, stack, and start containers
+bay ls                                 # list main and worktrees by dock
+bay switch 1                           # cd into the checkout of dock 1, or pick one from a menu
+bay ps feat/warp-drive                 # inspect containers of a checkout
+bay events --since 1h                  # what Docker did to the containers, volumes and networks of a checkout
+bay print-urls feat/warp-drive         # print shifted URLs
+bay reset feat/warp-drive              # make a worktree again from .bay.yaml, asking its modes
+bay stop feat/warp-drive               # stop containers without removing them
+bay undock feat/warp-drive --worktree  # remove stack, worktree, and branch
+bay prune --yes                        # remove clean merged worktrees
+```
 
-Run `bay help <command>` for flags, or browse [`docs/cli/`](docs/cli/) for recorded output of every command.
+The Nix package installs completion for zsh, bash and fish, of commands, flags, branches, docks and the modes of `--inherit`. Elsewhere, load `bay completion zsh` (or `bash`, `fish`) in the shell.
+
+`bay switch` changes the directory of your shell through a `bay` function. Load it in your shell rc:
+
+```sh
+eval "$(bay shell-init zsh)"   # ~/.zshrc
+eval "$(bay shell-init bash)"  # ~/.bashrc
+bay shell-init fish | source   # ~/.config/fish/config.fish
+```
+
+Without it, `bay switch` only prints the path. `bay switch --all` also lists the worktrees with no dock.
+
+Run `bay help <command>` for flags, or see [`docs/cli/`](docs/cli/) for recorded output of every command.
 
 ## Configuration
 
-Put `.bay.yaml` in the repo root for the team, or `~/.config/bay/<repo>.yaml` locally (`bay init --global`). Schema: [`schema/v1/config.json`](schema/v1/config.json). Full reference: [`docs/spec/config.md`](docs/spec/config.md).
+Put `.bay.yaml` in the repo root or `~/.config/bay/<repo>.yaml` locally. `bay init` writes a draft of the first one from `docker compose config`, every service and volume in mode `fresh`, and `bay init --global` the local one. Schema: [`schema/v1/config.json`](schema/v1/config.json). Reference: [`docs/spec/config.md`](docs/spec/config.md).
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/emaiax/bay/main/schema/v1/config.json
@@ -156,6 +119,34 @@ cargo:
       ask: [skip, fresh]
 ```
 
+## Install
+
+Download the archive of your system from the [releases](https://github.com/emaiax/bay/releases): `darwin` or `linux`, `amd64` or `arm64`. On a Mac with Apple silicon:
+
+```sh
+v=0.1.0
+curl -fLO "https://github.com/emaiax/bay/releases/download/v$v/bay_${v}_darwin_arm64.tar.gz"
+curl -fLO "https://github.com/emaiax/bay/releases/download/v$v/checksums.txt"
+shasum -a 256 -c --ignore-missing checksums.txt   # expected: bay_0.1.0_darwin_arm64.tar.gz: OK
+tar -xzf "bay_${v}_darwin_arm64.tar.gz" bay && mkdir -p ~/.local/bin && install -m 0755 bay ~/.local/bin/bay
+bay version                                       # expected: v0.1.0+<commit>
+```
+
+The darwin binaries are not signed. A `curl` download gets no `com.apple.quarantine` flag, so macOS runs it. A browser download gets the flag, and Gatekeeper refuses the binary until `xattr -d com.apple.quarantine bay` (unverified).
+
+With Nix, [`docs/develop-nix.md`](docs/develop-nix.md) has the flake and home-manager. With Go 1.27, `GOPRIVATE=forgejo.emx.casa go install github.com/emaiax/bay/cmd/bay@v0.1.0` builds it and `bay version` prints `v0.1.0`. `GOPRIVATE` makes Go fetch from this Forgejo instead of the public Go proxy.
+
+## Development
+
+Requires `git`, Docker Compose v2 with `--progress json` ([Compose CLI reference](https://docs.docker.com/reference/cli/docker/compose/)), and [just](https://just.systems/man/en/). Go and `golangci-lint` run in the dev container. [`docs/develop.md`](docs/develop.md) has the steps.
+
+```sh
+just doctor        # check host tools
+just setup         # build the bay-dev image and download the modules
+just check         # run go test + golangci-lint in the container
+just orbit-smoke   # run real-container tests against disposable scenario/orbit
+```
+
 ## Docs
 
 | Topic                                   | Path                                             |
@@ -163,22 +154,7 @@ cargo:
 | Behavior specification                  | [`docs/spec/`](docs/spec/README.md)              |
 | Per-command reference (recorded output) | [`docs/cli/`](docs/cli/README.md)                |
 | Pipelines, steps, and packages          | [`docs/bay.md`](docs/bay.md)                     |
-| Developing `bay` in its container       | [`docs/develop.md`](docs/develop.md)             |
-| Install and build bay with Nix          | [`docs/develop-nix.md`](docs/develop-nix.md)     |
+| Developing `bay` in its container    | [`docs/develop.md`](docs/develop.md)             |
+| Installing and building with Nix        | [`docs/develop-nix.md`](docs/develop-nix.md)     |
 | Go conventions                          | [`docs/go.md`](docs/go.md)                       |
 | Orbit sandbox and smoke tests           | [`tests/orbit/README.md`](tests/orbit/README.md) |
-
-## Development
-
-Requires `git`, Docker Compose v2, [just](https://just.systems/man/en/), and `bay` itself. Go and `golangci-lint` run in the dev container. See [`docs/develop.md`](docs/develop.md) for setup details.
-
-```sh
-just doctor        # check host tools
-just setup         # build the bay-dev image and download modules
-just check         # run go test + golangci-lint in the container
-just orbit-smoke   # run real-container tests against disposable scenario/orbit
-```
-
-## License
-
-MIT, in [`LICENSE`](LICENSE).

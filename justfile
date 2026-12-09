@@ -59,6 +59,11 @@ shell:
 test *args:
     {{ run }} -T dev go test -race "${@:-./...}"
 
+# Show every kind of line of the log in color, as a terminal shows it; go test ./internal/cli -update writes it
+[group('test')]
+colors:
+    @cat internal/cli/testdata/golden/colors.ansi
+
 # Run golangci-lint, with the given options
 [group('test')]
 lint *args:

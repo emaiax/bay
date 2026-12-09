@@ -1,0 +1,10 @@
+Usage:
+  bay inspect [BRANCH | DOCK]
+
+Options:
+  [--json], [--no-json], [--skip-json]           # Print the state file as it is
+  [--verbose], [--no-verbose], [--skip-verbose]  # Log each engine command, cargo command and compose up line, over verbosity
+  [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
+  [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
+
+Print the state of a docked worktree

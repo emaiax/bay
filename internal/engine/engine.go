@@ -4,7 +4,7 @@ package engine
 import (
 	"context"
 	"fmt"
-	"io"
+	"strings"
 	"time"
 
 	"github.com/emaiax/bay/internal/compose"
@@ -30,6 +30,9 @@ type Engine interface {
 	// ComposeUp runs docker compose up -d --wait for the project in dir, or for the named services only. Up, stop and
 	// down run without the variables of unset, so Compose reads them from the .env of dir.
 	ComposeUp(ctx context.Context, project, dir string, unset []string, services ...string) error
+	// ComposeUpNoWait runs docker compose up -d for the project in dir, which returns once Compose started the
+	// containers, before any healthcheck passes.
+	ComposeUpNoWait(ctx context.Context, project, dir string, unset []string) error
 	// ComposeStop stops the containers of the project and keeps them.
 	ComposeStop(ctx context.Context, project, dir string, unset []string) error
 	// Stop and Start stop and start containers by ID.
@@ -80,12 +83,31 @@ type ContainerState struct {
 	OOM                    bool
 }
 
-// Logger is the log an engine writes its commands to, at debug. Output gives where Compose shows the output of a call
-// that changes state. Engine tells it, at info, what a call did: the tool, the kind of call, its subject and its time.
+// Logger is where an engine logs its commands (Debug), the events of a Compose call that changes state (Progress, nil
+// under --quiet, done ends it), and what each call did with its time (Engine).
 type Logger interface {
 	Debug(message string)
-	Output() (io.Writer, bool)
+	Progress(project string) (event func(ComposeLine), done func())
 	Engine(tool, kind, subject string, took time.Duration)
+}
+
+// ComposeLine is one line of a Compose call run with --progress json: a resource and its state, or a message.
+type ComposeLine struct {
+	// ID is the resource, such as "Container orbit-terra-1", and Parent the one it belongs to, as the image of a
+	// layer it pulls.
+	ID, Parent string
+	// Status is Working, Done or Error. Text is what happens, such as Waiting or Healthy, and Details how far.
+	Status, Text, Details string
+	// Message is a line with no resource: a warning or an error of Compose, at Level, or a line that is no JSON.
+	Message, Level string
+}
+
+// String is the event as one line of text, for the end of the output an error keeps.
+func (e ComposeLine) String() string {
+	if e.ID == "" {
+		return e.Message
+	}
+	return strings.TrimSpace(e.ID + " " + e.Text + " " + e.Details)
 }
 
 // For gives the engine of a name the config accepts.

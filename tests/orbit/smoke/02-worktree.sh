@@ -31,7 +31,7 @@ check "env of its dock number is env of its branch" "$("$BAY" env $branch)" "$("
 hide git worktree add -q .worktrees/smoke-plain -b feat/smoke-plain
 hide git worktree add -q --detach .worktrees/smoke-loose
 output=$("$BAY" ls --all 2>&1)
-contains "bay ls --all lists the worktree of git with no dock" "-     feat/smoke-plain" "$output"
+contains "bay ls --all lists the worktree of git with no dock" "-       feat/smoke-plain" "$output"
 contains "bay ls --all still lists the docked worktree" "$branch" "$output"
 contains "bay ls --all names a detached worktree by its commit and folder" "(detached $(git rev-parse --short=7 HEAD)) smoke-loose" "$output"
 contains "bay ls marks main when it runs in main" "* main" "$output"

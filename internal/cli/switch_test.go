@@ -76,7 +76,7 @@ func TestSwitchChoices(t *testing.T) {
 			if !slices.Equal(paths, tc.paths) {
 				t.Errorf("paths %v, want %v", paths, tc.paths)
 			}
-			if len(labels) != len(paths) || !strings.HasPrefix(labels[0], "main  main (main)  ~") {
+			if len(labels) != len(paths) || !strings.HasPrefix(labels[0], "main    main (main)    ~") {
 				t.Errorf("labels %q", labels)
 			}
 		})
@@ -85,7 +85,7 @@ func TestSwitchChoices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "-     feat/y       ~/.worktrees/feat-y"; labels[2] != want {
+	if want := "-       feat/y         ~/.worktrees/feat-y"; labels[2] != want {
 		t.Errorf("undocked label %q, want %q", labels[2], want)
 	}
 }

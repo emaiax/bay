@@ -1,0 +1,40 @@
+[94mworktree[0m
+  [32m✓[0m [1mcreate             [0morigin/develop -> orbit-feat-warp-drive
+    ~/code/orbit/.worktrees/orbit-feat-warp-drive
+
+[35mcargo[0m
+  [38;5;244m·[0m [1mrun before         [0m[38;5;244mno before command[0m
+  [32m✓[0m [1mbring files[0m
+    kept idp-users.yaml in the worktree
+    linked .tool-versions from develop
+
+[36mnetwork[0m
+  [32m✓[0m [1mcreate             [0morbit-feat-warp-drive_bay
+[38;5;244m    ↳ docker network create orbit-feat-warp-drive_bay  [0m[38;5;244m35ms[0m
+
+[35mcargo[0m
+  [32m✓[0m [1mrun after          [0mdb.after:fresh
+[38;5;244m    │ $ just migrate[0m
+[38;5;244m    │ applied 001_add_outposts[0m
+[38;5;244m    │ applied 002_add_missions[0m
+
+[33mbay: the worktrees lose terra of main until bay start in main dock[0m
+
+[32mcontainers[0m
+  [32m✓[0m [1mstart              [0mdocker compose up -d --wait, this can take minutes
+[38;5;244m    │ [0m[33m! [0mWarning: No resource found to remove for project "orbit-feat-warp-drive".
+[38;5;244m    │ [0m[32m✔[0m network default  [32mCreated[0m[38;5;244m[0m
+[38;5;244m    │ [0m[32m✔[0m terra            [32mHealthy[0m[38;5;244m  300ms[0m
+[38;5;244m    │ [0m[31m✘[0m sol              [31mError[0m[38;5;244m  450ms[0m
+[38;5;244m    │ [0m[32m✔[0m probe            [32mExited[0m[38;5;244m[0m
+[38;5;244m    │[0m
+[38;5;244m    │ [0m=> 1 of 2 containers up in 37s. Exited: sol (1)
+[38;5;244m    ↳ docker compose up orbit-feat-warp-drive  [0m[33m37.0s[0m
+
+[36mnetwork[0m
+  [31m✗[0m [1mremove[0m
+
+[31mbay:[0m sol exited with 1. The worktree stays for diagnosis. Clean up with: bay undock feat/warp-drive --worktree --force
+
+[38;5;244mdone in 1.2s: worktree 300ms, cargo 2.0s, network 35ms, containers 37.0s[0m
+

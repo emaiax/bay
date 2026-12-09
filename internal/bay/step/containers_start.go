@@ -12,16 +12,25 @@ import (
 	"github.com/emaiax/bay/internal/engine"
 )
 
-// ContainersStart runs docker compose up -d --wait for the checkout. It can build images and wait on healthchecks for
-// minutes, so it says so first, then how many containers run and which exited.
+// ContainersStart runs docker compose up -d --wait, which can take minutes, then says how many containers run and which
+// exited. With NoWait it runs up -d alone and says it did not wait: a count taken then would mean nothing.
 type ContainersStart struct{}
 
 func (ContainersStart) Label() string { return "containers start" }
 
 func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
+	ws, project := st.Workspace, st.Stack.Project()
+	if st.NoWait {
+		st.Say(s, "docker compose up -d, without --wait")
+		started := time.Now()
+		if err := ws.Engine.ComposeUpNoWait(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
+			return err
+		}
+		st.Say(s, noWaitSummary(time.Since(started)))
+		return nil
+	}
 	st.Say(s, "docker compose up -d --wait, this can take minutes")
 	started := time.Now()
-	ws, project := st.Workspace, st.Stack.Project()
 	if err := ws.Engine.ComposeUp(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
 		return err
 	}
@@ -35,8 +44,17 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 }
 
 func (ContainersStart) DryRun(_ context.Context, st *bay.State) error {
-	st.Workspace.Log.Plan("would run docker compose -p " + st.Stack.Project() + " up -d --wait")
+	line := "would run docker compose -p " + st.Stack.Project() + " up -d"
+	if !st.NoWait {
+		line += " --wait"
+	}
+	st.Workspace.Log.Plan(line)
 	return nil
+}
+
+// noWaitSummary is the line after an up without --wait, which returns before any healthcheck passes.
+func noWaitSummary(took time.Duration) string {
+	return "compose up returned in " + duration(took) + " without waiting for healthchecks: bay ps shows the state of each container"
 }
 
 var number = regexp.MustCompile(`\d+`)

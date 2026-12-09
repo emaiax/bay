@@ -73,8 +73,8 @@ func Run(ctx context.Context, argv []string, deps Deps) int {
 	}
 	r := &runner{deps: deps, log: log}
 	code, message := r.execute(ctx, argv)
-	if debug && !r.writeDebug(ctx, argv, code, message) && code == 0 {
-		code = 1
+	if debug {
+		r.writeDebug(ctx, argv, code, message)
 	}
 	return code
 }
@@ -348,15 +348,19 @@ func addOption(flags *pflag.FlagSet, o option, opts *options) {
 	if opts.bools == nil {
 		opts.bools = map[string]bool{}
 	}
-	shown := o.name
-	if o.defaultOn {
-		shown = "skip-" + o.name
+	shown := o.forms
+	switch {
+	case shown != nil:
+	case o.defaultOn:
+		shown = []string{"skip-" + o.name}
+	default:
+		shown = []string{o.name}
 	}
 	for name, on := range map[string]bool{o.name: true, "no-" + o.name: false, "skip-" + o.name: false} {
 		flags.Var(&switchValue{opts.bools, o.name, on}, name, o.desc)
 		flag := flags.Lookup(name)
-		// The shell completes one form of each switch: bay help prints its own list, so Hidden changes nothing else.
-		flag.NoOptDefVal, flag.Hidden = noValue, name != shown
+		// The shell completes only the shown forms: bay help prints its own list, so Hidden changes nothing else.
+		flag.NoOptDefVal, flag.Hidden = noValue, !slices.Contains(shown, name)
 	}
 }
 
@@ -429,9 +433,8 @@ func (r *runner) flagError(cmd *cobra.Command, err error) error {
 	return usageError{"Unknown switches " + strings.Join(unknown, ", ")}
 }
 
-// writeDebug writes .bay.env in the root of the checkout of the current directory, or in it when it is in none, and
-// says whether it could.
-func (r *runner) writeDebug(ctx context.Context, argv []string, code int, message string) bool {
+// writeDebug writes .bay.env in the root of the checkout of the current directory, or in it when it is in none.
+func (r *runner) writeDebug(ctx context.Context, argv []string, code int, message string) {
 	// The file matters most after Ctrl-C, which cancels ctx: its git calls must still run.
 	ctx = context.WithoutCancel(ctx)
 	root, ok := worktree.Toplevel(ctx, r.deps.Cwd)
@@ -453,7 +456,7 @@ func (r *runner) writeDebug(ctx context.Context, argv []string, code int, messag
 	path, err := debug.Write(argv, code, message)
 	if err != nil {
 		r.log.Error(err.Error())
-		return false
+		return
 	}
 	if repo, err := worktree.FindRepo(ctx, r.deps.Cwd); err == nil {
 		if err := repo.Exclude("/" + pipeline.File); err != nil {
@@ -461,5 +464,4 @@ func (r *runner) writeDebug(ctx context.Context, argv []string, code int, messag
 		}
 	}
 	r.log.Debug("wrote " + path)
-	return true
 }

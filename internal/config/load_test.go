@@ -52,6 +52,10 @@ func dump(c Config) any {
 	}
 	out := map[string]any{"version": c.Version, "project": c.Project, "base": base, "engine": c.Engine,
 		"verbosity": c.Verbosity, "port_offset": c.PortOffset, "port_step": c.PortStep, "cargo": items}
+	// Only a config that turns the wait off holds it, so the other goldens stay as they are.
+	if !c.ContainersWait {
+		out["containers_wait"] = false
+	}
 	// Through JSON, so both sides hold the same types.
 	data, _ := json.Marshal(out)
 	var v any

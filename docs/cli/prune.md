@@ -22,64 +22,45 @@ $ bay prune --yes
 feat/colony-ship
   0.1s  cargo      run before undock  skip: no before command
   0.1s  containers remove             orbit-feat-colony-ship
- Container orbit-feat-colony-ship-trappist-1 Stopping 
- Container orbit-feat-colony-ship-sirius-1 Stopping 
- Container orbit-feat-colony-ship-relay-1 Stopping 
- Container orbit-feat-colony-ship-bridge-1 Stopping 
- Container orbit-feat-colony-ship-courier-1 Stopping 
- Container orbit-feat-colony-ship-portal-1 Stopping 
- Container orbit-feat-colony-ship-portal-1 Stopped 
- Container orbit-feat-colony-ship-portal-1 Removing 
- Container orbit-feat-colony-ship-portal-1 Removed 
- Container orbit-feat-colony-ship-relay-1 Stopped 
- Container orbit-feat-colony-ship-relay-1 Removing 
- Container orbit-feat-colony-ship-relay-1 Removed 
- Container orbit-feat-colony-ship-courier-1 Stopped 
- Container orbit-feat-colony-ship-courier-1 Removing 
- Container orbit-feat-colony-ship-courier-1 Removed 
- Container orbit-feat-colony-ship-bridge-1 Stopped 
- Container orbit-feat-colony-ship-bridge-1 Removing 
- Container orbit-feat-colony-ship-bridge-1 Removed 
- Container orbit-feat-colony-ship-probe-1 Stopping 
- Container orbit-feat-colony-ship-sol-1 Stopping 
- Container orbit-feat-colony-ship-probe-1 Stopped 
- Container orbit-feat-colony-ship-probe-1 Removing 
- Container orbit-feat-colony-ship-trappist-1 Stopped 
- Container orbit-feat-colony-ship-trappist-1 Removing 
- Container orbit-feat-colony-ship-sirius-1 Stopped 
- Container orbit-feat-colony-ship-sirius-1 Removing 
- Container orbit-feat-colony-ship-probe-1 Removed 
- Container orbit-feat-colony-ship-trappist-1 Removed 
- Container orbit-feat-colony-ship-gliese-1 Stopping 
- Container orbit-feat-colony-ship-sirius-1 Removed 
- Container orbit-feat-colony-ship-sol-1 Stopped 
- Container orbit-feat-colony-ship-sol-1 Removing 
- Container orbit-feat-colony-ship-sol-1 Removed 
- Container orbit-feat-colony-ship-fleet-1 Stopping 
- Container orbit-feat-colony-ship-gliese-1 Stopped 
- Container orbit-feat-colony-ship-gliese-1 Removing 
- Container orbit-feat-colony-ship-gliese-1 Removed 
- Container orbit-feat-colony-ship-fleet-1 Stopped 
- Container orbit-feat-colony-ship-fleet-1 Removing 
- Container orbit-feat-colony-ship-fleet-1 Removed 
- Container orbit-feat-colony-ship-launchpad-1 Stopping 
- Container orbit-feat-colony-ship-proxima-1 Stopping 
- Container orbit-feat-colony-ship-barnard-1 Stopping 
- Container orbit-feat-colony-ship-launchpad-1 Stopped 
- Container orbit-feat-colony-ship-launchpad-1 Removing 
- Container orbit-feat-colony-ship-launchpad-1 Removed 
- Container orbit-feat-colony-ship-barnard-1 Stopped 
- Container orbit-feat-colony-ship-barnard-1 Removing 
- Container orbit-feat-colony-ship-barnard-1 Removed 
- Container orbit-feat-colony-ship-proxima-1 Stopped 
- Container orbit-feat-colony-ship-proxima-1 Removing 
- Container orbit-feat-colony-ship-proxima-1 Removed 
- Container orbit-feat-colony-ship-terra-1 Stopping 
- Container orbit-feat-colony-ship-terra-1 Stopped 
- Container orbit-feat-colony-ship-terra-1 Removing 
- Container orbit-feat-colony-ship-terra-1 Removed 
- Network orbit-feat-colony-ship_default Removing 
- Network orbit-feat-colony-ship_default Removed 
+  0.1s  compose    portal             Stopped
+  0.1s  compose    proxima-outpost    Stopped
+  0.1s  compose    portal             Removed
+  0.1s  compose    proxima-outpost    Removed
+  0.1s  compose    bridge             Stopped
+  0.1s  compose    bridge             Removed
+  0.1s  compose    probe              Stopped
+  0.1s  compose    sirius-outpost     Stopped
+  0.1s  compose    probe              Removed
+  0.1s  compose    relay              Stopped
+  0.1s  compose    sirius-outpost     Removed
+  0.1s  compose    gliese-outpost     Stopped
+  0.1s  compose    relay              Removed
+  0.1s  compose    barnard-outpost    Stopped
+  0.1s  compose    gliese-outpost     Removed
+  0.1s  compose    trappist-outpost   Stopped
+  0.1s  compose    barnard-outpost    Removed
+  0.1s  compose    courier            Stopped
+  0.1s  compose    trappist-outpost   Removed
+  0.1s  compose    courier            Removed
+  0.1s  compose    sol                Stopped
+  0.1s  compose    sol                Removed
+  0.1s  compose    sirius             Stopped
+  0.1s  compose    sirius             Removed
+  0.1s  compose    trappist           Stopped
+  0.1s  compose    trappist           Removed
+  0.1s  compose    fleet              Stopped
+  0.1s  compose    fleet              Removed
+  0.1s  compose    gliese             Stopped
+  0.1s  compose    gliese             Removed
+  0.1s  compose    launchpad          Stopped
+  0.1s  compose    launchpad          Removed
+  0.1s  compose    barnard            Stopped
+  0.1s  compose    barnard            Removed
+  0.1s  compose    proxima            Stopped
+  0.1s  compose    proxima            Removed
+  0.1s  compose    terra              Stopped
+  0.1s  compose    terra              Removed
+  0.1s  compose    network default    Removed
   0.1s  docker     compose down       orbit-feat-colony-ship  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_archive_data, orbit-feat-colony-ship_barnard_data, orbit-feat-colony-ship_gliese_data +8  50ms
   0.1s  cargo      drop volumes       11 volumes
