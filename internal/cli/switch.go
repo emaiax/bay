@@ -54,8 +54,8 @@ func (runner *runner) pickWorktree(ctx context.Context, repo bay.Repo, all bool)
 		choices[i] = huh.NewOption(labels[i], paths[i])
 	}
 	path := bay.CurrentWorktree(ctx, runner.deps.Cwd, runner.deps.Environ())
-	field := huh.NewSelect[string]().Title("Switch to").Options(choices...).Value(&path)
-	return path, ask(runner.deps.In, runner.deps.Err, "switch", field)
+	return choose(runner.deps.In, runner.deps.Err, "switch", "Switch to", "the worktree bay prints, for the bay function to cd into",
+		choices, path)
 }
 
 // switchChoices gives a line and a path per worktree of the menu: main and the docked worktrees by dock, then with all

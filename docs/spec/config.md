@@ -140,11 +140,11 @@ A `names` list can mix both forms. Rules:
 
 ### Answers for `ask`
 
-| Situation                                                            | What `bay dock` does                                                                                                                                                             |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Interactive terminal                                                 | Menu of modes with cursor on `mode` (or recorded mode and source under `bay reset`). Arrows, `j`/`k` move, numbers pick, Enter confirms. Ctrl-C exits 130 with `<id>: no answer` |
-| `--inherit <id>=<mode>`, repeatable, or `--inherits <id>=<mode>,...` | Uses that mode without asking                                                                                                                                                    |
-| No terminal, or `--yes`                                              | Uses `mode` for each item                                                                                                                                                        |
+| Situation                                                            | What `bay dock` does                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interactive terminal                                                 | Menu of modes titled `<id>: how does this dock get it?`, under a line with the kind, the names and the `mode` of the config, each mode with what the dock gets from it. The cursor starts on `mode` (or recorded mode and source under `bay reset`). Arrows and `j`/`k` move, Enter confirms. Ctrl-C exits 130 with `<id>: no answer` |
+| `--inherit <id>=<mode>`, repeatable, or `--inherits <id>=<mode>,...` | Uses that mode without asking                                                                                                                                                                                                                                                                                                         |
+| No terminal, or `--yes`                                              | Uses `mode` for each item                                                                                                                                                                                                                                                                                                             |
 
 `bay` writes the chosen modes to the state file. `bay ls --modes` displays them.
 
@@ -157,12 +157,18 @@ For a service item, `share` expands in the interactive menu to `share from main`
 - Under `bay reset`: the cursor starts on the recorded source; picking `share from main` clears the recorded source; `--yes` or non-TTY keeps it; the worktree being reset and any dock whose chain ends at or passes through it are excluded.
 
 ```text
-db
-> share from main
-  share from dock 1 · feat/api
-  share from dock 4 · feat/megazord → dock 1
-  fresh
+db: how does this dock get it?
+service db · .bay.yaml says share
+
+> share from main                               the containers of main
+  share from dock 1 · feat/api                  the containers of dock 1
+  share from dock 4 · feat/megazord → dock 1    the containers of dock 1
+  fresh                                         containers of its own
+
+↑ up • ↓ down • enter submit
 ```
+
+Every question of `bay` has this frame, the confirmation of `bay reset` and the menu of `bay switch` too. A menu of more than nine options, such as `bay switch` in a repo with many worktrees, also takes `/` to filter, and its help line says so.
 
 ## Dotenv files
 
