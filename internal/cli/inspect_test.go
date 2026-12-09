@@ -146,7 +146,7 @@ func TestLs(t *testing.T) {
 		t.Errorf("ls from the worktree = %d\n%s", code, out)
 	}
 	// From main, only the row of main has *.
-	if code, out, _ := runShop(t, main, shopFake(), "ls", "--docked"); code != 0 || strings.Count(out, "* ") != 1 {
+	if code, out, _ := runShop(t, main, shopFake(), "ls"); code != 0 || strings.Count(out, "* ") != 1 {
 		t.Errorf("ls from main marks one row = %d\n%s", code, out)
 	}
 	// A docked worktree on a detached HEAD keeps the branch bay docked it for, which the commands take.
@@ -158,7 +158,7 @@ func TestLs(t *testing.T) {
 	}
 }
 
-// bay ls lists a worktree bay has no state file for, after the docked ones, and --docked leaves it out.
+// bay ls leaves out a worktree bay has no state file for, and --all lists it after the docked ones.
 func TestLsUndocked(t *testing.T) {
 	main, _ := shop(t)
 	for _, args := range [][]string{{"worktree", "add", "-q", filepath.Join(main, ".worktrees", "plain"), "-b", "feat/plain"},
@@ -173,7 +173,7 @@ func TestLsUndocked(t *testing.T) {
 	}
 	// The row of main starts with *, since bay runs from main. A detached worktree shows its commit and its folder, after
 	// the ones with a branch.
-	code, out, errOut := runShop(t, main, shopFake(), "ls", "--path", "--modes")
+	code, out, errOut := runShop(t, main, shopFake(), "ls", "--all", "--path", "--modes")
 	want := []string{
 		"DOCK  BRANCH        HOST                  CONTAINERS  MODES  PATH",
 		"* main  main (main)   shop.localhost        0/0                " + main,
@@ -190,9 +190,9 @@ func TestLsUndocked(t *testing.T) {
 			t.Errorf("line %d = %q, want %q", i, lines[i], w)
 		}
 	}
-	if code, out, _ := runShop(t, main, shopFake(), "ls", "--docked"); code != 0 || strings.Contains(out, "feat/plain") ||
+	if code, out, _ := runShop(t, main, shopFake(), "ls"); code != 0 || strings.Contains(out, "feat/plain") ||
 		strings.Contains(out, "(detached") || !strings.Contains(out, "feat/x") {
-		t.Errorf("ls --docked = %d\n%s", code, out)
+		t.Errorf("ls = %d\n%s", code, out)
 	}
 	fake := shopFake()
 	fake.All["shop-feat-plain"] = []engine.Container{{Service: "web", State: "running"}}

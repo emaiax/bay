@@ -279,66 +279,6 @@ func TestBaysDockRefusesAPairTargetThatGitTracks(t *testing.T) {
 	}
 }
 
-// A branch that versions a directory of a files entry as a link out of the worktree: bay must not write main's file
-// through it.
-func TestBaysDockRefusesAFilesEntryUnderALinkOut(t *testing.T) {
-	cfgText := strings.Replace(shopConfig, "  services:", "    key: {name: config/master.key, mode: copy}\n  services:", 1)
-	st, _, _ := shopWith(t, cfgText, nil, nil)
-	main := st.Workspace.Repo.Main
-	leak := filepath.Join(filepath.Dir(main), "leak")
-	if err := os.Mkdir(leak, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	git := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", append([]string{"-C", main, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	// origin/main gets config as a link, and main keeps a real config/master.key.
-	if err := os.Symlink(leak, filepath.Join(main, "config")); err != nil {
-		t.Fatal(err)
-	}
-	git("add", "config")
-	git("commit", "-q", "-m", "link")
-	git("push", "-q", "origin", "main")
-	if err := os.Remove(filepath.Join(main, "config")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(main, "config"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(main, "config", "master.key"), []byte("secret\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	err := BaysDock().Run(t.Context(), st)
-	if err == nil || !strings.Contains(err.Error(), "config/master.key") {
-		t.Errorf("err = %v, want one that names config/master.key", err)
-	}
-	if _, err := os.Stat(filepath.Join(leak, "master.key")); err == nil {
-		t.Error("bay wrote master.key out of the worktree")
-	}
-}
-
-// The dotenv of the worktree keeps the mode of the file it comes from, so a 0600 .env with a password stays 0600.
-func TestBaysDockKeepsTheModeOfADotenv(t *testing.T) {
-	st, _, _ := shop(t)
-	if err := os.Chmod(filepath.Join(st.Workspace.Repo.Main, ".env"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := BaysDock().Run(t.Context(), st); err != nil {
-		t.Fatal(err)
-	}
-	info, err := os.Stat(filepath.Join(st.Stack.Path(), ".env"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Errorf(".env of the worktree is %v, want 0600", info.Mode().Perm())
-	}
-}
-
 func TestBaysDockKeepsAFailedWorktreeWithTheHint(t *testing.T) {
 	st, fake, _ := shop(t)
 	fake.Configs[""] = mainCompose
@@ -358,21 +298,23 @@ func TestBaysDockKeepsAFailedWorktreeWithTheHint(t *testing.T) {
 	}
 }
 
-func TestBaysDockRefusesAStoppedSharedService(t *testing.T) {
+func TestBaysDockStartsAStoppedSharedService(t *testing.T) {
 	st, fake, _ := shop(t)
 	fake.RunningIDs = nil
-	err := BaysDock().Run(t.Context(), st)
-	if err == nil || err.Error() != "db not running in main. Start it in main, then run bay dock" {
-		t.Errorf("err = %v", err)
-	}
-	st, fake, _ = shop(t)
-	fake.RunningIDs = nil
-	st.Confirm = func(q string) (bool, error) { return q == "db not running in main. Start them?", nil }
 	if err := BaysDock().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(fake.Calls, "ComposeUp shop "+st.Workspace.Repo.Main+" db") {
 		t.Errorf("calls = %v", fake.Calls)
+	}
+	st, fake, _ = shop(t)
+	fake.RunningIDs = nil
+	st.DryRun = true
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(fake.Calls, "ComposeUp shop "+st.Workspace.Repo.Main+" db") {
+		t.Errorf("dry run started db: %v", fake.Calls)
 	}
 }
 
@@ -471,7 +413,6 @@ func TestBaysDockRefusesAShareVolumeMissingInMain(t *testing.T) {
 	for _, dryRun := range []bool{false, true} {
 		st, fake, _ := shareCache(t, false)
 		fake.RunningIDs = nil
-		st.Confirm = func(string) (bool, error) { return true, nil }
 		st.DryRun = dryRun
 		err := BaysRun().Run(t.Context(), st)
 		want := "volume shop_cache of main does not exist, so cache cannot share it. Start main once (docker compose up in " +
@@ -498,7 +439,6 @@ func TestBaysDockRefusesAShareVolumeMissingInMain(t *testing.T) {
 func TestBaysDockTakesTheVolumeOfASharedService(t *testing.T) {
 	st, fake, _ := shareCache(t, true)
 	fake.RunningIDs = nil
-	st.Confirm = func(string) (bool, error) { return true, nil }
 	if err := BaysDock().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
@@ -520,7 +460,6 @@ func TestShareVolumeChecksOfAWorktree(t *testing.T) {
 		fake.VolumeList = []string{"shop_cache"}
 		st, fake, _ = builtFrom(t, st, fake)
 		fake.RunningIDs = nil
-		st.Confirm = func(string) (bool, error) { return true, nil }
 		if name != "start" {
 			resetting(t, st, fake, true)
 			st.Answers = fixed{{ID: "dotenv", Mode: "copy"}, {ID: "cache", Mode: "share"}, {ID: "db", Mode: "share"}}

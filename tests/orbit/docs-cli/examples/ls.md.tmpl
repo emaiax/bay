@@ -2,15 +2,15 @@
 
 With `feat/warp-drive` stopped by `bay stop`, `feat/sketch` made by `git worktree add`, and `probe-a` by `git worktree add --detach`:
 
+{{ example "bay ls --all" }}
+
+{{ exitCode "bay ls --all" }} The `*` marks main, the checkout bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
+
+From inside the worktree of `feat/warp-drive`, `bay ls` leaves out the worktrees with no state file, and the `*` moves to dock 1:
+
 {{ example "bay ls" }}
 
-Exit code: 0. The `*` marks main, the checkout bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
-
-From inside the worktree of `feat/warp-drive`, `--docked` leaves out the worktrees with no state file, and the `*` moves to dock 1:
-
-{{ example "bay ls --docked" }}
-
-{{ exitCode "bay ls --docked" }} A command run there with no branch, such as `bay start`, acts on the row with `*`.
+{{ exitCode "bay ls" }} A command run there with no branch, such as `bay start`, acts on the row with `*`.
 
 Both columns of the options, with `feat/warp-drive` running:
 

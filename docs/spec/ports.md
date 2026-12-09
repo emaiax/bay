@@ -49,14 +49,7 @@ After writing files and the override, `bay` runs plain `docker compose config` i
 
 ## Services of main in mode share
 
-When a `share` service is down in main, `bay dock`, `bay run`, `bay reset`, `bay start` and `bay link` prompt `<services> not running in main. Start them?` (default yes). Answering yes runs `docker compose -p <project> up -d --wait <services>` in main.
-
-| Situation                  | What `bay` does                                                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Interactive terminal       | Prompts. Enter, `y` or `yes` starts them; `n` or `no` exits 1 with `Start it in main, then run <command>` |
-| `--yes`                    | Starts them without prompting                                                                             |
-| No terminal and no `--yes` | Exits 1 with `<services> not running in main. Start it in main, then run <command>`                       |
-| `--dry-run`, after a yes   | Prints `would start <services> in main` and starts nothing                                                |
+When a `share` service is down in main, `bay dock`, `bay run`, `bay reset`, `bay start` and `bay link` start it with `docker compose -p <project> up -d --wait <services>` in main, with no question and whatever `--yes` says. Under `--dry-run` they print `would start <services> in main` and start nothing.
 
 ## Services shared from a dock
 

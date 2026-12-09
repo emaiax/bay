@@ -28,10 +28,10 @@ type State struct {
 	ModesFlag      bool `bay:"modes"`
 	PathFlag       bool `bay:"path"`
 	ContainersFlag bool `bay:"containers"`
-	DockedFlag     bool `bay:"docked"`
-	// Checkouts are main and the worktrees, docked or not, for bay ls.
+	AllFlag        bool `bay:"all"`
+	// Checkouts are main and the docked worktrees, and with --all the undocked ones, for bay ls.
 	Checkouts []worktree.Checkout
-	// Undocked are the worktrees with no state file, for bay ls, listed in Checkouts too unless --docked.
+	// Undocked are the worktrees with no state file, for bay ls, listed in Checkouts too with --all.
 	Undocked []worktree.Checkout
 	// ContainersOf gives the containers of each project, for bay ls.
 	ContainersOf map[string][]engine.Container
@@ -62,7 +62,7 @@ type State struct {
 	Offset  int
 	// Export is the directory the ref goes to under --dry-run, so Compose reads a worktree that does not exist.
 	Export string
-	// StartedInMain are the services of main a step started, or would start under --dry-run, so bay dock asks once. A
+	// StartedInMain are the services of main a step started, or would start under --dry-run, so bay dock starts them once. A
 	// service of a dock goes in as branch:service.
 	StartedInMain []string
 	// Free says whether the host can bind a port, compose.Free unless a test sets it.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-`bay` is a Go CLI (Cobra, `charmbracelet/huh`, typed Command Pattern pipeline) that creates a git worktree with its own Docker Compose stack and removes both cleanly.
+`bay` (`bay`) is a Go CLI (Cobra, `charmbracelet/huh`, typed Command Pattern pipeline) that creates a git worktree with its own Docker Compose stack and removes both cleanly.
 
 `docs/spec/` decides behavior. `docs/go.md` decides how the code is written. `docs/bay.md` inventories every pipeline and step. The code wins when a doc disagrees: fix the doc in the same PR.
 
@@ -27,22 +27,22 @@ just check                         # go test + golangci-lint in the container (r
 just test                          # run full unit and contract test suite
 just test ./internal/config/...    # fast check: JSON Schema vs config.Load + whole YAML examples
 just lint                          # run Go linters
-just orbit-smoke                   # real-container integration tests against scenario/orbit
-just orbit-docs                    # re-record docs/cli/*.md from real orbit runs
+just orbit-smoke                   # real-container tests against scenario/orbit, on request and before a release
+just orbit-docs                    # re-record docs/cli/*.md from real orbit runs, on request and before a release
 just shell                         # then go run ./cmd/bay help <command> to inspect flags and help text safely
 ```
 
 ## Before you edit
 
-| Before you                                       | Read                                                                                            |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Change what a command does                       | `docs/spec/commands.md` (the section of that command)                                           |
-| Add or change a step or workflow                 | `docs/bay.md` and `docs/cli/<command>.md` for every command that runs it; update in the same PR |
-| Change any file in `cmd/` or `internal/`         | `docs/go.md`                                                                                    |
-| Change `scenario/orbit/` or Docker-touching code | `tests/orbit/README.md`: `just orbit-smoke` must pass                                           |
-| Change what a command prints                     | `tests/orbit/README.md` ("Recorder of docs/cli"): run `just orbit-docs` and commit `docs/cli/`  |
-| Change a script in `tests/orbit/`                | `tests/orbit/README.md`, then run the smoke or recorder suite it belongs to                     |
-| Open a PR                                        | `docs/go.md`: `just check` (`go test` + `golangci-lint`) must pass                              |
+| Before you                                       | Read                                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Change what a command does                       | `docs/spec/commands.md` (the section of that command)                                                            |
+| Add or change a step or workflow                 | `docs/bay.md` and `docs/cli/<command>.md` for every command that runs it; update in the same PR                  |
+| Change any file in `cmd/` or `internal/`         | `docs/go.md`                                                                                                     |
+| Change `scenario/orbit/` or Docker-touching code | `tests/orbit/README.md`. `just orbit-smoke` runs on request and before a release, not on each PR                 |
+| Change what a command prints                     | Edit `docs/cli/<command>.md` by hand to match. `just orbit-docs` re-records them on request and before a release |
+| Change a script in `tests/orbit/`                | `tests/orbit/README.md`. Run its smoke or recorder suite only on request                                         |
+| Open a PR                                        | `docs/go.md`: `just check` (`go test` + `golangci-lint`) must pass                                               |
 
 ## Rules and gotchas
 

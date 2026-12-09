@@ -23,14 +23,19 @@ $ bay dock feat/warp-drive --yes
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×13  50ms
-  0.1s  cargo      connect services   connected 13 services to orbit-feat-warp-drive_bay
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×18  50ms
+  0.1s  cargo      connect services   connected 18 services to orbit-feat-warp-drive_bay
   0.1s  cargo      connect services   terra
   0.1s  cargo      connect services   proxima
   0.1s  cargo      connect services   barnard
   0.1s  cargo      connect services   sirius
   0.1s  cargo      connect services   gliese
   0.1s  cargo      connect services   trappist
+  0.1s  cargo      connect services   proxima-outpost
+  0.1s  cargo      connect services   barnard-outpost
+  0.1s  cargo      connect services   sirius-outpost
+  0.1s  cargo      connect services   gliese-outpost
+  0.1s  cargo      connect services   trappist-outpost
   0.1s  cargo      connect services   customs
   0.1s  cargo      connect services   comms
   0.1s  cargo      connect services   hangar
@@ -62,7 +67,7 @@ $ bay dock feat/warp-drive --dry-run --yes
 dry run: nothing created
 would add worktree ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive from origin/develop
 dock 1, ports of main + 8524
-modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share api=fresh workers=fresh queue=fresh front=fresh db=share infra=share archive=share survey=share outposts=skip dashboards=skip
+modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
 [cargo run before] skip: no before command
 would keep idp-users.yaml: already in the worktree
 would share .tool-versions
@@ -180,7 +185,7 @@ volumes:
   "sol_bundle": !override {"external":true,"name":"orbit_sol_bundle"}
   "relay_bundle": !override {"external":true,"name":"orbit_relay_bundle"}
 would create network orbit-feat-warp-drive_bay
-would connect terra, proxima, barnard, sirius, gliese, trappist, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-warp-drive_bay
+would connect terra, proxima, barnard, sirius, gliese, trappist, proxima-outpost, barnard-outpost, sirius-outpost, gliese-outpost, trappist-outpost, customs, comms, hangar, cartographer, archive, survey-north, survey-south of main to orbit-feat-warp-drive_bay
 [cargo copy volumes] skip: no volume in mode copy
 [cargo run after] skip: no after command
 ```
@@ -204,14 +209,19 @@ $ bay dock feat/star-map --yes
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-star-map_bay  50ms
   0.1s  network    create             orbit-feat-star-map_bay
-  0.1s  docker     network connect    orbit-feat-star-map_bay ×13  50ms
-  0.1s  cargo      connect services   connected 13 services to orbit-feat-star-map_bay
+  0.1s  docker     network connect    orbit-feat-star-map_bay ×18  50ms
+  0.1s  cargo      connect services   connected 18 services to orbit-feat-star-map_bay
   0.1s  cargo      connect services   terra
   0.1s  cargo      connect services   proxima
   0.1s  cargo      connect services   barnard
   0.1s  cargo      connect services   sirius
   0.1s  cargo      connect services   gliese
   0.1s  cargo      connect services   trappist
+  0.1s  cargo      connect services   proxima-outpost
+  0.1s  cargo      connect services   barnard-outpost
+  0.1s  cargo      connect services   sirius-outpost
+  0.1s  cargo      connect services   gliese-outpost
+  0.1s  cargo      connect services   trappist-outpost
   0.1s  cargo      connect services   customs
   0.1s  cargo      connect services   comms
   0.1s  cargo      connect services   hangar
@@ -316,13 +326,12 @@ The example above shows the first two refusals, `bay dock develop` and the secon
 
 ## Entry
 
-The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers`, `Confirm` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, then `Variables: bay env <branch>`, except with `--dry-run`.
+The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, then `Variables: bay env <branch>`, except with `--dry-run`.
 
 | Option                                                        | State                                                                                                | Read by                                                      |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `--inherit ID=MODE`, repeatable, and `--inherits ID=MODE,...` | the `inherit` and `inherits` arguments of `cli.NewAnswers`                                           | `step.CargoResolveModes`                                     |
 | `--yes`                                                       | the `pick` of `cli.NewAnswers`: the mode of the config, or a `cli.Question` on a terminal without it | `step.CargoResolveModes`                                     |
-| `--yes`                                                       | `Confirm`: yes, or a `cli.Confirm` on a terminal without it, no without a terminal                   | `step.CargoCheckSharedServices`, `step.CargoConnectServices` |
 | `--dry-run`                                                   | `DryRun`                                                                                             | `workflow.BaysDock`, every step                              |
 
 ## Workflows
@@ -373,7 +382,7 @@ flowchart LR
 | 6  | `step.WorktreePickRef`          | `Run`    | The local branch, then `origin/<branch>`, then a new branch from `worktree.Repo.DefaultRef`                                                                                                                                                                                                                                                                                                 | `Ref`, `GitAdd`                                                |
 | 7  | `step.WorktreeCheckRef`         | `Run`    | The ref does not commit the override, or fails with `<ref> commits <override>, which bay writes. Untrack it with: git rm --cached <override>`                                                                                                                                                                                                                                               | nothing                                                        |
 | 8  | `step.CargoCheckSharedVolumes`  | `Run`    | Main has each volume in mode `share`, or fails with `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`. Runs before step 8 starts anything in main. A volume that a service in mode `share` mounts in main counts as there, since `bay` starts that service and its up makes the volume              | nothing                                                        |
-| 9  | `step.CargoCheckSharedServices` | `Run`    | Each service in mode `share` runs in main or in the dock it comes from, through `providers` and `runningIn` of `internal/bay/step/main_services.go`. One that is down starts there after `Confirm`, or under `--dry-run` prints `would start <services> in <main or the branch>`                                                                                                            | nothing                                                        |
+| 9  | `step.CargoCheckSharedServices` | `Run`    | Each service in mode `share` runs in main or in the dock it comes from, through `providers` and `runningIn` of `internal/bay/step/main_services.go`. One that is down starts there, or under `--dry-run` prints `would start <services> in <main or the branch>`                                                                                                                            | nothing                                                        |
 | 10 | `step.StackPickDock`            | `Run`    | The lowest dock from 1 no worktree uses, and the offset whose ports are free, hashed from the project and the name, or from the dock with `ports.offset: step`. `Free` replaces the check of the host in the tests                                                                                                                                                                          | `Dock`, `Offset`                                               |
 | 11 | `step.StackBuild`               | `Run`    | The `bay.Stack` of the new worktree. With `--dry-run`, exports the ref into `Export` for Compose to read                                                                                                                                                                                                                                                                                    | `Stack`                                                        |
 | 12 | `step.WorktreeCreate`           | `DryRun` | `git worktree add`, unless adopted, the state file, the exclude line of the override                                                                                                                                                                                                                                                                                                        | worktree, `<git dir of the worktree>/bay`, `.git/info/exclude` |
@@ -422,7 +431,7 @@ stateDiagram-v2
 
 | Type                                                                     | Used for                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cli.Answers`, `cli.Question`, `cli.Confirm`                             | The mode of each cargo with `ask`, and the start of the services of main in mode `share`                                                                                                                   |
+| `cli.Answers`, `cli.Question`                                            | The mode of each cargo with `ask`, and the start of the services of main in mode `share`                                                                                                                   |
 | `worktree.Repo`, `worktree.Checkouts`, `worktree.Checkout`               | git, the main checkout, the checkout of the new worktree                                                                                                                                                   |
 | `worktree.State`                                                         | The state file `step.WorktreeCreate` writes, `bay` in the git dir of the worktree: branch, dock, offset, modes, base                                                                                       |
 | `bay.Stack`                                                              | Project, network, Compose config and variables of the worktree                                                                                                                                             |

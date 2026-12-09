@@ -81,8 +81,8 @@ func runLs(r *runner, ctx context.Context, opts *options, _ []string) error {
 		return err
 	}
 	st := r.newState(ws)
-	st.Volumes, st.ModesFlag, st.PathFlag, st.ContainersFlag, st.DockedFlag = opts.bools["volumes"], opts.bools["modes"],
-		opts.bools["path"], opts.bools["containers"], opts.bools["docked"]
+	st.Volumes, st.ModesFlag, st.PathFlag, st.ContainersFlag, st.AllFlag = opts.bools["volumes"], opts.bools["modes"],
+		opts.bools["path"], opts.bools["containers"], opts.bools["all"]
 	if err := workflow.BaysList().Run(ctx, st); err != nil {
 		return err
 	}
