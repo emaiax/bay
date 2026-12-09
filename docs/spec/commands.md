@@ -6,11 +6,11 @@ This file defines every `bay` command, its flags, exit codes and `--dry-run` beh
 
 ### Target resolution
 
-Commands that target a checkout accept a branch, `BAY_NAME` or dock number, defaulting to the current directory's checkout.
+Commands that target a worktree accept a branch, `BAY_NAME` or dock number, defaulting to the current directory's worktree.
 
 - A dock number is digits with no leading zero (`0` is main; `01` is a branch).
-- A number with no checkout on that dock falls back to the docked worktree whose branch has that name, if any.
-- If a dock and a worktree with that branch both exist and refer to different checkouts, `bay` exits 2 (run the command from inside the worktree instead).
+- A number with no worktree on that dock falls back to the docked worktree whose branch has that name, if any.
+- If a dock and a worktree with that branch both exist and refer to different worktrees, `bay` exits 2 (run the command from inside the worktree instead).
 
 ### Exit codes
 
@@ -34,15 +34,15 @@ Commands that target a checkout accept a branch, `BAY_NAME` or dock number, defa
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bay dock`       | All `up` actions in `docs/spec/runtime.md` order except `containers`                                                                              |
 | `bay run`        | `bay dock`, then `containers` up                                                                                                                  |
-| `bay reset`      | `bay undock` keeping the checkout, then `bay dock` on it. With `--keep-volumes`: `files`, `overrides`, state file, `network` up and `services` up |
+| `bay reset`      | `bay undock` keeping the worktree, then `bay dock` on it. With `--keep-volumes`: `files`, `overrides`, state file, `network` up and `services` up |
 | `bay start`      | `network` up, `services` up, `containers` up                                                                                                      |
 | `bay stop`       | `docker compose stop` (containers stay)                                                                                                           |
 | `bay undock`     | All `down` actions in reverse order: `containers`, `volumes`, `network`, `worktree`                                                               |
 | `bay prune`      | Runs `bay undock --remove-worktree` on clean merged worktrees (with `--yes`)                                                                      |
 | `bay link`       | `network` up, `services` up                                                                                                                       |
 | `bay ps`         | None, reads containers                                                                                                                            |
-| `bay ls`         | None, reads checkouts and containers                                                                                                              |
-| `bay switch`     | None, reads checkouts and prints the path of one                                                                                                  |
+| `bay ls`         | None, reads worktrees and containers                                                                                                              |
+| `bay switch`     | None, reads worktrees and prints the path of one                                                                                                  |
 | `bay print-urls` | None, reads Compose files                                                                                                                         |
 | `bay env`        | None, prints `docs/spec/runtime.md` variables                                                                                                     |
 | `bay inspect`    | None, reads the state file, or on main the state files of every dock                                                                              |
@@ -116,10 +116,10 @@ Rebuilds a worktree's stack from the current config. Without `--keep-volumes`, i
 ### Full reset (default)
 
 1. Exit 1 on main, or while another dock shares an item from this worktree (same check as `bay undock`). `--force` turns that refusal into a warning, turns a failed `before.undock` hook into a warning, and falls back to removing containers by Compose project label if Compose cannot read the worktree.
-2. Run `bay dock` checks against the existing checkout (adopting by path, skipping `git fetch origin` to keep the current commit): resolve modes from flags, prompt or `mode` (ignoring old state file modes, though an item staying in `share` keeps its recorded source unless `--inherit <id>=share` resets it to main), verify the override is not committed, check main's `share` volumes and services, and validate `files` pair targets. Any failure exits before removing anything.
+2. Run `bay dock` checks against the existing worktree (adopting by path, skipping `git fetch origin` to keep the current commit): resolve modes from flags, prompt or `mode` (ignoring old state file modes, though an item staying in `share` keeps its recorded source unless `--inherit <id>=share` resets it to main), verify the override is not committed, check main's `share` volumes and services, and validate `files` pair targets. Any failure exits before removing anything.
 3. Prompt `bay reset removes the containers of <branch> and its volumes <volumes>, then makes them again. Go on?`. `--yes` confirms; non-TTY declines; declining exits 1 with `nothing removed`.
-4. Run `bay undock` `down` actions except `worktree`, running `before.undock` and `after.undock` for the old modes: removes containers, volumes, network, state file and override. Files switching between `share` and `copy` are removed when the new mode finds its source; files for newly added config items stay. The checkout and branch stay.
-5. Run the remaining `bay dock` actions on the checkout. Dock, port offset, project and `base` are preserved (even on a renamed branch or detached HEAD), unless a port in the new config collides, in which case new ports are assigned. Runs `before` and `after` hooks for the new modes.
+4. Run `bay undock` `down` actions except `worktree`, running `before.undock` and `after.undock` for the old modes: removes containers, volumes, network, state file and override. Files switching between `share` and `copy` are removed when the new mode finds its source; files for newly added config items stay. The worktree and branch stay.
+5. Run the remaining `bay dock` actions on the worktree. Dock, port offset, project and `base` are preserved (even on a renamed branch or detached HEAD), unless a port in the new config collides, in which case new ports are assigned. Runs `before` and `after` hooks for the new modes.
 6. Print URLs (`bay start` starts the containers).
 
 Notes for full reset:
@@ -144,7 +144,7 @@ Copies no volumes, runs no hooks and starts no containers (`bay start` applies t
 
 ## `bay start [<branch> | <dock>] [--wait | --no-wait]`
 
-Connects shared services and starts the checkout's containers, then prints URLs.
+Connects shared services and starts the worktree's containers, then prints URLs.
 
 - Exits 1 if main lacks a `share` volume (`docs/spec/config.md`, rule 5).
 - Starts down `share` services in main or in their source dock without prompting, then runs `network` up, `services` up and `containers` up.
@@ -201,18 +201,18 @@ Removes clean worktrees whose branch is merged.
 
 ## `bay ps [<branch> | <dock>] [--share]`
 
-Lists containers of the checkout, sorted by service: service, `<BAY_PROJECT>`, state and Docker status (appending `, out of memory` on OOM kill). Always exits 0.
+Lists containers of the worktree, sorted by service: service, `<BAY_PROJECT>`, state and Docker status (appending `, out of memory` on OOM kill). Always exits 0.
 
 - Prints `<BAY_PROJECT> has no container` when empty.
 - `--share` appends shared containers: main's, then any dock-shared containers under their source `<BAY_PROJECT>` (no-op on main). A missing or non-`fresh` source prints a warning mentioning `bay reset`.
 
 ## `bay print-urls [<branch> | <dock>]`
 
-Prints `<branch>, dock <n>, <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`).
+Prints `dock: <branch>, host: <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`).
 
 - Reads Compose files and dock state directly, so containers can be down.
 - Omits `skip` services and services shared from main; services shared from a dock print using the source dock's URL (`http://<source BAY_HOST>:<source port>`).
-- On a terminal without `NO_COLOR`, the branch is bold, ` (main)`, the dock, the host and each `:port` are gray, and each URL is cyan (matching the URLs printed after `bay dock`, `bay run`, `bay start` and `bay reset`). Off a terminal, output carries no color.
+- On a terminal without `NO_COLOR`, `dock:`, `host:` and each `:port` are gray, the branch (with ` (main)`) and the host are bold, and each URL is blue (matching the URLs printed after `bay dock`, `bay run`, `bay start` and `bay reset`). Off a terminal, output carries no color.
 
 ## `bay link [<branch> | <dock>]`
 
@@ -224,7 +224,7 @@ Reconnects shared services to a worktree's network (for example after a containe
 
 ## `bay env [<branch> | <dock>] [--export]`
 
-Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`. On a terminal without `NO_COLOR`, each `VAR` in `VAR=value` is cyan; `--export` never carries color since `eval` reads it.
+Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`. On a terminal without `NO_COLOR`, each `VAR` in `VAR=value` is blue; `--export` never carries color since `eval` reads it.
 
 ## `bay inspect [<branch> | <dock>] [--json]`
 
@@ -232,7 +232,7 @@ Prints the state of a docked worktree from its state file, or of main, without c
 
 ### Output
 
-- **Summary table**: aligned `branch`, `dock`, `offset` (`none, the ports follow the dock` for legacy state files without offsets), `project`, `host`, `path` and `state` (both using `~` for home), and `base` (`-` if absent).
+- **Summary table**: aligned `branch`, `dock`, `offset` (`none, the ports follow the dock` for legacy state files without offsets), `project`, `host`, `path`, `base` (`-` if absent) and `state` (`path` and `state` use `~` for home).
 - **Items table** (when items exist, after a blank line): `ITEM`, `MODE`, and `FROM` for `share` items (`main` or source branch, plus `via <branch>, ...` for intermediate docks), in state file order.
 - **`--json`**: prints the raw state file from disk (including legacy `slot`) with a trailing newline.
 - **Main** (`bay inspect 0`, or the branch of main, such as `bay inspect main`): main has no state file. The summary table shows its branch, `dock` `0 (main)`, `offset` `none`, `project`, `host`, `path`, `base` `-` and `state` `-`. In place of the items table, `ITEM` and `SHARED WITH`: each item a dock shares straight from main, in the order the docks list it, with those docks. An item a dock shares from another dock is left out. With none, the table is left out. `--json` prints an object of `branch`, `dock`, `project`, `host`, `path` and `shared` (item to list of docks, items sorted by name).
@@ -248,7 +248,7 @@ Replaces the `bay` process with `<command>` run from the worktree root with `doc
 
 ## `bay events [<branch> | <dock>] [--since <time>] [--until <time>]`
 
-Streams Docker events for the checkout's containers, volumes and networks, one line per event: local time, type, action, name, and `exit <code>` or `signal <n>` when present.
+Streams Docker events for the worktree's containers, volumes and networks, one line per event: local time, type, action, name, and `exit <code>` or `signal <n>` when present.
 
 - **Scope**: containers match by `com.docker.compose.project` label; volumes and networks match by `<BAY_PROJECT>_` prefix (volumes with a custom `name:` are excluded). Healthcheck `exec_*` events are filtered out.
 - **Time window**: `--since` and `--until` pass through to `docker events` (date or duration). Without `--until`, streams until Ctrl-C (exit 130) or closed output. Empty `--since=` or `--until=` exits 2.
@@ -264,27 +264,27 @@ Lists main and each docked worktree from `git worktree list`, ordered by dock: d
 | -------------- | -------------------------------------------------------------------------------------------- |
 | `--volumes`    | Volume sizes (off by default because `docker system df -v` is slow)                          |
 | `--modes`      | Mode of each cargo item                                                                      |
-| `--path`       | Checkout path with `~` for home                                                              |
+| `--path`       | Worktree path with `~` for home                                                              |
 | `--containers` | Per-service container rows with state/exit code (omitted for undocked worktrees)             |
 | `--all`        | Undocked worktrees (no state file), sorted by branch after docked ones, with `-` for missing |
 
 ### Formatting and warnings
 
-- **Current checkout**: prefixed with `*` (green on a terminal); all other rows start with two spaces.
+- **Current worktree**: prefixed with `*` (green on a terminal); all other rows start with two spaces.
 - **Detached HEAD**: undocked shows `(detached <7-char commit>) <folder>` (sorted after branched undocked worktrees, by folder); docked shows `<branch> (detached <7-char commit>)`.
 - **Sharing columns**: shown only when at least one docked worktree shares from or through another dock:
   - `SHARES FROM`: `<item> ← <dock> via <dock>` (or `<item> ← main via <dock>`). A missing source shows its branch instead of dock number.
   - `SHARED BY`: count of consumers (`1 dock`, `2 docks`).
-- **Skipped and orphan warnings**: prunable worktrees and broken state files are skipped (broken ones with a warning). With or without `--all`, an undocked worktree whose expected Compose project has containers (not owned by another docked checkout) warns: `bay: <branch> runs <project> but has no state file. Run bay dock <branch> to adopt it, or docker compose -p <project> down -v to remove it` (only when on a branch, not renamed/detached).
+- **Skipped and orphan warnings**: prunable worktrees and broken state files are skipped (broken ones with a warning). With or without `--all`, an undocked worktree whose expected Compose project has containers (not owned by another dock) warns: `bay: <branch> runs <project> but has no state file. Run bay dock <branch> to adopt it, or docker compose -p <project> down -v to remove it` (only when on a branch, not renamed/detached).
 
 ## `bay switch [<branch> | <dock>] [--all]`
 
-Prints the absolute path of a checkout on stdout (and nothing else) for `bay shell-init` to `cd` into. Reads only git and state files, never config, Docker or the network.
+Prints the absolute path of a worktree on stdout (and nothing else) for `bay shell-init` to `cd` into. Reads only git and state files, never config, Docker or the network.
 
 | Call                              | Behavior                                                                                                                                                                     |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bay switch <branch>` or `<dock>` | Prints that checkout's path (`bay switch 0` is main). Exits 1 if not found. `--all` has no effect                                                                            |
-| `bay switch` on a terminal        | Interactive menu of main and docked worktrees (by dock, showing dock, branch, `~` path; cursor on current checkout). Prints picked path. Ctrl-C prints nothing and exits 130 |
+| `bay switch <branch>` or `<dock>` | Prints that worktree's path (`bay switch 0` is main). Exits 1 if not found. `--all` has no effect                                                                            |
+| `bay switch` on a terminal        | Interactive menu of main and docked worktrees (by dock, showing dock, branch, `~` path; cursor on current worktree). Prints picked path. Ctrl-C prints nothing and exits 130 |
 | `bay switch --all` on a terminal  | Same menu, adding undocked worktrees sorted by branch with `-` for dock                                                                                                      |
 | `bay switch` with non-TTY stdin   | Exits 2: `bay switch needs a branch or a dock when stdin is not a terminal`                                                                                                  |
 
@@ -333,7 +333,7 @@ With no command, prints two command groups (in the order of `specs()` in `intern
 | Group             | Commands                                                                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Bay commands`    | What `bay` does on its own, and what it reads back: `init`, `dock`, `undock`, `run`, `reset`, `prune`, `link`, `ls`, `switch`, `env`, `print-urls`, `inspect`, `version`, `help` |
-| `Engine commands` | What runs the containers of one checkout, or a command beside them: `start`, `stop`, `ps`, `events`, `exec`                                                                      |
+| `Engine commands` | What runs the containers of one worktree, or a command beside them: `start`, `stop`, `ps`, `events`, `exec`                                                                      |
 
 - Descriptions longer than the terminal width are truncated with `...`.
 - `bay help <command>` prints usage, options and description for that command.

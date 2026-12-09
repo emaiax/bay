@@ -10,4 +10,4 @@ Options:
   [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
   [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
 
-Take the Compose project of the checkout down, and the worktree and branch bay dock created
+Take the Compose project of the worktree down, and the worktree and branch bay dock created

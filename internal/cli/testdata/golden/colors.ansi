@@ -2,6 +2,9 @@
   [32m✓[0m [1mcreate             [0m[38;5;244mworktree [0m[1morbit-feat-warp-drive[0m[38;5;244m from [0m[1morigin/develop[0m[38;5;244m[0m
     [32m·[0m [38;5;244mchecked out in ~/code/orbit/.worktrees/orbit-feat-warp-drive[0m
 
+[1m[38;5;43mdock[0m
+  [32m✓[0m [1mwrite state        [0m[38;5;244m[0m[1mfeat/warp-drive[0m[38;5;244m docked at slot [0m[1m1[0m[38;5;244m[0m
+
 [1m[38;5;208mcargo[0m
   [38;5;244m·[0m [1mrun before         [0m[38;5;244mno before command[0m
   [32m✓[0m [1mbring files        [0m[38;5;244mfrom [0m[1mmain[0m[38;5;244m to dock [0m[1mfeat-warp-drive[0m[38;5;244m[0m
@@ -25,7 +28,7 @@
 
 [33mbay:[0m the worktrees lose terra of main until bay start in main dock
 
-[1m[38;5;180mcontainers[0m
+[1m[38;5;180mcontainer[0m
   [32m✓[0m [1mstart[0m
     [32m↳[0m [38;5;244mdocker compose up -d --wait[0m  [38;5;244m1.1s[0m
       [33m![0m [38;5;244mWarning: No resource found to remove for project "orbit-feat-warp-drive".[0m
@@ -49,4 +52,4 @@
 [34mBAY_DOCK[0m=1
 [34mBAY_HOST[0m=feat-warp-drive.orbit.localhost
 
-[38;5;244mdone in 1.6s: worktree 300ms, cargo 2.1s, network 35ms, containers 37.0s[0m
+[38;5;244mdone in 1.6s: worktree 300ms, dock 10ms, cargo 2.1s, network 35ms, container 37.0s[0m

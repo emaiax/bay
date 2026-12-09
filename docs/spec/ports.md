@@ -38,7 +38,7 @@ For each published port, `bay` exports `BAY_PORT_<SERVICE>_<CONTAINER_PORT>` (fo
 3. With `step`, docks whose shifted ports collide with main or another worktree are skipped.
 4. Ports without a host number (for example `127.0.0.1::5432`) stay unchanged.
 5. Services in mode `share` or `skip` do not start in the worktree, so their ports are skipped.
-6. `bay` reads the checkout's base Compose file without its override, so ports are always base + offset.
+6. `bay` reads the worktree's base Compose file without its override, so ports are always base + offset.
 7. The offset is saved in the state file so config changes do not move existing worktrees. To reassign an offset, run `bay undock <branch>` then `bay dock <branch>`.
 
 ## Compose override
@@ -71,9 +71,9 @@ The override sets `scale: 0` on each `share` service so `depends_on` stays valid
 Rules and network lifecycle:
 
 1. Every `share` service must run in its source (see "Services of main in mode share" below). A refusal exits 1 before `bay dock` creates anything.
-2. Recreating a container in main or in a source dock drops its network attachment, while restarting keeps it. After each `docker compose up` it runs, `bay` reconnects the running shared containers of that project to every dock that shares them and logs `reconnect dock <network> to <source>` (`main` or the dock the services come from), with a `docker network connect <network> <service>` line per service. A recreate made outside `bay` (such as plain `docker compose up` in main) requires running `bay link` or `bay start` on each affected dock.
+2. Recreating a container in main or in a source dock drops its network attachment, while restarting keeps it. After each `docker compose up` it runs, `bay` reconnects the running shared containers of that project to every dock that shares them and logs `[network reconnect docks] dock <network> to <source>` (`main` or the dock the services come from), with a `docker network connect <network> <service>` line per service. A recreate made outside `bay` (such as plain `docker compose up` in main) requires running `bay link` or `bay start` on each affected dock.
 3. `bay undock` disconnects the source's containers (running or stopped) and removes the network after removing worktree containers. Missing connections or networks are ignored.
-4. A container still attached to a removed `_bay` network fails to start with `network <id> not found`. Before each `docker compose up`, `bay` disconnects such containers from any missing `*_bay` network (a recreated network with the same name still counts as missing because the container holds the old ID) and logs `disconnect <n> containers from <network>, which no longer exists`, with a `docker network disconnect <network> <container>` line per container. Under `--dry-run`, it prints `would disconnect <container> from <network>, which no longer exists` for each. Networks not ending in `_bay` are left untouched.
+4. A container still attached to a removed `_bay` network fails to start with `network <id> not found`. Before each `docker compose up`, `bay` disconnects such containers from any missing `*_bay` network (a recreated network with the same name still counts as missing because the container holds the old ID) and logs `<n> containers from <network>, which no longer exists` under `[network disconnect missing]` before the up of the worktree, or `disconnect <n> containers from <network>, which no longer exists` under `[cargo start services]` before the up of a shared service, with a `docker network disconnect <network> <container>` line per container. Under `--dry-run`, it prints `would disconnect <container> from <network>, which no longer exists` for each. Networks not ending in `_bay` are left untouched.
 5. Do not use `profiles` (breaks `depends_on`) or join main's network directly (causes duplicate DNS aliases).
 6. Services using `network_mode` cannot join the bay network or reach shared services.
 7. Compose still creates empty volumes for `scale: 0` services; `bay undock` removes them with the project's volumes.

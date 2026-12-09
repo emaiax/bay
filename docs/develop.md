@@ -1,6 +1,6 @@
 # Develop bay
 
-Tests and linting run in disposable Docker containers managed by `just`, so the host only needs `git`, Docker Compose v2, `just` and `bay` on the `PATH`. Run `just` to list all recipes. Each branch is a worktree that `bay dock` makes under `.worktrees/`, and `.bay.yaml` shares the Go module cache volume of main with it; see `scenario/bay/README.md` for image details. Agents never run `bay dock`, `bay run` or `bay undock` here: `AGENTS.md` says why.
+Tests and linting run in disposable Docker containers managed by `just`, so the host only needs `git`, Docker Compose v2, and `just`. Run `just` to list all recipes. Each worktree (main or one under `.worktrees/`) gets its own Go cache volume; see `scenario/bay/README.md` for image details. Create worktrees with `git worktree`, not `bay dock`.
 
 ## Setup
 
@@ -16,32 +16,45 @@ just check    # run tests and linter
 
 ```sh
 # from main
-bay dock feat-x                                # worktree in .worktrees/bay-feat-x, with main's Go module cache
-bay switch feat-x                              # cd there; needs eval "$(bay shell-init zsh)" in your shell rc
+git fetch origin && git worktree add .worktrees/feat-x -b feat-x origin/main
+cd .worktrees/feat-x
 
-just test ./internal/config/... -run TestLoad  # run targeted tests (edits apply live, no rebuild)
+just setup                                     # populate this worktree's Go module cache
+just test ./internal/bay/config/... -run TestLoad  # run targeted tests (edits apply live, no rebuild)
 just check                                     # run full tests and linter (required for PRs)
 git push -u origin feat-x                      # run git on the host, not inside the container
 ```
 
-After the PR merges, remove the stack, the worktree and the branch from main:
+After the PR merges, remove the volume and worktree:
 
 ```sh
-bay undock feat-x --worktree
+cd .worktrees/feat-x && just down
+cd ../.. && git worktree remove .worktrees/feat-x
 ```
 
 Other recipes: `just lint` runs `golangci-lint` alone, `just shell` opens a temporary shell in the dev container, and `just build` rebuilds the image after changes to `scenario/bay/Dockerfile`.
 
-## CI
+## Cut a release
 
-| Workflow      | Runs on                                                           | Does                                                                         |
-| ------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `check.yml`   | every PR and every push to main                                   | `just test` and `just lint` as two parallel jobs, both required to merge     |
-| `nix.yml`     | a PR or push to main that changes `go.mod`, `go.sum` or the flake | `nix build`, which fails on a `vendorHash` that `go.sum` left behind         |
-| `smoke.yml`   | by hand on a branch, and from `release.yml`                       | the orbit smoke, one parallel job per group, each on a fresh VM              |
-| `release.yml` | a `v*` tag on the first-parent history of main                    | the smoke, then GoReleaser, with no `just check`: main merged only green PRs |
+Pushing a `v*` tag on `main` triggers `.forgejo/workflows/release.yml` (GoReleaser) to build `darwin`/`linux` (`amd64`/`arm64`) archives, `checksums.txt`, and release notes. Tags with a suffix (such as `v0.2.0-rc.1`) publish as pre-releases. The tagged commit must be on the first-parent history of `main`.
 
-The smoke runs on no PR and no push. Run it on a branch with `gh workflow run smoke --ref <branch>` after a change to `scenario/orbit/` or to a command that touches Docker.
+1. In a PR, set `release = "0.2.0";` in `flake.nix` (without the `v`). GoReleaser fails if the tag does not match it.
+2. Optional local dry run: `nix shell --inputs-from . nixpkgs#go_1_27 nixpkgs#goreleaser -c goreleaser release --snapshot --clean` (writes to `dist/`, publishes nothing).
+3. If an RC exists for this version, delete its Forgejo release and tag (`git push origin :refs/tags/v0.2.0-rc.1`) so final release notes include commits before the RC.
+4. After the PR merges, tag and push from `main`:
+
+```sh
+git fetch origin && git tag -a v0.2.0 -m v0.2.0 origin/main && git push origin v0.2.0
+```
+
+5. Check `fj actions tasks` (logs at `https://github.com/emaiax/bay/actions`), then download your archive and `checksums.txt` from `https://github.com/emaiax/bay/releases/tag/v0.2.0` and verify:
+
+```sh
+shasum -a 256 -c --ignore-missing checksums.txt
+./bay version   # prints v0.2.0+<commit>
+```
+
+If a release fails before publishing, remove the tag (`git push origin :refs/tags/v0.2.0 && git tag -d v0.2.0`), fix the cause in a PR, and re-tag. Do not move an already published tag without deleting its Forgejo release first.
 
 ## Run bay on orbit
 

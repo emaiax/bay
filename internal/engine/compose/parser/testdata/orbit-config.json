@@ -1,0 +1,1184 @@
+{
+  "name": "orbit",
+  "networks": {
+    "default": {
+      "name": "orbit_default",
+      "ipam": {}
+    }
+  },
+  "services": {
+    "archive": {
+      "command": [
+        "sh",
+        "-c",
+        "httpd -p 9000 -h /tmp \u0026\u0026 httpd -f -p 9001 -h /tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "archive_data",
+          "target": "/data",
+          "volume": {}
+        }
+      ],
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 9000,
+          "published": "19000",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 9001,
+          "published": "19001",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "barnard": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "COLONY": "barnard",
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres",
+        "UPSTREAM": "terra",
+        "UPSTREAM_HOST": "orbit-terra-1"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "barnard_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/colony.sh",
+          "target": "/docker-entrypoint-initdb.d/colony.sh",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "terra": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15434",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "barnard-outpost": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "barnard": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13002",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "blueprints-bridge": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "6007",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "probe": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 6007,
+          "published": "16007",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "blueprints-portal": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "6006",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "probe": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 6006,
+          "published": "16006",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "bridge": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8081",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "probe": {
+          "condition": "service_started",
+          "required": true
+        },
+        "sol": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8081,
+          "published": "18081",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "cartographer": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8089",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8089,
+          "published": "18089",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "comms": {
+      "command": [
+        "sh",
+        "-c",
+        "httpd -p 1025 -h /tmp \u0026\u0026 httpd -f -p 1080 -h /tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 1025,
+          "published": "11025",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 1080,
+          "published": "11080",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "courier": {
+      "command": [
+        "tail",
+        "-f",
+        "/dev/null"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "relay_bundle",
+          "target": "/bundle",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "launchpad": {
+          "condition": "service_started",
+          "required": true
+        }
+      }
+    },
+    "courier-monitor": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8088",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8088,
+          "published": "18088",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "customs": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8085",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8085,
+          "published": "18085",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "fleet": {
+      "command": [
+        "tail",
+        "-f",
+        "/dev/null"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "sol_bundle",
+          "target": "/bundle",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "barnard": {
+          "condition": "service_started",
+          "required": true
+        },
+        "comms": {
+          "condition": "service_started",
+          "required": true
+        },
+        "launchpad": {
+          "condition": "service_started",
+          "required": true
+        },
+        "proxima": {
+          "condition": "service_started",
+          "required": true
+        },
+        "terra": {
+          "condition": "service_started",
+          "required": true
+        }
+      }
+    },
+    "fleet-monitor": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8087",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8087,
+          "published": "18087",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "gliese": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "COLONY": "gliese",
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres",
+        "UPSTREAM": "proxima",
+        "UPSTREAM_HOST": "orbit-proxima-1"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "gliese_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/colony.sh",
+          "target": "/docker-entrypoint-initdb.d/colony.sh",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "proxima": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15436",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "gliese-outpost": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "gliese": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13004",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "hangar": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "2222",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "hangar_data",
+          "target": "/data",
+          "volume": {}
+        }
+      ],
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 2222,
+          "published": "12222",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "launchpad": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "6379",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "launchpad_data",
+          "target": "/data",
+          "volume": {}
+        }
+      ],
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 6379,
+          "published": "16379",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "portal": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "8080",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "probe": {
+          "condition": "service_started",
+          "required": true
+        },
+        "sol": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 8080,
+          "published": "18080",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "probe": {
+      "command": [
+        "echo",
+        "sectors mapped"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      }
+    },
+    "proxima": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "COLONY": "proxima",
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres",
+        "UPSTREAM": "terra",
+        "UPSTREAM_HOST": "orbit-terra-1"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "proxima_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/colony.sh",
+          "target": "/docker-entrypoint-initdb.d/colony.sh",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "terra": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15433",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "proxima-outpost": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "proxima": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13001",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "relay": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "4000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "relay_bundle",
+          "target": "/bundle",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "sol": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 4000,
+          "published": "14000",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "sirius": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "COLONY": "sirius",
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres",
+        "UPSTREAM": "terra",
+        "UPSTREAM_HOST": "orbit-terra-1"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "sirius_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/colony.sh",
+          "target": "/docker-entrypoint-initdb.d/colony.sh",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "terra": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15435",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "sirius-outpost": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "sirius": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13003",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "sol": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "sol_bundle",
+          "target": "/bundle",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "archive": {
+          "condition": "service_started",
+          "required": true
+        },
+        "barnard": {
+          "condition": "service_started",
+          "required": true
+        },
+        "comms": {
+          "condition": "service_started",
+          "required": true
+        },
+        "customs": {
+          "condition": "service_started",
+          "required": true
+        },
+        "fleet": {
+          "condition": "service_started",
+          "required": true
+        },
+        "launchpad": {
+          "condition": "service_started",
+          "required": true
+        },
+        "proxima": {
+          "condition": "service_started",
+          "required": true
+        },
+        "terra": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13000",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "survey-north": {
+      "command": [
+        "sh",
+        "-c",
+        "httpd -p 7000 -h /tmp \u0026\u0026 httpd -f -p 7100 -h /tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "survey_north_data",
+          "target": "/data",
+          "volume": {}
+        }
+      ],
+      "depends_on": {
+        "survey-south": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 7000,
+          "published": "17000",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 7100,
+          "published": "17100",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "survey-south": {
+      "command": [
+        "sh",
+        "-c",
+        "httpd -p 7001 -h /tmp \u0026\u0026 httpd -f -p 7101 -h /tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "survey_south_data",
+          "target": "/data",
+          "volume": {}
+        }
+      ],
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 7001,
+          "published": "17001",
+          "protocol": "tcp"
+        },
+        {
+          "mode": "ingress",
+          "target": 7101,
+          "published": "17101",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "terra": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "terra_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/terra.sql",
+          "target": "/docker-entrypoint-initdb.d/terra.sql",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15432",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "trappist": {
+      "command": [
+        "postgres",
+        "-c",
+        "wal_level=logical"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "COLONY": "trappist",
+        "POSTGRES_DB": "orbit",
+        "POSTGRES_PASSWORD": "orbit",
+        "POSTGRES_USER": "postgres",
+        "UPSTREAM": "gliese",
+        "UPSTREAM_HOST": "orbit-gliese-1"
+      },
+      "image": "postgres:16-alpine",
+      "networks": {
+        "default": null
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "trappist_data",
+          "target": "/var/lib/postgresql/data",
+          "volume": {}
+        },
+        {
+          "type": "bind",
+          "source": "/repo/db/colony.sh",
+          "target": "/docker-entrypoint-initdb.d/colony.sh",
+          "read_only": true,
+          "bind": {}
+        }
+      ],
+      "depends_on": {
+        "gliese": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "healthcheck": {
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+        ],
+        "interval": "2s",
+        "retries": 30
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 5432,
+          "published": "15437",
+          "protocol": "tcp"
+        }
+      ]
+    },
+    "trappist-outpost": {
+      "command": [
+        "httpd",
+        "-f",
+        "-p",
+        "3000",
+        "-h",
+        "/tmp"
+      ],
+      "entrypoint": null,
+      "image": "busybox:1.36",
+      "init": true,
+      "networks": {
+        "default": null
+      },
+      "depends_on": {
+        "trappist": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "ports": [
+        {
+          "mode": "ingress",
+          "target": 3000,
+          "published": "13005",
+          "protocol": "tcp"
+        }
+      ]
+    }
+  },
+  "volumes": {
+    "archive_data": {
+      "name": "orbit_archive_data"
+    },
+    "barnard_data": {
+      "name": "orbit_barnard_data"
+    },
+    "gliese_data": {
+      "name": "orbit_gliese_data"
+    },
+    "hangar_data": {
+      "name": "orbit_hangar_data"
+    },
+    "launchpad_data": {
+      "name": "orbit_launchpad_data"
+    },
+    "proxima_data": {
+      "name": "orbit_proxima_data"
+    },
+    "relay_bundle": {
+      "name": "orbit_relay_bundle"
+    },
+    "sirius_data": {
+      "name": "orbit_sirius_data"
+    },
+    "sol_bundle": {
+      "name": "orbit_sol_bundle"
+    },
+    "survey_north_data": {
+      "name": "orbit_survey_north_data"
+    },
+    "survey_south_data": {
+      "name": "orbit_survey_south_data"
+    },
+    "terra_data": {
+      "name": "orbit_terra_data"
+    },
+    "trappist_data": {
+      "name": "orbit_trappist_data"
+    }
+  },
+  "x-colony": {
+    "command": "postgres -c wal_level=logical",
+    "environment": {
+      "POSTGRES_DB": "orbit",
+      "POSTGRES_PASSWORD": "orbit",
+      "POSTGRES_USER": "postgres"
+    },
+    "healthcheck": {
+      "interval": "2s",
+      "retries": 30,
+      "test": "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+    },
+    "image": "postgres:16-alpine"
+  },
+  "x-db": {
+    "command": "postgres -c wal_level=logical",
+    "environment": {
+      "POSTGRES_DB": "orbit",
+      "POSTGRES_PASSWORD": "orbit",
+      "POSTGRES_USER": "postgres"
+    },
+    "healthcheck": {
+      "interval": "2s",
+      "retries": 30,
+      "test": "pg_isready -h 127.0.0.1 -U postgres -d orbit"
+    },
+    "image": "postgres:16-alpine"
+  },
+  "x-db-env": {
+    "POSTGRES_DB": "orbit",
+    "POSTGRES_PASSWORD": "orbit",
+    "POSTGRES_USER": "postgres"
+  },
+  "x-web": {
+    "image": "busybox:1.36",
+    "init": true
+  }
+}

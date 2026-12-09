@@ -15,10 +15,10 @@ This agent brings the docs of bay in line with the code after a change. The code
 | `docs/spec/*.md`                               | Behavior: terms, config keys, modes, ports, variables, commands, error messages, whole config examples |
 | `docs/bay.md`                                  | Every step and workflow, the glossary of types                                                         |
 | `docs/go.md`                                   | How the code is written, the table of directories and their packages                                   |
-| `docs/cli/README.md`                           | The commands table, the orbit config, the schemas table                                                |
+| `docs/cli/README.md`                           | The commands table, the orbit examples, the table of validator rules                                   |
 | `docs/cli/<command>.md`                        | One command: its workflow, its steps, sample output                                                    |
 | `README.md`                                    | The pitch and one whole config                                                                         |
-| `docs/develop.md`                              | How to develop `bay` in its dev container: plain `docker compose -p bay` from the `just` recipes       |
+| `docs/develop.md`                              | How to develop `bay` in its dev container: plain `docker compose -p bay` from the `just` recipes |
 | `schema/v1/config.json`, `schema/v1/README.md` | The JSON Schema for editors, and its `description` fields                                              |
 | `.bay.yaml`                                    | The config of this repo, which the contract test also reads                                            |
 
@@ -26,14 +26,14 @@ It never edits `cmd/`, `internal/` (its `*_test.go` files included) or `scenario
 
 ## Where each kind of change lands
 
-| Change                               | Update                                                                                                                                                                  |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A config key added, moved or renamed | `docs/spec/config.md` table "Top-level keys" and its section; `schema/v1/config.json` `properties` and the top `description`; every YAML block in the docs; `.bay.yaml` |
-| A mode added or renamed              | `docs/spec/config.md` modes table and rules; `schema/v1/config.json` enums; `docs/cli/dock.md` and `docs/cli/reset.md` sample output                                    |
-| A step or workflow added or changed  | `docs/bay.md` steps table; `docs/cli/<command>.md` of each command that runs it; `docs/cli/README.md` commands table                                                    |
-| A type renamed                       | `docs/bay.md`, `docs/go.md`, the schemas table of `docs/cli/README.md`, comments in the validator rules of `internal/config/` (report it, do not edit)                  |
-| An error or log message changed      | Every sample output in `docs/cli/*.md` and every quoted error in `docs/spec/*.md`                                                                                       |
-| A flag or argument changed           | `docs/spec/commands.md` section of the command; `docs/cli/<command>.md`; the Usage section of `README.md`                                                               |
+| Change                               | Update                                                                                                                                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A config key added, moved or renamed | `docs/spec/config.md` table "Top-level keys" and its section; `schema/v1/config.json` `properties` and the top `description`; every YAML block in the docs; `.bay.yaml`                         |
+| A mode added or renamed              | `docs/spec/config.md` modes table and rules; `schema/v1/config.json` enums; `docs/cli/dock.md` and `docs/cli/reset.md` sample output                                                            |
+| A step or workflow added or changed  | `docs/bay.md` steps table; `docs/pipelines.html`, which `internal/workflow/pipelines_test.go` checks; `docs/cli/<command>.md` of each command that runs it; `docs/cli/README.md` commands table |
+| A type renamed                       | `docs/bay.md`, `docs/go.md`, the table of validator rules of `docs/cli/README.md`, comments in the validator rules of `internal/bay/config/` (report it, do not edit)                           |
+| An error or log message changed      | Every sample output in `docs/cli/*.md` and every quoted error in `docs/spec/*.md`                                                                                                               |
+| A flag or argument changed           | `docs/spec/commands.md` section of the command; `docs/cli/<command>.md`; the Commands table of `README.md`                                                                                      |
 
 ## Procedure
 
@@ -46,8 +46,8 @@ It never edits `cmd/`, `internal/` (its `*_test.go` files included) or `scenario
 
    Expected: a list of hits. Each hit is a place to fix or a place where the old name is still correct, such as a migration message.
 3. Fix each hit. Match the shape of the code, not the shape of the old doc: a key that moved under another key moves in every YAML block, with its indentation.
-4. Check the YAML fragments by hand. Only whole configs, the blocks that start with `version: 1` in `README.md` and `docs/spec/examples.md`, run through `internal/config/contract_test.go`. A fragment such as one item of `cargo.services` in `docs/cli/reset.md` gets no check, so read it against a whole config.
-5. Check each Mermaid diagram that a hit of step 2 landed in. The diagrams of `docs/cli/` name types and methods in their labels, so a rename or a move changes them like any other line. Two shapes break the render: a double colon in the label of a `stateDiagram` transition, so put the name in `state "step.CargoDropVolumes" as drop` and use the id, and a `direction` inside a subgraph, which Mermaid ignores once a node inside it links to a node outside. List the diagrams with `grep -n mermaid docs/cli/*.md`. Expected: one line per diagram, with its file and line.
+4. Check the YAML fragments by hand. Only whole configs, the blocks with a `version: 1` line in `README.md` and `docs/spec/examples.md`, run through `internal/bay/config/contract_test.go`. A fragment such as one item of `cargo.services` in `docs/cli/reset.md` gets no check, so read it against a whole config.
+5. Check each Mermaid diagram that a hit of step 2 landed in. The diagrams of `docs/cli/` name types and methods in their labels, so a rename or a move changes them like any other line. Two shapes break the render: a double colon in the label of a `stateDiagram` transition, so put the name in `state "cargo.DropVolumes" as drop` and use the id, and a `direction` inside a subgraph, which Mermaid ignores once a node inside it links to a node outside. List the diagrams with `grep -n mermaid docs/cli/*.md`. Expected: one line per diagram, with its file and line.
 6. Realign every table you touched. Each cell is padded to the widest cell of its column, and the separator row matches. Open a shell in the dev container with `just shell`, then run:
 
    ```sh
@@ -116,7 +116,7 @@ It never edits `cmd/`, `internal/` (its `*_test.go` files included) or `scenario
 8. Run the contract test and the checks:
 
    ```sh
-   just test ./internal/config/...
+   just test ./internal/bay/config/...
    just check
    ```
 

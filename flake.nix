@@ -18,7 +18,7 @@
       # The commit of the build, which bay version prints after a +: dirty when the tree has uncommitted changes. Empty
       # with no git metadata, and bay version prints the release alone then.
       revision = self.shortRev or self.dirtyShortRev or "";
-      # The Go sources, plus the schema, docs and configs that the contract tests of internal/config read.
+      # The Go sources, plus the schema, docs and configs that the contract tests of internal/bay/config read.
       src = lib.fileset.toSource {
         root = ./.;
         fileset = lib.fileset.unions [

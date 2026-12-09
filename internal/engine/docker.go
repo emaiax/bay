@@ -18,39 +18,47 @@ type Docker struct {
 	cwd string
 	// groups are the process groups of the calls that run, nil in a test that needs none.
 	groups *Groups
+	// env is the environment docker runs with, as KEY=value: the one of bay, from cli.Deps.Env
+	env []string
+}
+
+// WithEnv gives the engine that runs docker with env, the environment of bay as KEY=value
+func (docker Docker) WithEnv(env []string) Docker {
+	docker.env = env
+	return docker
 }
 
 // NewDocker gives the Docker engine, which logs each command to log and runs in cwd when a call names no directory.
 func NewDocker(log Logger, cwd string) Docker { return Docker{log: log, cwd: cwd} }
 
-// Grouped gives d with each docker call in a process group of groups.
-func (d Docker) Grouped(groups *Groups) Docker {
-	d.groups = groups
-	return d
+// Grouped gives docker with each docker call in a process group of groups.
+func (docker Docker) Grouped(groups *Groups) Docker {
+	docker.groups = groups
+	return docker
 }
 
 // did starts the clock of a call. Deferred with the error of the call, it tells the log, at info, what the call did
 // once it worked: its kind, its subject and its time.
-func (d Docker) did(kind, subject string) func(err *error) {
-	if d.log != nil {
-		d.log.Calling("docker", kind, subject)
+func (docker Docker) did(kind, subject string) func(err *error) {
+	if docker.log != nil {
+		docker.log.Calling("docker", kind, subject)
 	}
 	started := time.Now()
 	return func(err *error) {
 		switch {
-		case d.log == nil:
+		case docker.log == nil:
 		case *err == nil:
-			d.log.Engine("docker", kind, subject, time.Since(started))
+			docker.log.Engine("docker", kind, subject, time.Since(started))
 		default:
-			d.log.Ended()
+			docker.log.Ended()
 		}
 	}
 }
 
 // ended tells the log that a call ended without done, as one that found nothing to change. After done it does nothing.
-func (d Docker) ended() {
-	if d.log != nil {
-		d.log.Ended()
+func (docker Docker) ended() {
+	if docker.log != nil {
+		docker.log.Ended()
 	}
 }
 
@@ -69,8 +77,8 @@ type env struct {
 }
 
 // run gives the output of docker, or an error with its stderr.
-func (d Docker) run(ctx context.Context, dir string, vars []env, args ...string) (string, error) {
-	out, stderr, err := d.capture(ctx, dir, vars, args...)
+func (docker Docker) run(ctx context.Context, dir string, vars []env, args ...string) (string, error) {
+	out, stderr, err := docker.capture(ctx, dir, vars, args...)
 	if err != nil {
 		return "", err
 	}
@@ -82,25 +90,14 @@ func (d Docker) run(ctx context.Context, dir string, vars []env, args ...string)
 
 // capture runs docker and gives its output, and its stderr when it failed. The error is for a docker that could not
 // run at all.
-func (d Docker) capture(ctx context.Context, dir string, vars []env, args ...string) (string, *string, error) {
-	if dir == "" {
-		dir = d.cwd
-	}
-	// exec fails the same way for a missing dir and a missing docker, so check the dir first to blame the right one.
-	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		return "", nil, fmt.Errorf("%s does not exist", dir)
-	}
-	if d.log != nil {
-		d.log.Debug("docker " + strings.Join(args, " ") + " (in " + dir + ")")
-	}
-	cmd := exec.CommandContext(ctx, "docker", args...)
-	cmd.Dir = dir
-	if len(vars) > 0 {
-		cmd.Env = environ(cmd.Environ(), vars)
+func (docker Docker) capture(ctx context.Context, dir string, vars []env, args ...string) (string, *string, error) {
+	cmd, err := docker.command(ctx, dir, vars, args...)
+	if err != nil {
+		return "", nil, err
 	}
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
-	forget, err := d.groups.start(ctx, cmd)
+	forget, err := docker.groups.start(ctx, cmd)
 	if err == nil {
 		err = cmd.Wait()
 	}
@@ -114,31 +111,59 @@ func (d Docker) capture(ctx context.Context, dir string, vars []env, args ...str
 	case ctx.Err() != nil:
 		return "", nil, ctx.Err()
 	case errors.As(err, &exit):
-		s := stderr.String()
-		return out.String(), &s, nil
+		message := stderr.String()
+		return out.String(), &message, nil
 	}
 	return "", nil, fmt.Errorf("docker %s: %w", strings.Join(args, " "), err)
 }
 
+// command builds docker args in dir, the directory of bay when "", with vars over the environment of bay, and logs it
+// under --verbose. It is the only place that builds a docker command
+func (docker Docker) command(ctx context.Context, dir string, vars []env, args ...string) (*exec.Cmd, error) {
+	if dir == "" {
+		dir = docker.cwd
+	}
+	// exec fails the same way for a missing dir and a missing docker, so check the dir first to blame the right one.
+	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+		return nil, fmt.Errorf("%s does not exist", dir)
+	}
+	if docker.log != nil {
+		docker.log.Debug("docker " + strings.Join(args, " ") + " (in " + dir + ")")
+	}
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Dir = dir
+	// Never nil: a nil Env would hand docker the environment of the process instead of the one it was given
+	cmd.Env = append([]string{}, environ(docker.env, vars)...)
+	return cmd, nil
+}
+
+// started gives the error of a docker that did not start, saying so when it is not in PATH
+func started(err error) error {
+	if errors.Is(err, exec.ErrNotFound) {
+		return errors.New("docker not found in PATH")
+	}
+	return err
+}
+
 func environ(base []string, vars []env) []string {
 	out := base[:0:0]
-	for _, kv := range base {
-		name, _, _ := strings.Cut(kv, "=")
+	for _, entry := range base {
+		name, _, _ := strings.Cut(entry, "=")
 		if !changes(vars, name) {
-			out = append(out, kv)
+			out = append(out, entry)
 		}
 	}
-	for _, v := range vars {
-		if !v.unset {
-			out = append(out, v.name+"="+v.value)
+	for _, variable := range vars {
+		if !variable.unset {
+			out = append(out, variable.name+"="+variable.value)
 		}
 	}
 	return out
 }
 
 func changes(vars []env, name string) bool {
-	for _, v := range vars {
-		if v.name == name {
+	for _, variable := range vars {
+		if variable.name == name {
 			return true
 		}
 	}

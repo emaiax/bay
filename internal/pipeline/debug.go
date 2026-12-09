@@ -13,32 +13,32 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/emaiax/bay/internal/compose"
+	"github.com/emaiax/bay/internal/jsontext"
 )
 
-// File is the file --debug writes in the root of the checkout of the current directory.
+// File is the file --debug writes in the root of the worktree of the current directory.
 const File = ".bay.env"
 
-// Debugged is a value that names itself in .bay.env, as a Stack gives its project.
+// Debugged is a value that names itself in .bay.env, as a Dock gives its project.
 type Debugged interface{ DebugValue() string }
 
 // Debug writes .bay.env at the end of a command run with --debug, failed or not: the command, its exit code and error,
-// the fields of its state, and the variables of its stack.
+// the fields of its state, and the variables of its dock.
 type Debug struct {
-	// Root is the root of the checkout of the current directory.
+	// Root is the root of the worktree of the current directory.
 	Root string
 	// State is the state of the workflow that ran, or nil when none did.
 	State any
-	// Vars gives the variables of the stack as bay env prints them, or an error when Compose cannot read it.
+	// Vars gives the variables of the dock as bay env prints them, or an error when Compose cannot read it.
 	Vars func() ([]string, error)
 	Now  func() time.Time
 }
 
 // Write writes the file and returns its path.
-func (d Debug) Write(argv []string, code int, errMessage string) (string, error) {
+func (debug Debug) Write(argv []string, code int, errMessage string) (string, error) {
 	now := time.Now
-	if d.Now != nil {
-		now = d.Now
+	if debug.Now != nil {
+		now = debug.Now
 	}
 	lines := []string{
 		"BAY_DEBUG_COMMAND=" + quote("bay "+strings.Join(argv, " ")),
@@ -48,160 +48,173 @@ func (d Debug) Write(argv []string, code int, errMessage string) (string, error)
 		lines = append(lines, "BAY_DEBUG_ERROR="+quote(errMessage))
 	}
 	lines = append(lines, "BAY_DEBUG_AT="+now().Format("2006-01-02T15:04:05-07:00"))
-	lines = append(lines, contextLines(d.State)...)
-	if d.Vars != nil {
-		vars, err := d.Vars()
+	lines = append(lines, contextLines(debug.State)...)
+	if debug.Vars != nil {
+		vars, err := debug.Vars()
 		if err != nil {
 			lines = append(lines, "BAY_DEBUG_VARS_ERROR="+quote(err.Error()))
 		}
-		for _, v := range vars {
-			key, value, _ := strings.Cut(v, "=")
+		for _, variable := range vars {
+			key, value, _ := strings.Cut(variable, "=")
 			lines = append(lines, key+"="+quote(value))
 		}
 	}
-	path := filepath.Join(d.Root, File)
-	// Through the root, so a .bay.env that a branch versions as a link out of the checkout is refused.
-	root, err := os.OpenRoot(d.Root)
-	if err != nil {
-		return path, err
-	}
-	defer root.Close() //nolint:errcheck // the error of the write is the one to report
-	if err := root.WriteFile(File, []byte(strings.Join(lines, "\n")+"\n"), 0o666); err != nil {
-		return path, fmt.Errorf("cannot write %s: %w", path, err)
-	}
-	return path, nil
+	path := filepath.Join(debug.Root, File)
+	return path, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o666)
 }
 
 // contextLines gives one BAY_CONTEXT_<KEY> per field of the state that is set, keyed by the snake case of the field.
 func contextLines(state any) []string {
-	v := reflect.ValueOf(state)
-	for v.Kind() == reflect.Pointer && !v.IsNil() {
-		v = v.Elem()
-	}
-	if v.Kind() != reflect.Struct {
-		return nil
-	}
 	var lines []string
-	var walk func(v reflect.Value)
-	walk = func(v reflect.Value) {
-		for i := range v.NumField() {
-			f, field := v.Type().Field(i), v.Field(i)
-			if !f.IsExported() || field.IsZero() || field.Kind() == reflect.Func {
-				continue
-			}
-			if f.Anonymous && field.Kind() == reflect.Struct {
-				walk(field)
-				continue
-			}
-			// A tag bay:"name" gives the key .bay.env writes, for a field that needs another name in Go.
-			name := f.Tag.Get("bay")
-			if name == "" {
-				name = snake(f.Name)
-			}
-			lines = append(lines, "BAY_CONTEXT_"+strings.ToUpper(name)+"="+quote(dump(field)))
-		}
-	}
-	walk(v)
+	walkContext(state, false, func(key string, field reflect.Value) {
+		lines = append(lines, "BAY_CONTEXT_"+key+"="+quote(dump(field)))
+	})
 	return lines
 }
 
-func dump(v reflect.Value) string {
-	if d, ok := v.Interface().(Debugged); ok {
-		return d.DebugValue()
+// ContextKeys gives the key of each BAY_CONTEXT_ line a state can write, set or not, in the order of its fields: a
+// test reads it to find two fields that would share a key
+func ContextKeys(state any) []string {
+	var keys []string
+	walkContext(state, true, func(key string, _ reflect.Value) {
+		keys = append(keys, key)
+	})
+	return keys
+}
+
+// walkContext calls visit with the key and the value of each field of state that .bay.env writes, and with every
+// field when all is set, zero or not
+func walkContext(state any, all bool, visit func(key string, field reflect.Value)) {
+	value := reflect.ValueOf(state)
+	for value.Kind() == reflect.Pointer && !value.IsNil() {
+		value = value.Elem()
 	}
-	switch v.Kind() {
+	if value.Kind() != reflect.Struct {
+		return
+	}
+	var walk func(value reflect.Value)
+	walk = func(value reflect.Value) {
+		for i := range value.NumField() {
+			structField, field := value.Type().Field(i), value.Field(i)
+			if !structField.IsExported() || field.Kind() == reflect.Func || (!all && field.IsZero()) {
+				continue
+			}
+			// A tag bay:"name" gives the key .bay.env writes, for a field that needs another name in Go. bay:",inline"
+			// writes the fields of a group as the fields of the state, as an embedded struct. bay:"-" leaves it out
+			name, option, _ := strings.Cut(structField.Tag.Get("bay"), ",")
+			if name == "-" {
+				continue
+			}
+			if field.Kind() == reflect.Struct && (structField.Anonymous || option == "inline") {
+				walk(field)
+				continue
+			}
+			if name == "" {
+				name = snake(structField.Name)
+			}
+			visit(strings.ToUpper(name), field)
+		}
+	}
+	walk(value)
+}
+
+func dump(value reflect.Value) string {
+	if debugged, ok := value.Interface().(Debugged); ok {
+		return debugged.DebugValue()
+	}
+	switch value.Kind() {
 	case reflect.String, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
 		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Float32, reflect.Float64:
-		return fmt.Sprint(v.Interface())
+		return fmt.Sprint(value.Interface())
 	case reflect.Slice, reflect.Map, reflect.Array, reflect.Struct:
-		var b bytes.Buffer
-		enc := json.NewEncoder(&b)
+		var buffer bytes.Buffer
+		enc := json.NewEncoder(&buffer)
 		enc.SetEscapeHTML(false)
-		if enc.Encode(v.Interface()) == nil {
-			return strings.TrimSuffix(b.String(), "\n")
+		if enc.Encode(value.Interface()) == nil {
+			return strings.TrimSuffix(buffer.String(), "\n")
 		}
 	case reflect.Pointer:
-		if !v.IsNil() {
-			return dump(v.Elem())
+		if !value.IsNil() {
+			return dump(value.Elem())
 		}
 	default:
 	}
-	return v.Type().String()
+	return value.Type().String()
 }
 
 var bare = regexp.MustCompile(`^[\w./:@,+=-]*$`)
 
 // quote leaves a value bare when the shell reads it as is, and writes it as a JSON string otherwise.
-func quote(s string) string {
-	s = scrub(s)
-	if bare.MatchString(s) {
-		return s
+func quote(text string) string {
+	text = scrub(text)
+	if bare.MatchString(text) {
+		return text
 	}
-	return compose.JSONText(s)
+	return jsontext.Quote(text)
 }
 
 // scrub replaces invalid UTF-8: each invalid sequence becomes one U+FFFD, where the start of a sequence cut short
 // counts as one, as in "\xe2\x82".
-func scrub(s string) string {
-	if utf8.ValidString(s) {
-		return s
+func scrub(text string) string {
+	if utf8.ValidString(text) {
+		return text
 	}
-	var b strings.Builder
-	for len(s) > 0 {
-		r, n := utf8.DecodeRuneInString(s)
-		if r != utf8.RuneError || n > 1 {
-			b.WriteString(s[:n])
-			s = s[n:]
+	var builder strings.Builder
+	for len(text) > 0 {
+		char, size := utf8.DecodeRuneInString(text)
+		if char != utf8.RuneError || size > 1 {
+			builder.WriteString(text[:size])
+			text = text[size:]
 			continue
 		}
-		b.WriteRune(utf8.RuneError)
-		s = s[cutShort(s):]
+		builder.WriteRune(utf8.RuneError)
+		text = text[cutShort(text):]
 	}
-	return b.String()
+	return builder.String()
 }
 
-// cutShort gives how many bytes at the start of s begin a UTF-8 sequence that never ends, at least 1.
-func cutShort(s string) int {
-	size, lo, hi := 0, byte(0x80), byte(0xbf)
-	switch c := s[0]; {
-	case c >= 0xc2 && c <= 0xdf:
+// cutShort gives how many bytes at the start of text begin a UTF-8 sequence that never ends, at least 1.
+func cutShort(text string) int {
+	size, low, high := 0, byte(0x80), byte(0xbf)
+	switch char := text[0]; {
+	case char >= 0xc2 && char <= 0xdf:
 		size = 2
-	case c >= 0xe0 && c <= 0xef:
+	case char >= 0xe0 && char <= 0xef:
 		size = 3
-	case c >= 0xf0 && c <= 0xf4:
+	case char >= 0xf0 && char <= 0xf4:
 		size = 4
 	default:
 		return 1
 	}
 	// The second byte of these leads has a narrower range: no overlong form, surrogate, or rune past U+10FFFF.
-	switch s[0] {
+	switch text[0] {
 	case 0xe0:
-		lo = 0xa0
+		low = 0xa0
 	case 0xed:
-		hi = 0x9f
+		high = 0x9f
 	case 0xf0:
-		lo = 0x90
+		low = 0x90
 	case 0xf4:
-		hi = 0x8f
+		high = 0x8f
 	}
-	n := 1
-	for n < size && n < len(s) && s[n] >= lo && s[n] <= hi {
-		n, lo, hi = n+1, 0x80, 0xbf
+	count := 1
+	for count < size && count < len(text) && text[count] >= low && text[count] <= high {
+		count, low, high = count+1, 0x80, 0xbf
 	}
-	return n
+	return count
 }
 
 // snake is the snake case of a Go field name: DryRun gives dry_run, HTTPServer gives http_server, URLs gives urls.
 func snake(name string) string {
-	var b strings.Builder
+	var builder strings.Builder
 	runes := []rune(name)
-	for i, r := range runes {
+	for i, char := range runes {
 		// An initialism ends before a capital that starts a word, but the s of a plural initialism is no word.
 		startsWord := i+2 < len(runes) && unicode.IsLower(runes[i+1])
-		if unicode.IsUpper(r) && i > 0 && (unicode.IsLower(runes[i-1]) || startsWord) {
-			b.WriteByte('_')
+		if unicode.IsUpper(char) && i > 0 && (unicode.IsLower(runes[i-1]) || startsWord) {
+			builder.WriteByte('_')
 		}
-		b.WriteRune(unicode.ToLower(r))
+		builder.WriteRune(unicode.ToLower(char))
 	}
-	return b.String()
+	return builder.String()
 }

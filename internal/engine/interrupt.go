@@ -20,8 +20,8 @@ func NewGroups() *Groups { return &Groups{pids: map[int]struct{}{}} }
 
 // start starts cmd in a group of its own, which an end of ctx interrupts as a whole. The group counts from the start on,
 // so no signal comes between the two. Without groups, cmd starts as any other.
-func (g *Groups) start(ctx context.Context, cmd *exec.Cmd) (func(), error) {
-	if g == nil {
+func (groups *Groups) start(ctx context.Context, cmd *exec.Cmd) (func(), error) {
+	if groups == nil {
 		return func() {}, cmd.Start()
 	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -29,17 +29,17 @@ func (g *Groups) start(ctx context.Context, cmd *exec.Cmd) (func(), error) {
 	// A graceful stop of Compose may take its 10s per container. Past that, or once a cancelled call ended, whatever is
 	// left of the group dies: a plugin that outlived the CLI, or a child that holds the pipe open.
 	cmd.WaitDelay = 30 * time.Second
-	g.mu.Lock()
-	defer g.mu.Unlock()
+	groups.mu.Lock()
+	defer groups.mu.Unlock()
 	if err := cmd.Start(); err != nil {
 		return func() {}, err
 	}
 	pid := cmd.Process.Pid
-	g.pids[pid] = struct{}{}
+	groups.pids[pid] = struct{}{}
 	return func() {
-		g.mu.Lock()
-		delete(g.pids, pid)
-		g.mu.Unlock()
+		groups.mu.Lock()
+		delete(groups.pids, pid)
+		groups.mu.Unlock()
 		if ctx.Err() != nil {
 			syscall.Kill(-pid, syscall.SIGKILL) //nolint:errcheck // a group with nothing left is gone already
 		}
@@ -47,14 +47,14 @@ func (g *Groups) start(ctx context.Context, cmd *exec.Cmd) (func(), error) {
 }
 
 // Signal sends sig to each group that runs, and says whether one ran.
-func (g *Groups) Signal(sig syscall.Signal) bool {
-	if g == nil {
+func (groups *Groups) Signal(sig syscall.Signal) bool {
+	if groups == nil {
 		return false
 	}
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	for pid := range g.pids {
+	groups.mu.Lock()
+	defer groups.mu.Unlock()
+	for pid := range groups.pids {
 		syscall.Kill(-pid, sig) //nolint:errcheck // a group that ended has nothing left to signal
 	}
-	return len(g.pids) > 0
+	return len(groups.pids) > 0
 }

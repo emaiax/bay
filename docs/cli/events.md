@@ -1,8 +1,8 @@
 # bay events
 
-`bay events [<branch> | <dock>] [--since <time>] [--until <time>]` prints what Docker did to the containers, volumes and networks of a checkout, one line per event. Behavior: `docs/spec/commands.md`, section `bay events`.
+`bay events [<branch> | <dock>] [--since <time>] [--until <time>]` prints what Docker did to the containers, volumes and networks of a worktree, one line per event. Behavior: `docs/spec/commands.md`, section `bay events`.
 
-It runs no workflow and no step: one `docker events` call, which gives every container, volume and network event of the host, and bay keeps those of the project of the checkout.
+It runs no workflow and no step: one `docker events` call, which gives every container, volume and network event of the host, and bay keeps those of the project of the worktree.
 
 ## Example with orbit
 
@@ -13,17 +13,14 @@ The 30 seconds of a worktree up to right after `bay stop feat/warp-drive`. They 
 ```console
 $ bay events feat/warp-drive --since 30s --until 0s
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-sol-1  signal 15
-2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_default
 2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_bay
+2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_default
 2026-11-24 10:00:00  container  stop           orbit-feat-warp-drive-sol-1
 2026-11-24 10:00:00  container  die            orbit-feat-warp-drive-sol-1  exit 143
-2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-relay-1  signal 15
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-bridge-1  signal 15
+2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-relay-1  signal 15
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-portal-1  signal 15
 2026-11-24 10:00:00  container  kill           orbit-feat-warp-drive-courier-1  signal 15
-2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_bay
-2026-11-24 10:00:00  network    disconnect     orbit-feat-warp-drive_default
-2026-11-24 10:00:00  container  stop           orbit-feat-warp-drive-relay-1
 ...
 ```
 

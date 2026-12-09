@@ -4,7 +4,7 @@ With `db` in mode `fresh`, so the worktree runs its own six databases, and `db_d
 
 {{ example "bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes" composeLines }}
 
-{{ exitCode "bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes" }} The `...` stand for the lines of `docker compose`. `db/uplink.sh`, the `after` of `db_data` in mode `copy`, starts the copied databases and points each colony at the upstream of this project: one `ALTER SUBSCRIPTION` per colony. The `after` of `db` in mode `fresh` then starts `terra` and runs `just migrate`. The URLs and the hint come after the start: the `report` of `internal/cli/lifecycle.go` prints them once the workflow returns. The databases have URLs here, since the worktree runs them.
+{{ exitCode "bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes" }} `db/uplink.sh`, the `after` of `db_data` in mode `copy`, starts the copied databases and points each colony at the upstream of this project: one `ALTER SUBSCRIPTION` per colony. The `after` of `db` in mode `fresh` then starts `terra` and runs `just migrate`. The URLs come after the start: the `report` of `internal/cli/lifecycle.go` prints them once the workflow returns. The databases have URLs here, since the worktree runs them.
 
 With `--dry-run`, the plan of `bay dock` comes first, as in `dock.md`. The last lines:
 

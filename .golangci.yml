@@ -11,6 +11,7 @@ linters:
     - makezero
     - nilerr
     - nolintlint
+    - varnamelen
   settings:
     exhaustive:
       default-signifies-exhaustive: true
@@ -26,6 +27,20 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+    varnamelen:
+      # Every name says what it holds, with the exceptions docs/go.md lists in "Files and types". A max-distance of 0
+      # falls back to the default of 5, so 1 is the strictest.
+      max-distance: 1
+      check-receiver: true
+      check-return: true
+      ignore-decls:
+        - ctx context.Context
+        - err error
+        - ok bool
+        - t *testing.T
+        - b *testing.B
+        - i int
+        - j int
     staticcheck:
       # The default set, including ST1005 for errors.New and fmt.Errorf; CLI UX sentences use bay.Error.
       checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022"]

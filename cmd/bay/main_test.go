@@ -21,7 +21,7 @@ func TestWidthReadsColumns(t *testing.T) {
 }
 
 func TestTagOfKeepsOnlyATag(t *testing.T) {
-	for v, want := range map[string]string{
+	for version, want := range map[string]string{
 		"v0.1.0":                               "v0.1.0",
 		"v0.1.0-rc.1":                          "v0.1.0-rc.1",
 		"(devel)":                              "",
@@ -31,8 +31,8 @@ func TestTagOfKeepsOnlyATag(t *testing.T) {
 		"v0.1.1-0.20261126120000-0123456789ab+dirty": "",
 		"v0.1.0+dirty": "",
 	} {
-		if got := tagOf(v); got != want {
-			t.Errorf("tagOf(%q) = %q, want %q", v, got, want)
+		if got := tagOf(version); got != want {
+			t.Errorf("tagOf(%q) = %q, want %q", version, got, want)
 		}
 	}
 }
@@ -50,17 +50,17 @@ func TestEscalate(t *testing.T) {
 		{"SIGTERM then Ctrl-C", []os.Signal{syscall.SIGTERM, os.Interrupt}, true, 130},
 		{"hang-up", []os.Signal{syscall.SIGHUP}, false, 129},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			signals := make(chan os.Signal, len(tc.signals))
-			for _, s := range tc.signals {
-				signals <- s
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			signals := make(chan os.Signal, len(test.signals))
+			for _, signal := range test.signals {
+				signals <- signal
 			}
 			close(signals)
 			stopped, code := false, -1
-			escalate(signals, func() { stopped = true }, engine.NewGroups(), func(c int) { code = c })
-			if stopped != tc.stopped || code != tc.code {
-				t.Errorf("stopped %v, exit %d, want %v, %d", stopped, code, tc.stopped, tc.code)
+			escalate(signals, func() { stopped = true }, engine.NewGroups(), func(exitCode int) { code = exitCode })
+			if stopped != test.stopped || code != test.code {
+				t.Errorf("stopped %v, exit %d, want %v, %d", stopped, code, test.stopped, test.code)
 			}
 		})
 	}

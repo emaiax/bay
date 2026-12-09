@@ -7,4 +7,4 @@ Options:
   [--quiet], [--no-quiet], [--skip-quiet]        # Log only errors, in place of verbosity
   [--debug], [--no-debug], [--skip-debug]        # Log as --verbose with the level of each line, and write .bay.env
 
-Print the variables of the checkout
+Print the variables of the worktree

@@ -5,9 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os/exec"
 	"strings"
 	"time"
 )
@@ -21,10 +19,10 @@ type Event struct {
 	Attributes   map[string]string
 }
 
-// Events gives each event of the containers, volumes and networks to fn as docker reports it, until ctx ends, fn
-// fails or, with until set, the window ends. since and until take what docker events takes: a time, or a duration back
-// from now.
-func (d Docker) Events(ctx context.Context, since, until string, fn func(Event) error) error {
+// Events gives each event of the containers, volumes and networks to handle as docker reports it, until ctx ends,
+// handle fails or, with until set, the window ends. since and until take what docker events takes: a time, or a
+// duration back from now.
+func (docker Docker) Events(ctx context.Context, since, until string, handle func(Event) error) error {
 	args := []string{"events", "--format", "{{json .}}", "--filter", "type=container", "--filter", "type=volume",
 		"--filter", "type=network"}
 	if since != "" {
@@ -33,25 +31,21 @@ func (d Docker) Events(ctx context.Context, since, until string, fn func(Event) 
 	if until != "" {
 		args = append(args, "--until", until)
 	}
-	if d.log != nil {
-		d.log.Debug("docker " + strings.Join(args, " ") + " (in " + d.cwd + ")")
-	}
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	cmd := exec.CommandContext(ctx, "docker", args...)
-	cmd.Dir = d.cwd
+	cmd, err := docker.command(ctx, "", nil, args...)
+	if err != nil {
+		return err
+	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
 	}
-	forget, err := d.groups.start(ctx, cmd)
+	forget, err := docker.groups.start(ctx, cmd)
 	if err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return errors.New("docker not found in PATH")
-		}
-		return err
+		return started(err)
 	}
 	defer forget()
 	// A Reader, not a Scanner: a line past the buffer of a Scanner would stop the reads and leave docker blocked.
@@ -59,8 +53,8 @@ func (d Docker) Events(ctx context.Context, since, until string, fn func(Event) 
 	var failed error
 	for failed == nil {
 		line, readErr := reader.ReadBytes('\n')
-		if e, ok := parseEvent(line); ok {
-			if failed = fn(e); failed != nil {
+		if event, ok := parseEvent(line); ok {
+			if failed = handle(event); failed != nil {
 				stop()
 			}
 		}

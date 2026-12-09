@@ -10,38 +10,38 @@ import (
 	"unicode"
 )
 
-// runExec replaces bay with the command after --, in the checkout and with its variables. It returns only when the
+// runExec replaces bay with the command after --, in the worktree and with its variables. It returns only when the
 // command cannot start.
-func runExec(r *runner, ctx context.Context, opts *options, args []string) error {
-	stack, err := r.stack(ctx, opts, args)
+func runExec(runner *runner, ctx context.Context, opts *options, args []string) error {
+	cargo, err := runner.cargo(ctx, opts, args)
 	if err != nil {
 		return err
 	}
-	vars, err := stack.Vars(ctx)
+	vars, err := cargo.Vars(ctx)
 	if err != nil {
 		return err
 	}
-	environ := stack.Environ(vars)
+	environ := cargo.Environ(vars)
 	pathVar := ""
-	for _, kv := range environ {
-		if v, ok := strings.CutPrefix(kv, "PATH="); ok {
-			pathVar = v
+	for _, entry := range environ {
+		if value, ok := strings.CutPrefix(entry, "PATH="); ok {
+			pathVar = value
 		}
 	}
-	argv := execArgv(r.command)
+	argv := execArgv(runner.command)
 	if len(argv) == 0 {
-		return errors.New(r.command[0] + ": " + strerror(syscall.ENOENT) + " - ")
+		return errors.New(runner.command[0] + ": " + strerror(syscall.ENOENT) + " - ")
 	}
-	replace := r.deps.Exec
+	replace := runner.deps.Exec
 	if replace == nil {
 		replace = execIn
 	}
 	path, err := lookPath(argv[0], pathVar)
 	if err == nil {
-		err = replace(path, argv, environ, stack.Path())
+		err = replace(path, argv, environ, cargo.Dock.Path)
 		// As execvp: a file with no #! line runs with sh.
 		if errors.Is(err, syscall.ENOEXEC) {
-			err = replace("/bin/sh", append([]string{"sh", path}, argv[1:]...), environ, stack.Path())
+			err = replace("/bin/sh", append([]string{"sh", path}, argv[1:]...), environ, cargo.Dock.Path)
 		}
 	}
 	// The error names the directory for a failed chdir, the whole string for the shell form, else the program.
@@ -50,11 +50,11 @@ func runExec(r *runner, ctx context.Context, opts *options, args []string) error
 	switch {
 	case errors.As(err, &pathErr) && pathErr.Op == "chdir":
 		name = pathErr.Path
-	case len(r.command) == 1 && argv[0] == "/bin/sh":
-		name = r.command[0]
+	case len(runner.command) == 1 && argv[0] == "/bin/sh":
+		name = runner.command[0]
 	}
 	if errno, ok := errors.AsType[syscall.Errno](err); ok {
-		return errors.New(r.command[0] + ": " + strerror(errno) + " - " + name)
+		return errors.New(runner.command[0] + ": " + strerror(errno) + " - " + name)
 	}
 	return err
 }
@@ -86,9 +86,9 @@ func lookPath(name, path string) (string, error) {
 
 // strerror is the message of errno as C gives it, with a capital: No such file or directory.
 func strerror(errno syscall.Errno) string {
-	s := []rune(errno.Error())
-	s[0] = unicode.ToUpper(s[0])
-	return string(s)
+	message := []rune(errno.Error())
+	message[0] = unicode.ToUpper(message[0])
+	return string(message)
 }
 
 // shellMeta and shellWords decide that a single string runs with /bin/sh: it holds a metacharacter or starts with
@@ -105,7 +105,7 @@ func execArgv(command []string) []string {
 	if len(command) != 1 {
 		return command
 	}
-	words := strings.FieldsFunc(command[0], func(r rune) bool { return r == ' ' || r == '\t' })
+	words := strings.FieldsFunc(command[0], func(char rune) bool { return char == ' ' || char == '\t' })
 	if len(words) == 0 {
 		return nil
 	}

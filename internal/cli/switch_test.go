@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/emaiax/bay/internal/worktree"
+	"github.com/emaiax/bay/internal/bay"
+	"github.com/emaiax/bay/internal/git"
 )
 
 // shopWithUndocked is shop with a second worktree, feat/y, that has no state file.
@@ -22,7 +23,7 @@ func shopWithUndocked(t *testing.T) (main, docked, undocked string) {
 	return main, docked, undocked
 }
 
-func TestSwitchPrintsThePathOfACheckout(t *testing.T) {
+func TestSwitchPrintsThePathOfAWorktree(t *testing.T) {
 	main, docked, undocked := shopWithUndocked(t)
 	type result struct {
 		code     int
@@ -41,11 +42,11 @@ func TestSwitchPrintsThePathOfACheckout(t *testing.T) {
 		{"no argument and no terminal", []string{"switch"},
 			result{2, "", "bay: bay switch needs a branch or a dock when stdin is not a terminal\n"}},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			code, out, errOut := runShop(t, main, shopFake(), tc.args...)
-			if got := (result{code, out, errOut}); got != tc.want {
-				t.Errorf("bay %v = %+v, want %+v", tc.args, got, tc.want)
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			code, out, errOut := runShop(t, main, shopFake(), test.args...)
+			if got := (result{code, out, errOut}); got != test.want {
+				t.Errorf("bay %v = %+v, want %+v", test.args, got, test.want)
 			}
 		})
 	}
@@ -57,7 +58,7 @@ func TestSwitchPrintsThePathOfACheckout(t *testing.T) {
 // The menu lists main and the docked worktrees, and with --all the undocked ones after them, as bay ls sorts them.
 func TestSwitchChoices(t *testing.T) {
 	main, docked, undocked := shopWithUndocked(t)
-	cs := worktree.Repo{Main: main}.Checkouts()
+	repo := bay.Repo{Repo: git.Repo{MainPath: main}}
 	home := main
 	cases := []struct {
 		name  string
@@ -67,21 +68,21 @@ func TestSwitchChoices(t *testing.T) {
 		{"docked only", false, []string{main, docked}},
 		{"every worktree", true, []string{main, docked, undocked}},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			labels, paths, err := switchChoices(t.Context(), cs, tc.all, &home)
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			labels, paths, err := switchChoices(t.Context(), repo, test.all, &home)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Equal(paths, tc.paths) {
-				t.Errorf("paths %v, want %v", paths, tc.paths)
+			if !slices.Equal(paths, test.paths) {
+				t.Errorf("paths %v, want %v", paths, test.paths)
 			}
 			if len(labels) != len(paths) || !strings.HasPrefix(labels[0], "main    main (main)    ~") {
 				t.Errorf("labels %q", labels)
 			}
 		})
 	}
-	labels, _, err := switchChoices(t.Context(), cs, true, &home)
+	labels, _, err := switchChoices(t.Context(), repo, true, &home)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +190,7 @@ func TestShellInitFunctionLeavesARemovedWorktree(t *testing.T) {
 	}
 }
 
-// An empty branch names the checkout of cwd, as for every command, never a detached worktree with no branch.
+// An empty branch names the worktree of cwd, as for every command, never a detached worktree with no branch.
 func TestSwitchEmptyArgumentIsNotADetachedWorktree(t *testing.T) {
 	main, _, undocked := shopWithUndocked(t)
 	if out, err := exec.Command("git", "-C", main, "worktree", "add", "-q", "--detach", filepath.Join(main, ".worktrees", "probe")).CombinedOutput(); err != nil {

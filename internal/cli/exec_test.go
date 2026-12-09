@@ -21,9 +21,9 @@ func TestExecArgv(t *testing.T) {
 		{[]string{"printf %s:\f a"}, []string{"printf", "%s:\f", "a"}},
 		{[]string{"  "}, nil},
 	}
-	for _, tc := range cases {
-		if got := execArgv(tc.in); !slices.Equal(got, tc.want) {
-			t.Errorf("execArgv(%q) = %q, want %q", tc.in, got, tc.want)
+	for _, test := range cases {
+		if got := execArgv(test.in); !slices.Equal(got, test.want) {
+			t.Errorf("execArgv(%q) = %q, want %q", test.in, got, test.want)
 		}
 	}
 }

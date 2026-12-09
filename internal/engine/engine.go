@@ -7,26 +7,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/emaiax/bay/internal/compose"
+	"github.com/emaiax/bay/internal/engine/compose/parser"
 )
 
 // Engine is every call bay makes to the container tool, by group. A new call goes here first.
 type Engine interface {
 	// ComposeConfig reads the config of a project in dir. file, when set, is the one Compose file to read, which
 	// leaves out the override Compose would add by itself. It runs without the variables of unset, as up does.
-	ComposeConfig(ctx context.Context, project, dir, file string, unset []string) (compose.Compose, error)
+	ComposeConfig(ctx context.Context, project, dir, file string, unset []string) (parser.Compose, error)
 	// PlainComposeConfig reads dir as a user runs Compose there: the project comes from the files.
-	PlainComposeConfig(ctx context.Context, dir string) (compose.Compose, error)
+	PlainComposeConfig(ctx context.Context, dir string) (parser.Compose, error)
 
 	// Containers gives every container of every Compose project, by project, in one call.
 	Containers(ctx context.Context) (map[string][]Container, error)
 	// ContainerStates gives each container of a project, running or not, sorted.
 	ContainerStates(ctx context.Context, project string) ([]ContainerState, error)
-	// ContainerCount counts the containers of a project in one call: every one, or with up those compose stop stops,
+	// ContainerCount counts the containers of a project in one call: every one, or with running those compose stop stops,
 	// running, restarting or paused.
-	ContainerCount(ctx context.Context, project string, up bool) (int, error)
-	// Running gives the IDs of the running containers of one service of a project.
-	Running(ctx context.Context, project, service string) ([]string, error)
+	ContainerCount(ctx context.Context, project string, running bool) (int, error)
+	// RunningServices gives the names of the running containers of each service of a project, in one call.
+	RunningServices(ctx context.Context, project string) (map[string][]string, error)
 	// ProjectContainers gives the names of the containers of a project, running or not.
 	ProjectContainers(ctx context.Context, project string) ([]string, error)
 
@@ -48,7 +48,7 @@ type Engine interface {
 	// CreateVolume creates a volume with the labels of Compose, so Compose adopts it and down -v removes it.
 	CreateVolume(ctx context.Context, name, project, key string) error
 	// CopyVolume copies every file of one volume into another.
-	CopyVolume(ctx context.Context, from, to string) error
+	CopyVolume(ctx context.Context, from, into string) error
 
 	// CreateNetwork creates a network, false when it was there already.
 	CreateNetwork(ctx context.Context, network string) (bool, error)
@@ -72,9 +72,9 @@ type Engine interface {
 	// RemoveNetwork removes a network, false when it did not exist.
 	RemoveNetwork(ctx context.Context, network string) (bool, error)
 
-	// Events gives each event of the containers, volumes and networks to fn, from since until ctx ends, fn fails, or
-	// until.
-	Events(ctx context.Context, since, until string, fn func(Event) error) error
+	// Events gives each event of the containers, volumes and networks to handle, from since until ctx ends, handle
+	// fails, or until.
+	Events(ctx context.Context, since, until string, handle func(Event) error) error
 }
 
 type quietKey struct{}
@@ -123,18 +123,19 @@ type ComposeLine struct {
 }
 
 // String is the event as one line of text, for the end of the output an error keeps.
-func (e ComposeLine) String() string {
-	if e.ID == "" {
-		return e.Message
+func (line ComposeLine) String() string {
+	if line.ID == "" {
+		return line.Message
 	}
-	return strings.TrimSpace(e.ID + " " + e.Text + " " + e.Details)
+	return strings.TrimSpace(line.ID + " " + line.Text + " " + line.Details)
 }
 
-// For gives the engine of a name the config accepts, which runs each call in a process group of groups.
-func For(name string, log Logger, cwd string, groups *Groups) (Engine, error) {
+// For gives the engine of a name the config accepts, which runs each call in a process group of groups with env, the
+// environment of bay as KEY=value
+func For(name string, log Logger, cwd string, groups *Groups, env []string) (Engine, error) {
 	switch name {
 	case "docker":
-		return NewDocker(log, cwd).Grouped(groups), nil
+		return NewDocker(log, cwd).Grouped(groups).WithEnv(env), nil
 	case "podman":
 		return Podman{}, nil
 	}

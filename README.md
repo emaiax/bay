@@ -11,16 +11,24 @@ Review a PR, test a hotfix, or let coding agents work on separate branches at th
 
 ```console
 $ bay run feat/warp-drive
+cargo
+  ✓ resolve modes      12 items
+    · [copy] idp-users, dotenv, portal-local
+    · [share] tool-versions, bundle, db, infra, archive, survey
+    · [skip] db_data, archive_data, dashboards
+
 worktree
   ✓ create             worktree orbit-feat-warp-drive from origin/develop
     · checked out in ~/code/orbit/.worktrees/orbit-feat-warp-drive
-    · state file with dock 1 and the modes of 12 items
+
+dock
+  ✓ write state        feat/warp-drive docked at slot 1
 
 cargo
   ✓ rewrite files      bay block in 1 file
     · apps/sol/.env  :18080 -> :22486, 5 vars
 
-worktree
+dock
   ✓ write override     docker-compose.override.yml
 
 network
@@ -33,7 +41,7 @@ cargo
     ↳ docker network connect orbit-feat-warp-drive_bay archive  58ms
     ↳ docker network connect orbit-feat-warp-drive_bay customs  62ms
 
-containers
+container
   ✓ start              7 of 8 containers up. Exited: probe (0)
     ↳ docker compose up -d --wait  9.0s
       · sol              Healthy  8.1s
@@ -43,7 +51,7 @@ dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   portal  :8080   http://feat-warp-drive.orbit.localhost:22486
 
-done in 9.6s: worktree 0.4s, cargo 0.2s, network 41ms, containers 9.0s
+done in 9.6s: cargo 0.2s, worktree 0.2s, dock 0.2s, network 41ms, container 9.0s
 
 $ bay ls
   DOCK    BRANCH             HOST                               CONTAINERS
@@ -92,7 +100,7 @@ Generate a starter `.bay.yaml` from your existing `docker compose config`, start
 ```sh
 bay init                               # inspect compose config and write .bay.yaml
 bay run feat/my-branch                 # create worktree, shift ports, start containers
-bay undock feat/my-branch                     # remove the stack, and the worktree and branch bay dock created
+bay undock feat/my-branch              # remove the stack, and the worktree and branch bay dock created
 ```
 
 ### Shell integration (optional)
@@ -104,11 +112,11 @@ eval "$(bay shell-init zsh)"           # ~/.zshrc (also supports bash)
 bay shell-init fish | source           # ~/.config/fish/config.fish
 ```
 
-The Nix package installs these completions for zsh, bash and fish. Elsewhere, `bay completion zsh` (or `bash`, `fish`) prints them. Without `shell-init`, `bay switch` prints the checkout path instead of running `cd`. `bay switch --all` also lists worktrees without a dock.
+The Nix package installs these completions for zsh, bash and fish. Elsewhere, `bay completion zsh` (or `bash`, `fish`) prints them. Without `shell-init`, `bay switch` prints the worktree path instead of running `cd`. `bay switch --all` also lists worktrees without a dock.
 
 ## How it works
 
-Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset, and a generated `docker-compose.override.yml` so plain `docker compose` commands work inside any worktree.
+Each worktree gets a dock (`0` for `main`, `1..99` for worktrees), a port offset, and a generated `docker-compose.override.yml` so plain `docker compose` commands work inside any worktree.
 
 - **Git worktrees**: creates linked worktrees under `.worktrees/<project>-<branch>` (or adopts existing ones) so each branch stays in its own directory without stashing or switching branches.
 - **No port collisions**: shifts every published port by one offset per worktree (`hash` or `step`).
@@ -127,10 +135,10 @@ Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset
 | `bay dock <branch>`                     | Create worktree and Compose stack with containers stopped              | [`docs/cli/dock.md`](docs/cli/dock.md)             |
 | `bay run <branch>`                      | Create worktree, Compose stack, and start containers                   | [`docs/cli/run.md`](docs/cli/run.md)               |
 | `bay ls`                                | List `main` and worktrees by dock, host, and container status          | [`docs/cli/ls.md`](docs/cli/ls.md)                 |
-| `bay switch [dock]`                     | `cd` into a dock checkout, or pick one from an interactive menu        | [`docs/cli/switch.md`](docs/cli/switch.md)         |
-| `bay ps [branch]`                       | Inspect containers of a checkout                                       | [`docs/cli/ps.md`](docs/cli/ps.md)                 |
-| `bay events --since 1h`                 | Show Docker events for containers, volumes, and networks of a checkout | [`docs/cli/events.md`](docs/cli/events.md)         |
-| `bay print-urls [branch]`               | Print shifted URLs for a checkout                                      | [`docs/cli/print-urls.md`](docs/cli/print-urls.md) |
+| `bay switch [dock]`                     | `cd` into a worktree, or pick one from an interactive menu             | [`docs/cli/switch.md`](docs/cli/switch.md)         |
+| `bay ps [branch]`                       | Inspect containers of a worktree                                       | [`docs/cli/ps.md`](docs/cli/ps.md)                 |
+| `bay events --since 1h`                 | Show Docker events for containers, volumes, and networks of a worktree | [`docs/cli/events.md`](docs/cli/events.md)         |
+| `bay print-urls [branch]`               | Print shifted URLs for a worktree                                      | [`docs/cli/print-urls.md`](docs/cli/print-urls.md) |
 | `bay reset [branch]`                    | Rebuild a worktree stack from `.bay.yaml`, prompting for service modes | [`docs/cli/reset.md`](docs/cli/reset.md)           |
 | `bay stop [branch]`                     | Stop containers without removing them                                  | [`docs/cli/stop.md`](docs/cli/stop.md)             |
 | `bay undock <branch> --remove-worktree` | Remove stack, worktree, and branch, whoever created them               | [`docs/cli/undock.md`](docs/cli/undock.md)         |

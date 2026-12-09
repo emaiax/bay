@@ -15,15 +15,15 @@ type paint func(color, text string) string
 // plain is paint off a terminal.
 func plain(_, text string) string { return text }
 
-// URLs gives the lines of bay print-urls: a heading with the branch and the host, then one line per published TCP port
+// urls gives the lines of bay print-urls: a heading with the branch and the host, then one line per published TCP port
 // with the port of the container behind it. None when no port is published.
-func URLs(ctx context.Context, stack bay.Stack, ink paint) ([]string, error) {
-	links, err := stack.Links(ctx)
+func urls(ctx context.Context, cargo bay.Cargo, ink paint) ([]string, error) {
+	links, err := cargo.Links(ctx)
 	if err != nil || len(links) == 0 {
 		return nil, err
 	}
-	checkout := stack.Checkout
-	return urlLines(checkout.Branch, checkout.Main(), stack.Host(), links, ink), nil
+	dock := cargo.Dock
+	return urlLines(dock.Branch, dock.IsMain(), cargo.Host(), links, ink), nil
 }
 
 // urlLines gives the lines of URLs: dock: <branch>, host: <host>, the branch and the host strong, then each :port gray
@@ -34,18 +34,18 @@ func urlLines(branch string, main bool, host string, links []bay.Link, ink paint
 	}
 	lines := []string{ink(gray, "dock: ") + ink(bold, branch) + ink(gray, ", host: ") + ink(bold, host), ""}
 	width := 0
-	for _, l := range links {
-		width = max(width, utf8.RuneCountInString(l.Service))
+	for _, link := range links {
+		width = max(width, utf8.RuneCountInString(link.Service))
 	}
 	// The name of a service on its first port only.
-	for i, l := range links {
-		service := l.Service
-		if i > 0 && links[i-1].Service == l.Service {
+	for i, link := range links {
+		service := link.Service
+		if i > 0 && links[i-1].Service == link.Service {
 			service = ""
 		}
-		port := ":" + strconv.Itoa(l.Target)
+		port := ":" + strconv.Itoa(link.Target)
 		lines = append(lines, "  "+ljust(service, width)+"  "+ink(gray, port)+strings.Repeat(" ", max(0, 6-len(port)))+
-			"  "+ink(blue, l.URL))
+			"  "+ink(blue, link.URL))
 	}
 	return lines
 }

@@ -8,14 +8,15 @@ import (
 	"time"
 )
 
-// Nest gives where a tool that the step label runs writes: a line of process output per line in the tree, a line of the
-// step elsewhere. done prints a last line with no newline. It is nil under --quiet, for the tool to write as is.
-func (l *Log) Nest(label string) (io.Writer, func()) {
-	if !l.on("info") {
-		return nil, func() {}
+// Nest gives where a tool that the step label runs writes its output and its errors: one nested writer for both, a line
+// of process output per line in the tree, a line of the step elsewhere. done prints a last line with no newline. Under
+// --quiet they are the output and the error stream of bay, for the tool to write as is.
+func (log *Log) Nest(label string) (io.Writer, io.Writer, func()) {
+	if !log.on("info") {
+		return log.out, log.err, func() {}
 	}
-	w := &nested{log: l, label: label}
-	return w, w.flush
+	nested := &nested{log: log, label: label}
+	return nested, nested, nested.flush
 }
 
 // hook is the hook command that runs in the tree. wrote says it wrote: its line is on the screen and the live line off.
@@ -29,45 +30,45 @@ type hook struct {
 // line shows it until it writes, as a prompt does, then its line prints and the live line leaves the screen to the user.
 // One that wrote nothing gets its line with its time once it ends. Off a terminal it is a line of the step,
 // $ <item>: <command>, for a log read later to say whose command it was.
-func (l *Log) Command(label, item, text string) func() {
-	if !l.on("info") {
+func (log *Log) Command(label, item, text string) func() {
+	if !log.on("info") {
 		return func() {}
 	}
-	if !l.tree {
+	if !log.tree {
 		if item != "" {
 			text = item + ": " + text
 		}
 		phase, name := cutLabel(label)
-		l.Info(l.columns(phase, name, "$ "+text))
+		log.Info(log.columns(phase, name, "$ "+text))
 		return func() {}
 	}
-	h := &hook{text: text, start: l.now()}
+	hook := &hook{text: text, start: log.now()}
 	// A command can also ask on /dev/tty, as sudo does, where the log sees nothing: its step fails on a line of its own.
-	l.hook, l.typed = h, true
+	log.hook, log.typed = hook, true
 	now := time.Now()
-	l.living(func(lv *liveLine) { lv.call, lv.callSince = "↳ "+text, now })
+	log.living(func(live *liveLine) { live.call, live.callSince = "↳ "+text, now })
 	return func() {
-		took := l.now().Sub(h.start)
-		l.hook = nil
-		l.living(func(lv *liveLine) { lv.call = "" })
-		if h.wrote {
-			l.Resume()
+		took := log.now().Sub(hook.start)
+		log.hook = nil
+		log.living(func(live *liveLine) { live.call = "" })
+		if hook.wrote {
+			log.Resume()
 			return
 		}
-		l.tell(l.process(h.text, duration(took), timeColor(took)))
+		log.tell(log.process(hook.text, duration(took), timeColor(took)))
 	}
 }
 
 // wrote takes the first write of the hook command: its line prints, and the live line leaves the screen until it ends.
 // What a user types takes rows the log cannot count, so a failure of the step gets a line of its own.
-func (l *Log) wrote() {
-	h := l.hook
-	if h == nil || h.wrote {
+func (log *Log) wrote() {
+	hook := log.hook
+	if hook == nil || hook.wrote {
 		return
 	}
-	h.wrote, l.typed = true, true
-	l.Pause()
-	l.tell(l.process(h.text, "", ""))
+	hook.wrote, log.typed = true, true
+	log.Pause()
+	log.tell(log.process(hook.text, "", ""))
 }
 
 // stall is how long a line with no newline waits in the tree before it prints: a prompt waits for the user.
@@ -85,74 +86,74 @@ type nested struct {
 	timer *time.Timer
 }
 
-func (w *nested) Write(p []byte) (int, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
+func (nested *nested) Write(data []byte) (int, error) {
+	nested.mu.Lock()
+	defer nested.mu.Unlock()
 	// A write of blank lines prints nothing, so it leaves the live line and the time of the command as they are.
-	if w.log.tree && len(bytes.TrimSpace(p)) > 0 {
-		w.log.wrote()
+	if nested.log.tree && len(bytes.TrimSpace(data)) > 0 {
+		nested.log.wrote()
 	}
-	w.part = append(w.part, p...)
+	nested.part = append(nested.part, data...)
 	for {
-		i := bytes.IndexByte(w.part, '\n')
-		if i < 0 {
+		newline := bytes.IndexByte(nested.part, '\n')
+		if newline < 0 {
 			break
 		}
-		w.line(string(w.part[:i]))
-		w.part = w.part[i+1:]
+		nested.line(string(nested.part[:newline]))
+		nested.part = nested.part[newline+1:]
 	}
-	if w.timer != nil {
-		w.timer.Stop()
+	if nested.timer != nil {
+		nested.timer.Stop()
 	}
-	w.last = time.Now()
-	if w.log.tree && len(w.part) > 0 && bytes.IndexByte(w.part, '\r') < 0 {
-		w.timer = time.AfterFunc(stall, w.stalled)
+	nested.last = time.Now()
+	if nested.log.tree && len(nested.part) > 0 && bytes.IndexByte(nested.part, '\r') < 0 {
+		nested.timer = time.AfterFunc(stall, nested.stalled)
 	}
-	return len(p), nil
+	return len(data), nil
 }
 
 // stalled prints the part that waits for its newline, unless a write came since: the timer of an older write that
 // fired as a new one came finds it fresh.
-func (w *nested) stalled() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if time.Since(w.last) < stall || len(w.part) == 0 {
+func (nested *nested) stalled() {
+	nested.mu.Lock()
+	defer nested.mu.Unlock()
+	if time.Since(nested.last) < stall || len(nested.part) == 0 {
 		return
 	}
-	w.line(string(w.part))
-	w.part = nil
+	nested.line(string(nested.part))
+	nested.part = nil
 }
 
-func (w *nested) flush() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.timer != nil {
-		w.timer.Stop()
-		w.timer = nil
+func (nested *nested) flush() {
+	nested.mu.Lock()
+	defer nested.mu.Unlock()
+	if nested.timer != nil {
+		nested.timer.Stop()
+		nested.timer = nil
 	}
-	if len(w.part) > 0 {
-		w.line(string(w.part))
-		w.part = nil
+	if len(nested.part) > 0 {
+		nested.line(string(nested.part))
+		nested.part = nil
 	}
 }
 
 // line prints one line of the tool. A carriage return redraws a line on a terminal: only its last text stays. The
 // spaces at the end go, those at the start stay: they can be the indentation the tool means.
-func (w *nested) line(text string) {
-	l := w.log
+func (nested *nested) line(text string) {
+	log := nested.log
 	text = strings.TrimRight(text, "\r")
-	if i := strings.LastIndexByte(text, '\r'); i >= 0 {
-		text = text[i+1:]
+	if carriage := strings.LastIndexByte(text, '\r'); carriage >= 0 {
+		text = text[carriage+1:]
 	}
 	text = strings.TrimRight(text, " \t")
-	if !l.tree {
-		phase, name := cutLabel(w.label)
-		l.Info(strings.TrimRight(l.columns(phase, name, text), " "))
+	if !log.tree {
+		phase, name := cutLabel(nested.label)
+		log.Info(strings.TrimRight(log.columns(phase, name, text), " "))
 		return
 	}
 	// Gray, so the lines of bay stand out from what the tool says. A blank line of the tool takes no line of the tree.
 	if strings.TrimSpace(text) == "" {
 		return
 	}
-	l.tell(deeper + l.paint(l.out, green, "·", " ") + l.paint(l.out, gray, text, ""))
+	log.tell(deeper + log.paint(log.out, green, "·", " ") + log.paint(log.out, gray, text, ""))
 }

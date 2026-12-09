@@ -1,6 +1,6 @@
 # Config schema, version 1
 
-`schema/v1/config.json` is the JSON Schema of the config that bay reads, written by hand. `docs/spec/config.md` says what each key does. When the schema and bay disagree outside the table of `docs/spec/config.md`, `internal/config/contract_test.go` fails: fix the schema or bay in the same PR.
+`schema/v1/config.json` is the JSON Schema of the config that bay reads, written by hand. `docs/spec/config.md` says what each key does. When the schema and bay disagree outside the table of `docs/spec/config.md`, `internal/bay/config/contract_test.go` fails: fix the schema or bay in the same PR.
 
 To try it in an editor with the YAML language server, put this line at the top of a config:
 
@@ -15,14 +15,15 @@ To try it in an editor with the YAML language server, put this line at the top o
 | `version`        | `1`                                                                                                                          |
 | `project`        | A DNS label: the prefix of the Compose project and of the host                                                               |
 | `base`           | Base of each new branch, as `origin/<base>`. Default `origin/HEAD`                                                           |
-| `engine`         | `docker`, the default and the only one                                                                                       |
+| `engine`         | `docker`, the default, or `podman`, which the config accepts and every call refuses                                          |
 | `verbosity`      | `info`, the default, `error` or `debug`                                                                                      |
 | `ports`          | `offset`, `hash`, the default, or `step`, and `step`, a positive integer, 10 by default                                      |
+| `containers`     | `wait`, a boolean, `true` by default: whether `bay run` and `bay start` wait for the containers                              |
 | `cargo.files`    | Items with modes `share` (link) and `copy`. A copy with `dotenv: true` is a dotenv file filled for the worktree, with `vars` |
 | `cargo.volumes`  | Items with modes `share`, `copy` and `fresh`                                                                                 |
 | `cargo.services` | Items with modes `share`, `fresh` and `skip`                                                                                 |
 
-An item of `cargo.files`, `cargo.volumes` or `cargo.services` has `mode`, and optionally `name`, one string, or `names`, a list of items that change together, plus `ask`, `before` and `after`. With neither name nor names, the id is the name. `before` and `after` map each mode the item can get to its commands. A file may also have `dotenv: true`, with mode `copy` and no `ask`, and then `vars` and `host`. `mode` is what `--yes` takes, and must be in `ask` when `ask` is set. A `name` in `cargo.files` is a file or a glob, never a directory: `priv/localize/**/*`, not `priv/localize`.
+An item of `cargo.files`, `cargo.volumes` or `cargo.services` has `mode`, and optionally `name`, one string, or `names`, a list of items that change together, plus `ask`, `before` and `after`. With neither name nor names, the id is the name. `before` and `after` map to commands each mode the item can get, plus `dock` and `undock`. A file may also have `dotenv: true`, with mode `copy` and no `ask`, and then `vars` and `host`. `mode` is what `--yes` takes, and must be in `ask` when `ask` is set. A `name` in `cargo.files` is a file or a glob, never a directory: `priv/localize/**/*`, not `priv/localize`. It may also be a `source` and `target` pair of single files, with no glob.
 
 ## What only bay checks
 
@@ -37,4 +38,4 @@ A schema validates one value at a time, so bay still checks:
 
 ## Examples
 
-`docs/spec/examples.md` has two whole configs, and the README shows `scenario/orbit/.bay.yaml`. `internal/config/contract_test.go` checks each of them against this schema.
+`docs/spec/examples.md` has two whole configs and `README.md` at the repo root has one. `internal/bay/config/contract_test.go` checks each of them, `.bay.yaml` of this repo and `scenario/orbit/.bay.yaml` against this schema.

@@ -25,7 +25,7 @@ With `--keep-volumes`, a change that needs data stops before anything is written
 
 {{ exitCode "bay reset feat/warp-drive --keep-volumes --inherit bundle=copy --yes" }}
 
-Without `--keep-volumes`, the same change passes: bay takes the stack down as `bay undock` does, keeping the checkout, then runs `bay dock` on it with the dock it had:
+Without `--keep-volumes`, the same change passes: bay takes the stack down as `bay undock` does, keeping the worktree, then runs `bay dock` on it with the dock it had:
 
 {{ example "bay reset feat/warp-drive --inherit bundle=copy --yes" }}
 

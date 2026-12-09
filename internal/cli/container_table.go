@@ -1,17 +1,17 @@
 package cli
 
-import "github.com/emaiax/bay/internal/bay"
+import "github.com/emaiax/bay/internal/workflow/run"
 
-// ContainerTable gives the table of bay ps: one row per container, with ", out of memory" after the status of one
+// containerTable gives the table of bay ps: one row per container, with ", out of memory" after the status of one
 // the kernel killed for memory.
-func ContainerTable(containers []bay.Container) []string {
+func containerTable(containers []run.Container) []string {
 	rows := [][]string{{"SERVICE", "PROJECT", "STATE", "STATUS"}}
-	for _, c := range containers {
-		status := c.Status
-		if c.OOM {
+	for _, container := range containers {
+		status := container.Status
+		if container.OOM {
 			status += ", out of memory"
 		}
-		rows = append(rows, []string{c.Service, c.Project, c.State, status})
+		rows = append(rows, []string{container.Service, container.Project, container.State, status})
 	}
-	return Table(rows)
+	return alignRows(rows)
 }

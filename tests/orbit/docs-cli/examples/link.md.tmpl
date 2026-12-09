@@ -4,4 +4,4 @@ After `bay start feat/warp-drive`, with every service of main still on the netwo
 
 {{ example "bay link feat/warp-drive" }}
 
-{{ exitCode "bay link feat/warp-drive" }} Run it after a `docker compose up` in main, or in the dock an item shares from, recreates a service in mode `share`, such as `terra`: the line then reads `connected terra to orbit-feat-warp-drive_bay`.
+{{ exitCode "bay link feat/warp-drive" }} Run it after a `docker compose up` in main, or in the dock an item shares from, recreates a service in mode `share`, such as `terra`: its line `docker network connect orbit-feat-warp-drive_bay terra` then ends with its time instead of `already connected`.

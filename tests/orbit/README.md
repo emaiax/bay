@@ -1,6 +1,6 @@
 # orbit tests
 
-This directory runs `bay` against the real orbit stack of `scenario/orbit/`, with Docker. `smoke/` checks that the stack and `bay` on it work, and fails on the first group that does not. `docs-cli/` records the "Example with orbit" section of each file of `docs/cli/`. Neither is part of `go test`: they start dozens of containers and take minutes. Both run `bin/bay`, the `bay` binary built for the host by `just bin`, on the host. `just bin` and the code it builds land in Milestone 1 (#2), so neither runs before then.
+This directory runs `bay` against the real orbit stack of `scenario/orbit/`, with Docker. `smoke/` checks that the stack and `bay` on it work, and fails on the first group that does not. `docs-cli/` records the "Example with orbit" section of each file of `docs/cli/`. Neither is part of `go test`: they start dozens of containers and take minutes. Both run `bin/bay`, the `bay` binary built for the host by `just bin`, on the host.
 
 A PR does not run either one: its gate is `just check`. Run the smoke when asked and before a release, and after a change to `scenario/orbit/` or to a command that touches Docker. Run the recorder on the same occasions: until then `docs/cli/` holds the hand-edited outputs, and a real run wins.
 
@@ -26,7 +26,7 @@ Run one or more groups by name: `just orbit-smoke lua reset`. Add `--verbose` to
 
 ## Recorder of docs/cli
 
-Run `just orbit-docs`. It asks first, because it runs `just orbit-reset`. Then it runs the three scripts below into logs in a temporary directory, and `docs-cli/write.go`, run with Go in the dev container, replaces the "Example with orbit" section of each `docs/cli/<command>.md` with `docs-cli/examples/<command>.md.tmpl`, rendered with the output of the logs. Expected: `docs-cli: <script>` for each script, `wrote <command>` for each file, then the path of the logs. Run `just orbit-docs --verbose` to also see the resets, the scripts as they run, and the output they hide. Without it, the resets go to `orbit-reset.log` beside the logs.
+Run `just orbit-docs`. It runs `just --yes orbit-reset` without asking, which removes every orbit stack, then it runs the three scripts below into logs in a temporary directory, and `docs-cli/write.go`, run with Go in the dev container, replaces the "Example with orbit" section of each `docs/cli/<command>.md` with `docs-cli/examples/<command>.md.tmpl`, rendered with the output of the logs. Expected: `docs-cli: <script>` for each script, `wrote <command>` for each file, then the path of the logs. Run `just orbit-docs --verbose` to also see the resets, the scripts as they run, and the output they hide. Without it, the resets go to `orbit-reset.log` beside the logs.
 
 | Script                           | Runs                                                                                                                         |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
