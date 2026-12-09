@@ -21,7 +21,6 @@ With `--yes`:
 $ bay prune --yes
 feat/colony-ship
   0.1s  cargo      run before undock  skip: no before command
-  0.1s  containers remove             orbit-feat-colony-ship
   0.1s  compose    portal             Stopped
   0.1s  compose    proxima-outpost    Stopped
   0.1s  compose    portal             Removed
@@ -61,7 +60,8 @@ feat/colony-ship
   0.1s  compose    terra              Stopped
   0.1s  compose    terra              Removed
   0.1s  compose    network default    Removed
-  0.1s  docker     compose down       orbit-feat-colony-ship  50ms
+  0.1s  docker     compose down       --remove-orphans  50ms
+  0.1s  containers remove             19 containers of orbit-feat-colony-ship
   0.1s  docker     volume rm          orbit-feat-colony-ship_archive_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_barnard_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_gliese_data  50ms
@@ -73,7 +73,7 @@ feat/colony-ship
   0.1s  docker     volume rm          orbit-feat-colony-ship_survey_south_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_terra_data  50ms
   0.1s  docker     volume rm          orbit-feat-colony-ship_trappist_data  50ms
-  0.1s  cargo      drop volumes       drop 11 volumes of the dock
+  0.1s  cargo      drop volumes       11 volumes of the dock
   0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-archive-1  50ms
   0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-cartographer-1  50ms
   0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-comms-1  50ms
@@ -84,12 +84,15 @@ feat/colony-ship
   0.1s  docker     network rm         orbit-feat-colony-ship_bay  50ms
   0.1s  network    remove             orbit-feat-colony-ship_bay
   0.1s  cargo      run after undock   skip: no after command
-  0.1s  worktree   release            ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship: removed the state file and docker-compose.override.yml
+  0.1s  worktree   release            state file and override of orbit-feat-colony-ship
+  0.1s  worktree   release            ~/code/bay/scenario/orbit/.git/worktrees/orbit-feat-colony-ship/bay
+  0.1s  worktree   release            docker-compose.override.yml
+  0.1s  worktree   remove             worktree orbit-feat-colony-ship
   0.1s  worktree   remove             ~/code/bay/scenario/orbit/.worktrees/orbit-feat-colony-ship
   0.1s  worktree   remove             Deleted branch feat/colony-ship (was 1a2b3c4).
 ```
 
-Exit code: 0. It runs `bay undock --worktree` on each branch. `feat/colony-ship` ran `db` in mode `fresh`, so the volumes of its six databases go with it.
+Exit code: 0. It runs `bay undock --remove-worktree` on each branch. `feat/colony-ship` ran `db` in mode `fresh`, so the volumes of its six databases go with it. As with `bay undock`, a shell inside a worktree prune removed goes to main through the function of `bay shell-init`, or gets the warning `the shell is in the worktree bay removed. Run cd <main>`.
 
 ## Entry
 

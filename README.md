@@ -12,12 +12,13 @@ Review a PR, test a hotfix, or let coding agents work on separate branches at th
 ```console
 $ bay run feat/warp-drive
 worktree
-  ✓ create             origin/develop -> orbit-feat-warp-drive
-    ~/code/orbit/.worktrees/orbit-feat-warp-drive
+  ✓ create             worktree orbit-feat-warp-drive from origin/develop
+    · checked out in ~/code/orbit/.worktrees/orbit-feat-warp-drive
+    · state file with dock 1 and the modes of 12 items
 
 cargo
-  ✓ rewrite files      apps/sol/.env: bay block, 1 port moved, 5 vars set
-      localhost:18080 -> localhost:22486
+  ✓ rewrite files      bay block in 1 file
+    · apps/sol/.env  :18080 -> :22486, 5 vars
 
 worktree
   ✓ write override     docker-compose.override.yml
@@ -27,24 +28,20 @@ network
     ↳ docker network create orbit-feat-warp-drive_bay  41ms
 
 cargo
-  ✓ connect services   connect dock orbit-feat-warp-drive_bay to main
+  ✓ connect services   dock orbit-feat-warp-drive_bay to 18 services of main
     ↳ docker network connect orbit-feat-warp-drive_bay terra  60ms
     ↳ docker network connect orbit-feat-warp-drive_bay archive  58ms
     ↳ docker network connect orbit-feat-warp-drive_bay customs  62ms
 
 containers
-  ✓ start              docker compose up -d --wait, this can take minutes
-    ↳ docker compose up orbit-feat-warp-drive  9.0s
-      │ ✔ sol              Healthy  8.1s
-      │ ✔ probe            Exited
-      │
-      │ => 7 of 8 containers up in 9s. Exited: probe (0)
+  ✓ start              7 of 8 containers up. Exited: probe (0)
+    ↳ docker compose up -d --wait  9.0s
+      · sol              Healthy  8.1s
+      · probe            Exited
 
-feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
+dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   portal  :8080   http://feat-warp-drive.orbit.localhost:22486
-
-Variables: bay env feat/warp-drive
 
 done in 9.6s: worktree 0.4s, cargo 0.2s, network 41ms, containers 9.0s
 
@@ -58,13 +55,13 @@ $ bay ls
 
 Running `COMPOSE_PROJECT_NAME=branch docker compose up` in a second worktree fails as soon as two stacks publish the same port, read ignored `.env` files, or duplicate gigabytes of databases and caches.
 
-| Problem                    | Plain `git worktree` + `docker compose`                  | `bay`                                                                     |
-| -------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Port collisions            | Manual edits to compose files or `.env` on every branch  | Deterministic port offset per worktree (`hash` or `step`)                 |
-| Heavy databases and caches | Duplicate every container and volume, or wire by hand    | Per-service `share`, `fresh`, or `skip` modes over a dedicated network    |
-| Ignored `.env` files       | Copy manually and fix `localhost:<port>` references      | Copies files, rewrites shifted ports, exports `BAY_HOST` and `BAY_PORT_*` |
-| Daily Compose workflow     | Wrapper scripts or custom flags for every command        | Generates `docker-compose.override.yml` so plain `docker compose` works   |
-| Cleanup                    | Orphaned containers, networks, volumes, and stale trees  | `bay undock --worktree` and `bay prune`, guarded by `--dry-run`           |
+| Problem                    | Plain `git worktree` + `docker compose`                 | `bay`                                                                     |
+| -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Port collisions            | Manual edits to compose files or `.env` on every branch | Deterministic port offset per worktree (`hash` or `step`)                 |
+| Heavy databases and caches | Duplicate every container and volume, or wire by hand   | Per-service `share`, `fresh`, or `skip` modes over a dedicated network    |
+| Ignored `.env` files       | Copy manually and fix `localhost:<port>` references     | Copies files, rewrites shifted ports, exports `BAY_HOST` and `BAY_PORT_*` |
+| Daily Compose workflow     | Wrapper scripts or custom flags for every command       | Generates `docker-compose.override.yml` so plain `docker compose` works   |
+| Cleanup                    | Orphaned containers, networks, volumes, and stale trees | `bay undock --remove-worktree` and `bay prune`, guarded by `--dry-run`    |
 
 ## Install
 
@@ -95,12 +92,12 @@ Generate a starter `.bay.yaml` from your existing `docker compose config`, start
 ```sh
 bay init                               # inspect compose config and write .bay.yaml
 bay run feat/my-branch                 # create worktree, shift ports, start containers
-bay undock feat/my-branch --worktree   # remove stack, worktree, and branch
+bay undock feat/my-branch                     # remove the stack, and the worktree and branch bay dock created
 ```
 
 ### Shell integration (optional)
 
-Load the shell wrapper so `bay switch` changes your current directory, and enable completions for commands, branches, docks, and `--inherit` modes:
+Load the shell wrapper so `bay switch` changes your current directory, and `bay undock` run from inside a worktree it removes takes you back to main, and enable completions for commands, branches, docks, and `--inherit` modes:
 
 ```sh
 eval "$(bay shell-init zsh)"           # ~/.zshrc (also supports bash)
@@ -117,7 +114,7 @@ Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset
 - **No port collisions**: shifts every published port by one offset per worktree (`hash` or `step`).
 - **Share or isolate**: attach `main` services over a dedicated network (`share`), run fresh copies (`fresh` / `copy`), or turn services off (`skip`).
 - **Dotenv rewriting**: copies ignored `.env` files, rewrites `localhost:<port>` values, and exports `BAY_HOST` and `BAY_PORT_*`.
-- **Safe cleanup**: `--dry-run` previews without mutating; `bay undock --worktree` blocks on dirty trees or unpushed commits unless `--force` is passed.
+- **Safe cleanup**: `--dry-run` previews without mutating; `bay undock` removes only the worktree and branch that `bay dock` created, and keeps one with uncommitted changes or unpushed commits; `--remove-worktree` blocks on those unless `--force` is passed.
 
 <p align="center">
   <img src="docs/assets/docks.svg" alt="bay docks architecture">
@@ -125,19 +122,19 @@ Each checkout gets a dock (`0` for `main`, `1..99` for worktrees), a port offset
 
 ## Commands
 
-| Command                          | What it does                                                           | Reference                                          |
-| -------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| `bay dock <branch>`              | Create worktree and Compose stack with containers stopped              | [`docs/cli/dock.md`](docs/cli/dock.md)             |
-| `bay run <branch>`               | Create worktree, Compose stack, and start containers                   | [`docs/cli/run.md`](docs/cli/run.md)               |
-| `bay ls`                         | List `main` and worktrees by dock, host, and container status          | [`docs/cli/ls.md`](docs/cli/ls.md)                 |
-| `bay switch [dock]`              | `cd` into a dock checkout, or pick one from an interactive menu        | [`docs/cli/switch.md`](docs/cli/switch.md)         |
-| `bay ps [branch]`                | Inspect containers of a checkout                                       | [`docs/cli/ps.md`](docs/cli/ps.md)                 |
-| `bay events --since 1h`          | Show Docker events for containers, volumes, and networks of a checkout | [`docs/cli/events.md`](docs/cli/events.md)         |
-| `bay print-urls [branch]`        | Print shifted URLs for a checkout                                      | [`docs/cli/print-urls.md`](docs/cli/print-urls.md) |
-| `bay reset [branch]`             | Rebuild a worktree stack from `.bay.yaml`, prompting for service modes | [`docs/cli/reset.md`](docs/cli/reset.md)           |
-| `bay stop [branch]`              | Stop containers without removing them                                  | [`docs/cli/stop.md`](docs/cli/stop.md)             |
-| `bay undock <branch> --worktree` | Remove stack, worktree, and branch                                     | [`docs/cli/undock.md`](docs/cli/undock.md)         |
-| `bay prune --yes`                | Remove clean merged worktrees                                          | [`docs/cli/prune.md`](docs/cli/prune.md)           |
+| Command                                 | What it does                                                           | Reference                                          |
+| --------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| `bay dock <branch>`                     | Create worktree and Compose stack with containers stopped              | [`docs/cli/dock.md`](docs/cli/dock.md)             |
+| `bay run <branch>`                      | Create worktree, Compose stack, and start containers                   | [`docs/cli/run.md`](docs/cli/run.md)               |
+| `bay ls`                                | List `main` and worktrees by dock, host, and container status          | [`docs/cli/ls.md`](docs/cli/ls.md)                 |
+| `bay switch [dock]`                     | `cd` into a dock checkout, or pick one from an interactive menu        | [`docs/cli/switch.md`](docs/cli/switch.md)         |
+| `bay ps [branch]`                       | Inspect containers of a checkout                                       | [`docs/cli/ps.md`](docs/cli/ps.md)                 |
+| `bay events --since 1h`                 | Show Docker events for containers, volumes, and networks of a checkout | [`docs/cli/events.md`](docs/cli/events.md)         |
+| `bay print-urls [branch]`               | Print shifted URLs for a checkout                                      | [`docs/cli/print-urls.md`](docs/cli/print-urls.md) |
+| `bay reset [branch]`                    | Rebuild a worktree stack from `.bay.yaml`, prompting for service modes | [`docs/cli/reset.md`](docs/cli/reset.md)           |
+| `bay stop [branch]`                     | Stop containers without removing them                                  | [`docs/cli/stop.md`](docs/cli/stop.md)             |
+| `bay undock <branch> --remove-worktree` | Remove stack, worktree, and branch, whoever created them               | [`docs/cli/undock.md`](docs/cli/undock.md)         |
+| `bay prune --yes`                       | Remove clean merged worktrees                                          | [`docs/cli/prune.md`](docs/cli/prune.md)           |
 
 Run `bay help <command>` for flags, or browse [`docs/cli/`](docs/cli/) for recorded output of every command.
 

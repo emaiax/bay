@@ -2,6 +2,7 @@ package step
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
@@ -43,18 +44,20 @@ func (s CargoConnectServices) Run(ctx context.Context, st *bay.State) error {
 	}
 	network := st.Stack.Network()
 	for i, p := range list {
-		connected := false
+		var services []string
 		for _, r := range found[i] {
 			for _, container := range r.containers {
 				if _, err := st.Workspace.Engine.Connect(ctx, network, container, []string{r.service}); err != nil {
 					return err
 				}
-				connected = true
+				if !slices.Contains(services, r.service) {
+					services = append(services, r.service)
+				}
 			}
 		}
 		// A line per source, after its connects: each service has its own line of network connect, under this one.
-		if connected {
-			st.Say(s, "connect dock "+bay.Name(network)+" to "+p.name)
+		if len(services) > 0 {
+			st.Say(s, "dock "+bay.Name(network)+" to "+bay.Counted(len(services), "service")+" of "+p.name)
 		}
 	}
 	return nil

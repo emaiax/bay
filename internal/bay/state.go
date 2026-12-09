@@ -68,10 +68,14 @@ type State struct {
 	// Free says whether the host can bind a port, compose.Free unless a test sets it.
 	Free func(port int) bool
 
-	// The flags of bay undock. Merged says bay prune found the branch merged, which lifts the check of unpushed work.
-	Worktree bool
-	Force    bool
-	Merged   bool
+	// bay undock: Worktree removes the worktree, Keep keeps it, Owned removes one bay dock created if it holds no work.
+	// KeepBranch says why the branch stays, "" to delete it. Merged is bay prune, which lifts the check of unpushed work.
+	Worktree   bool
+	Keep       bool
+	Owned      bool
+	KeepBranch string
+	Force      bool
+	Merged     bool
 	// SkipHooks is bay reset --skip-hooks: no before or after command runs.
 	SkipHooks bool
 	// NoWait is bay run or bay start without --wait, from --no-wait or containers.wait: false: Compose returns once it

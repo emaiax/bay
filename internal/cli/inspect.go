@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -105,7 +106,7 @@ func runLs(r *runner, ctx context.Context, opts *options, _ []string) error {
 }
 
 // runInspect prints the state of a docked worktree: what its state file holds and what bay derives from it, or with
-// --json the file as it is on disk.
+// --json the file as it is on disk. Main has no state file: it gets what bay derives, and the docks that share from it.
 func runInspect(r *runner, ctx context.Context, opts *options, args []string) error {
 	stack, err := r.stack(ctx, opts, args)
 	if err != nil {
@@ -115,8 +116,12 @@ func runInspect(r *runner, ctx context.Context, opts *options, args []string) er
 		return err
 	}
 	c := stack.Checkout
+	var home *string
+	if h, ok := r.deps.Env["HOME"]; ok {
+		home = &h
+	}
 	if c.Main() {
-		return bay.Error{Message: "main has no state file: bay inspect reads the state of a docked worktree"}
+		return r.inspectMain(ctx, stack, opts.bools["json"], home)
 	}
 	state, err := worktree.StateOf(ctx, c.Path)
 	if err != nil {
@@ -129,10 +134,6 @@ func runInspect(r *runner, ctx context.Context, opts *options, args []string) er
 		}
 		_, err = fmt.Fprintln(r.deps.Out, strings.TrimRight(string(data), "\n"))
 		return err
-	}
-	var home *string
-	if h, ok := r.deps.Env["HOME"]; ok {
-		home = &h
 	}
 	offset := "none, the ports follow the dock"
 	if c.Offset != nil {
@@ -159,6 +160,58 @@ func runInspect(r *runner, ctx context.Context, opts *options, args []string) er
 				}
 			}
 			rows = append(rows, []string{m.ID, m.Mode, from})
+		}
+		lines = append(append(lines, ""), Table(rows)...)
+	}
+	return r.print(lines...)
+}
+
+// inspectMain prints main as bay inspect prints a dock, with no state file, then each item that docks share from main
+// with those docks, in the order of the docks. --json gives the same as one object, since no file holds it.
+func (r *runner) inspectMain(ctx context.Context, stack bay.Stack, asJSON bool, home *string) error {
+	docks, err := stack.Workspace.Checkouts().All(ctx)
+	if err != nil {
+		return err
+	}
+	var items []string
+	shared := map[string][]string{}
+	for _, d := range docks {
+		for _, m := range d.Modes {
+			// An item shared through another dock comes from that dock, even when the chain starts in main: from or via.
+			if _, through := d.Sources[m.ID]; m.Mode != "share" || through {
+				continue
+			}
+			if _, ok := shared[m.ID]; !ok {
+				items = append(items, m.ID)
+			}
+			shared[m.ID] = append(shared[m.ID], d.Branch)
+		}
+	}
+	c := stack.Checkout
+	if c.Branch == "" {
+		c.Branch = "(detached " + c.DetachedAt + ")"
+	}
+	if asJSON {
+		data, err := json.MarshalIndent(struct {
+			Branch  string              `json:"branch"`
+			Dock    int                 `json:"dock"`
+			Project string              `json:"project"`
+			Host    string              `json:"host"`
+			Path    string              `json:"path"`
+			Shared  map[string][]string `json:"shared"`
+		}{c.Branch, c.Dock, stack.Project(), stack.Host(), c.Path, shared}, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(r.deps.Out, string(data))
+		return err
+	}
+	lines := Table([][]string{{"branch", c.Branch}, {"dock", strconv.Itoa(c.Dock) + " (main)"}, {"offset", "none"},
+		{"project", stack.Project()}, {"host", stack.Host()}, {"path", tilde(c.Path, home)}, {"base", "-"}, {"state", "-"}})
+	if len(items) > 0 {
+		rows := [][]string{{"ITEM", "SHARED WITH"}}
+		for _, id := range items {
+			rows = append(rows, []string{id, strings.Join(shared[id], ", ")})
 		}
 		lines = append(append(lines, ""), Table(rows)...)
 	}

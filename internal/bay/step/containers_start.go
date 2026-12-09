@@ -3,10 +3,8 @@ package step
 import (
 	"context"
 	"fmt"
-	"math"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/engine"
@@ -23,29 +21,26 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 	if err := disconnectMissing(ctx, st, s, project); err != nil {
 		return err
 	}
+	// The line of the step waits for its result: the live line shows the call of Compose meanwhile, and the result
+	// fills the line once Compose ends, above what Compose printed.
 	if st.NoWait {
-		st.Say(s, "docker compose up -d, without --wait")
-		started := time.Now()
 		if err := ws.Engine.ComposeUpNoWait(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
 			return err
 		}
-		// The summary follows the output of Compose, and the reconnect of each dock follows it with its own lines.
-		st.Say(s, noWaitSummary(time.Since(started)))
+		// The reconnect of each dock follows the result with its own lines.
+		st.Say(s, noWaitSummary)
 		reconnectDocks(ctx, st, s, project)
 		// Ctrl-C during the reconnect still exits 130.
 		return ctx.Err()
 	}
-	st.Say(s, "docker compose up -d --wait, this can take minutes")
-	started := time.Now()
 	if err := ws.Engine.ComposeUp(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
 		return err
 	}
-	took := time.Since(started)
 	states, err := ws.Engine.ContainerStates(ctx, project)
 	if err != nil {
 		return err
 	}
-	st.Say(s, summary(states, took))
+	st.Say(s, summary(states))
 	reconnectDocks(ctx, st, s, project)
 	// Ctrl-C during the reconnect still exits 130.
 	return ctx.Err()
@@ -63,16 +58,14 @@ func (s ContainersStart) DryRun(ctx context.Context, st *bay.State) error {
 	return nil
 }
 
-// noWaitSummary is the line after an up without --wait, which returns before any healthcheck passes.
-func noWaitSummary(took time.Duration) string {
-	return "compose up returned in " + duration(took) + " without waiting for healthchecks: bay ps shows the state of each container"
-}
+// noWaitSummary is the result of an up without --wait, which returns before any healthcheck passes.
+const noWaitSummary = "up without waiting for healthchecks: bay ps shows the state of each container"
 
 var number = regexp.MustCompile(`\d+`)
 
-// summary gives one line such as: 13 of 14 containers up in 7m42s. Exited: sidekiq (17), web (129, out of memory).
-// The kernel kills a container the Docker VM has no memory for.
-func summary(states []engine.ContainerState, took time.Duration) string {
+// summary gives one line such as: 13 of 14 containers up. Exited: sidekiq (17), web (129, out of memory). The call of
+// Compose under it has the time. The kernel kills a container the Docker VM has no memory for.
+func summary(states []engine.ContainerState) string {
 	up := 0
 	var exited []string
 	for _, s := range states {
@@ -90,17 +83,9 @@ func summary(states []engine.ContainerState, took time.Duration) string {
 			exited = append(exited, s.Service+" ("+strings.Join(why, ", ")+")")
 		}
 	}
-	line := fmt.Sprintf("%d of %d containers up in %s", up, len(states), duration(took))
+	line := fmt.Sprintf("%d of %d containers up", up, len(states))
 	if len(exited) > 0 {
 		line += ". Exited: " + strings.Join(exited, ", ")
 	}
 	return line
-}
-
-func duration(d time.Duration) string {
-	seconds := int(math.Round(d.Seconds()))
-	if minutes := seconds / 60; minutes > 0 {
-		return fmt.Sprintf("%dm%ds", minutes, seconds%60)
-	}
-	return fmt.Sprintf("%ds", seconds)
 }

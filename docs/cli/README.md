@@ -6,12 +6,12 @@ This directory has one file per command: how the CLI calls it, the workflows and
 | ---------------- | --------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bay dock`       | `dock.md`       | `workflow.BaysDock`                                   | `docker compose config`, `docker network create`, `docker network connect`. A volume in mode `copy`: `docker volume ls`, then `docker stop` and `docker start` of its users in main around `docker volume create` and `docker run busybox:1.36 cp -a`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main. No container of the worktree starts |
 | `bay run`        | `run.md`        | `workflow.BaysRun`                                    | Those of `bay dock`, then `docker compose up -d --wait`, or `up -d` with `--no-wait`                                                                                                                                                                                                                                                                                                         |
-| `bay reset`      | `reset.md`      | `workflow.BaysReset`, `workflow.BaysResetKeepVolumes` | Those of `bay undock` without `--worktree`, then those of `bay dock`. With `--keep-volumes`: `docker compose config`, `docker network create`, `docker network connect`, and a service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main. No container of the worktree starts                                                                           |
+| `bay reset`      | `reset.md`      | `workflow.BaysReset`, `workflow.BaysResetKeepVolumes` | Those of `bay undock` without `--remove-worktree`, then those of `bay dock`. With `--keep-volumes`: `docker compose config`, `docker network create`, `docker network connect`, and a service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main. No container of the worktree starts                                                                    |
 | `bay start`      | `start.md`      | `workflow.BaysStart`                                  | `docker network create`, `docker network connect`, `docker compose up -d --wait`, or `up -d` with `--no-wait`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main                                                                                                                                                                              |
 | `bay stop`       | `stop.md`       | `workflow.ContainersStop`                             | `docker compose stop`                                                                                                                                                                                                                                                                                                                                                                        |
 | `bay link`       | `link.md`       | `workflow.BaysLink`                                   | `docker network create`, `docker network connect`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main                                                                                                                                                                                                                                          |
 | `bay undock`     | `undock.md`     | `workflow.BaysUndock`, `workflow.BaysUndockReleased`  | `docker compose down --remove-orphans`, or with `--force` on a broken project `docker rm -f -v` by label. `docker volume ls` and `docker volume rm`, `docker network disconnect`, `docker network rm`                                                                                                                                                                                        |
-| `bay prune`      | `prune.md`      | `workflow.BaysPrune`                                  | Those of `bay undock --worktree`, for each worktree it removes                                                                                                                                                                                                                                                                                                                               |
+| `bay prune`      | `prune.md`      | `workflow.BaysPrune`                                  | Those of `bay undock --remove-worktree`, for each worktree it removes                                                                                                                                                                                                                                                                                                                        |
 | `bay ls`         | `ls.md`         | `workflow.BaysList`                                   | `docker ps -a`. With `--volumes`, `docker system df -v`                                                                                                                                                                                                                                                                                                                                      |
 | `bay switch`     | `switch.md`     | none                                                  | none, it reads git and the state files                                                                                                                                                                                                                                                                                                                                                       |
 | `bay ps`         | `ps.md`         | `workflow.ContainersList`                             | `docker ps -a` by the label of the project                                                                                                                                                                                                                                                                                                                                                   |
@@ -40,14 +40,14 @@ Before the first command, `just orbit-reset` made the repo from scratch, with `a
 | 6     | `bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes`                                                                                   | `run.md`                                              |
 | 7     | `bay dock feat/star-map --yes` on a worktree git made, `bay ps feat/star-map`                                                                       | `dock.md`, `ps.md`                                    |
 | 8     | `bay stop develop`, `bay start develop`                                                                                                             | `stop.md`, `start.md`                                 |
-| 9     | `bay undock feat/star-map`, `bay undock feat/warp-drive --worktree`                                                                                 | `undock.md`                                           |
+| 9     | `bay undock feat/star-map`, `bay undock feat/warp-drive --remove-worktree`                                                                          | `undock.md`                                           |
 | 10    | `bay prune`, after an empty commit on `feat/colony-ship`, its `git push -u` and a `git merge --no-ff` into `develop`                                | `prune.md`                                            |
 
 Run them yourself after `just orbit-reset`: each path then starts at your checkout of `bay`.
 
 ## The life of a worktree
 
-Which command moves a worktree from one state to the next. `bay prune` removes like `bay undock --worktree`, `bay reset` takes a worktree through `bay undock` and `bay dock` back to its containers down, and `bay reset --keep-volumes` keeps the state it finds.
+Which command moves a worktree from one state to the next. `bay prune` removes like `bay undock --remove-worktree`, `bay reset` takes a worktree through `bay undock` and `bay dock` back to its containers down, and `bay reset --keep-volumes` keeps the state it finds.
 
 ```mermaid
 stateDiagram-v2
@@ -63,17 +63,17 @@ stateDiagram-v2
   built --> up: bay start
   up --> stopped: bay stop
   stopped --> up: bay start
-  built --> released: bay undock
-  up --> released: bay undock
-  stopped --> released: bay undock
-  built --> none: bay undock --worktree
-  up --> none: bay undock --worktree
-  stopped --> none: bay undock --worktree
+  built --> released: bay undock of an adopted worktree, or --keep-worktree
+  up --> released: bay undock of an adopted worktree, or --keep-worktree
+  stopped --> released: bay undock of an adopted worktree, or --keep-worktree
+  built --> none: bay undock of a worktree bay dock created, or --remove-worktree
+  up --> none: bay undock of a worktree bay dock created, or --remove-worktree
+  stopped --> none: bay undock of a worktree bay dock created, or --remove-worktree
   released --> built: bay dock adopts it
   built --> built: bay reset
   up --> built: bay reset
   stopped --> built: bay reset
-  released --> none: bay undock --worktree
+  released --> none: bay undock --remove-worktree
 ```
 
 

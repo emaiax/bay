@@ -16,7 +16,7 @@ var missing = regexp.MustCompile(`(?i)not found|no such`)
 var removed = regexp.MustCompile(`(?i)no such (object|container)`)
 
 func (d Docker) ComposeDown(ctx context.Context, project, dir string, unset []string) (err error) {
-	defer d.did("compose down", project)(&err)
+	defer d.did("compose down", "--remove-orphans")(&err)
 	return d.watched(ctx, project, dir, unset, "down", "--remove-orphans")
 }
 

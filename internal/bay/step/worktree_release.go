@@ -17,18 +17,29 @@ func (WorktreeRelease) Label() string { return "worktree release" }
 
 func (s WorktreeRelease) Run(ctx context.Context, st *bay.State) error {
 	path, override := st.Stack.Path(), st.Workspace.ComposeFiles().Override()
-	if err := os.Remove(filepath.Join(path, override)); err != nil && !os.IsNotExist(err) {
+	removed := []string{override}
+	if err := os.Remove(filepath.Join(path, override)); os.IsNotExist(err) {
+		removed = nil
+	} else if err != nil {
 		return err
 	}
 	state, err := worktree.StateOf(ctx, path)
 	if err != nil {
 		return err
 	}
+	if err := state.KeepBrought(st.Stack.Checkout.Brought); err != nil {
+		return err
+	}
 	if err := state.Delete(); err != nil {
 		return err
 	}
 	st.Released = true
-	st.Say(s, path+": removed the state file and "+override)
+	// The items are what it removed: the state file, and the override when the worktree had one.
+	what := "state file and override of "
+	if removed == nil {
+		what = "state file of "
+	}
+	st.Say(s, append([]string{what + bay.Name(filepath.Base(path)), st.Workspace.Tilde(state.Path)}, removed...)...)
 	return nil
 }
 

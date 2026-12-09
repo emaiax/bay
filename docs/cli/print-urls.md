@@ -10,7 +10,7 @@ A worktree, dock 1:
 
 ```console
 $ bay print-urls feat/warp-drive
-feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
+dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   bridge     :8081   http://feat-warp-drive.orbit.localhost:26605
   launchpad  :6379   http://feat-warp-drive.orbit.localhost:24903
@@ -25,7 +25,7 @@ Main keeps the ports of the files, and lists every service, those that `feat/war
 
 ```console
 $ bay print-urls develop
-develop (main), main dock, orbit.localhost
+dock: develop (main), host: orbit.localhost
 
   archive            :9000   http://orbit.localhost:19000
                      :9001   http://orbit.localhost:19001
@@ -66,7 +66,7 @@ The number of the dock names the same checkout as its branch, so `1` prints the 
 
 ```console
 $ bay print-urls 1
-feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
+dock: feat/warp-drive, host: feat-warp-drive.orbit.localhost
 
   bridge     :8081   http://feat-warp-drive.orbit.localhost:26605
   launchpad  :6379   http://feat-warp-drive.orbit.localhost:24903

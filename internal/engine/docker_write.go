@@ -20,7 +20,8 @@ const copyImage = "busybox:1.36"
 // ComposeUp runs up -d --wait, which fails once a job exits, even with 0. Then it waits for the rest with --no-deps,
 // since without it Compose starts the job again for a service that depends on it.
 func (d Docker) ComposeUp(ctx context.Context, project, dir string, unset []string, services ...string) (err error) {
-	defer d.did("compose up", project)(&err)
+	// The call names its flags and the services it starts: the line of its step names the project.
+	defer d.did("compose up", strings.TrimSpace("-d --wait "+strings.Join(services, " ")))(&err)
 	// One block of output for the call: the second up, past an exited job, takes the resources of the first one on.
 	event, done := d.progress(project)
 	defer done()
@@ -47,7 +48,7 @@ func (d Docker) ComposeUp(ctx context.Context, project, dir string, unset []stri
 
 // ComposeUpNoWait runs up -d alone: Compose returns once it started the containers, so no exited job can fail it.
 func (d Docker) ComposeUpNoWait(ctx context.Context, project, dir string, unset []string) (err error) {
-	defer d.did("compose up", project)(&err)
+	defer d.did("compose up", "-d")(&err)
 	event, done := d.progress(project)
 	defer done()
 	return d.short(ctx, project, dir, unset, event, "up", "-d")
@@ -272,7 +273,7 @@ func lastLines(message string) string {
 }
 
 func (d Docker) ComposeStop(ctx context.Context, project, dir string, unset []string) (err error) {
-	defer d.did("compose stop", project)(&err)
+	defer d.did("compose stop", "")(&err)
 	return d.watched(ctx, project, dir, unset, "stop")
 }
 

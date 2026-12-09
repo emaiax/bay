@@ -18,6 +18,7 @@ run_bay print-urls 1
 echo "## 3 inspect env exec"
 run_bay inspect feat/warp-drive
 run_bay inspect feat/warp-drive --json
+run_bay inspect 0
 run_bay env feat/warp-drive
 run_bay env feat/warp-drive --export
 run_bay exec feat/warp-drive -- sh -c 'echo $COMPOSE_PROJECT_NAME $BAY_PORT_SOL_3000'

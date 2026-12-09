@@ -356,6 +356,8 @@ func addOption(flags *pflag.FlagSet, o option, opts *options) {
 	}
 	shown := o.forms
 	switch {
+	case o.hidden:
+		shown = []string{}
 	case shown != nil:
 	case o.defaultOn:
 		shown = []string{"skip-" + o.name}

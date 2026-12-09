@@ -46,7 +46,7 @@ func (WorktreeFindTarget) Run(ctx context.Context, st *bay.State) error {
 	}
 	path := filepath.Join(ws.Repo.Main, ".worktrees", worktree.Project(ws.Config.Project, worktree.Name(st.Branch)))
 	if _, err := os.Stat(path); err == nil {
-		return bay.Error{Message: fmt.Sprintf("%s exists. Run bay undock %s --worktree, or pick another branch", path, st.Branch)}
+		return bay.Error{Message: fmt.Sprintf("%s exists. Run bay undock %s --remove-worktree, or pick another branch", path, st.Branch)}
 	}
 	st.Path = path
 	return nil
@@ -64,7 +64,8 @@ func adopt(ctx context.Context, st *bay.State, holder, overrideName string) erro
 		return err
 	}
 	if data != nil {
-		return bay.Error{Message: fmt.Sprintf("%s is a worktree of bay already. Run bay start %s", holder, st.Branch)}
+		return bay.Error{Message: fmt.Sprintf("%s is already docked at %s. Run bay start %s", st.Branch,
+			st.Workspace.Tilde(holder), st.Branch)}
 	}
 	override := filepath.Join(holder, overrideName)
 	if _, err := os.Lstat(override); !errors.Is(err, fs.ErrNotExist) {

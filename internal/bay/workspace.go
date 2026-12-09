@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strings"
 
 	"github.com/emaiax/bay/internal/compose"
 	"github.com/emaiax/bay/internal/config"
@@ -26,6 +27,17 @@ type Logger interface {
 	// Nest gives where a tool that a step runs writes, each line under the step label, and done ends it. It is nil
 	// under --quiet, for the tool to write to the output of bay as is.
 	Nest(label string) (w io.Writer, done func())
+	// Command shows a command that the step label runs as a process of the step, its output under it, and gives what
+	// ends it, which adds its time.
+	Command(label, item, command string) (end func())
+}
+
+// Tilde writes the home directory of a path as ~, as a shell prints it, for a log line.
+func (w *Workspace) Tilde(path string) string {
+	if home, ok := w.Env["HOME"]; ok && home != "" && (path == home || strings.HasPrefix(path, home+"/")) {
+		return "~" + strings.TrimPrefix(path, home)
+	}
+	return path
 }
 
 // Workspace is what one command works with and no checkout changes: the repo, its config, the engine, the env, and

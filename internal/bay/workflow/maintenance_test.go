@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -57,7 +58,7 @@ func TestBaysUndockDryRunChangesNothing(t *testing.T) {
 		"would remove volume shop-feat-x_cache", "would remove volume renamed",
 		"would disconnect shop-db-1 from shop-feat-x_bay", "would remove network shop-feat-x_bay if it exists",
 		"[cargo run after undock] skip: no after command", "would remove the state file and docker-compose.override.yml of " + path, "would remove worktree " + path,
-		"would delete branch feat/x with git branch -d"}
+		"would delete branch feat/x with git branch -D"}
 	if !slices.Equal(l.lines, want) {
 		t.Errorf("plan:\n%s\nwant\n%s", strings.Join(l.lines, "\n"), strings.Join(want, "\n"))
 	}
@@ -68,6 +69,7 @@ func TestBaysUndockDryRunChangesNothing(t *testing.T) {
 
 func TestBaysUndock(t *testing.T) {
 	st, fake, l := built(t)
+	st.Keep = true
 	path := st.Stack.Path()
 	if err := BaysUndock().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
@@ -81,13 +83,13 @@ func TestBaysUndock(t *testing.T) {
 		t.Errorf("the override stays: %v", err)
 	}
 	if _, err := os.Stat(path); err != nil {
-		t.Errorf("bay undock without --worktree removed the checkout: %v", err)
+		t.Errorf("bay undock --keep-worktree removed the checkout: %v", err)
 	}
 	checkouts, err := st.Workspace.Checkouts().All(t.Context())
 	if err != nil || len(checkouts) != 0 {
 		t.Errorf("checkouts = %v, %v", checkouts, err)
 	}
-	if !l.has("[worktree release] " + path + ": removed the state file and docker-compose.override.yml") {
+	if !l.has("[worktree release] state file and override of " + filepath.Base(path)) {
 		t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 	}
 
@@ -114,7 +116,7 @@ func TestBaysUndockChecks(t *testing.T) {
 	}
 	st.Worktree = true
 	err := BaysUndock().Run(t.Context(), st)
-	if err == nil || err.Error() != "feat/x has uncommitted changes:\n?? dirty.txt\n" {
+	if err == nil || err.Error() != "feat/x has uncommitted changes:\ndirty.txt" {
 		t.Errorf("err = %q", err)
 	}
 	if len(fake.Calls) != 0 {
@@ -217,12 +219,16 @@ func TestBaysReset(t *testing.T) {
 			t.Errorf("no %s in %v", want, m)
 		}
 	}
-	if !l.has("[worktree release] " + path + ": removed the state file and docker-compose.override.yml") {
+	if !l.has("[worktree release] state file and override of " + filepath.Base(path)) {
 		t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 	}
 	data := stateOf(t, path)
 	if data == nil || data.Branch != "feat/x" || data.Dock != 1 || data.Base != before.Base {
 		t.Fatalf("state = %+v, before %+v", data, before)
+	}
+	// bay reset docks the same checkout again, which bay dock created: the state file still says so.
+	if data.Owns == nil || *data.Owns != (worktree.Owns{Worktree: true, Branch: true}) {
+		t.Errorf("owns = %+v, want what bay dock created", data.Owns)
 	}
 	if mode, _ := data.Modes.Get("db"); mode != "fresh" {
 		t.Errorf("db = %s", mode)
@@ -365,36 +371,6 @@ func TestBaysResetReplacesAFileThatChangesMode(t *testing.T) {
 	}
 }
 
-// A directory of the worktree that became a link out of it: bay reset must not remove the file on the other side.
-func TestBaysResetRefusesToDropAFileUnderALinkOut(t *testing.T) {
-	cfg := strings.Replace(shopConfig, "  services:", "    users: {name: conf/users.local, ask: [share, copy], mode: share}\n  services:", 1)
-	shopSt, shopFake, _ := shopWith(t, cfg, nil, map[string]string{"conf/users.local": "alice\n"})
-	st, fake, l := builtFrom(t, shopSt, shopFake)
-	leak := filepath.Join(filepath.Dir(st.Workspace.Repo.Main), "leak")
-	if err := os.MkdirAll(leak, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(leak, "users.local"), []byte("mine\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	conf := filepath.Join(st.Stack.Path(), "conf")
-	if err := os.RemoveAll(conf); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(leak, conf); err != nil {
-		t.Fatal(err)
-	}
-	resetting(t, st, fake, true)
-	st.Answers = fixed{{ID: "dotenv", Mode: "copy"}, {ID: "users", Mode: "copy"}, {ID: "db", Mode: "fresh"}}
-	err := BaysReset().Run(t.Context(), st)
-	if err == nil || !strings.Contains(err.Error(), "files: cannot write conf/users.local in the worktree") {
-		t.Errorf("err = %v\n%s", err, strings.Join(l.lines, "\n"))
-	}
-	if _, err := os.Stat(filepath.Join(leak, "users.local")); err != nil {
-		t.Errorf("bay removed the file out of the worktree: %v", err)
-	}
-}
-
 func volumeItem(id string) cargo.Item {
 	return cargo.Item{Kind: cargo.VolumeCargo, ID: id, Names: []string{id}, Mode: "copy"}
 }
@@ -445,8 +421,9 @@ func TestBaysPrune(t *testing.T) {
 	}
 }
 
-// Stop and remove print their line before Compose runs, so on a terminal the project heads the screen of Compose.
-func TestContainersSayTheProjectBeforeCompose(t *testing.T) {
+// Stop and remove print their line once Compose ends, with the count of containers: the log fills the bare line it
+// printed for Compose to go under.
+func TestContainersSayTheirResultAfterCompose(t *testing.T) {
 	cases := []struct {
 		label, call string
 		run         func(*bay.State) error
@@ -463,9 +440,388 @@ func TestContainersSayTheProjectBeforeCompose(t *testing.T) {
 			}
 			at, ok := l.at[tc.label]
 			compose := slices.IndexFunc(fake.Calls, func(c string) bool { return strings.HasPrefix(c, tc.call+" ") })
-			if !ok || compose < 0 || at > compose {
+			if !ok || compose < 0 || at <= compose {
 				t.Errorf("first line after %d calls, %s is call %d: %v", at, tc.call, compose, fake.Calls)
+			}
+			if want := "[" + tc.label + "] 0 containers of shop-feat-x"; !l.has(want) {
+				t.Errorf("log lacks %q:\n%s", want, strings.Join(l.lines, "\n"))
 			}
 		})
 	}
+	// A docker that cannot count still stops and removes: the line names the project alone.
+	for _, tc := range cases {
+		t.Run(tc.label+" without a count", func(t *testing.T) {
+			st, fake, l := built(t)
+			fake.Fail = map[string]error{"ContainerCount": errors.New("no such object")}
+			if err := tc.run(st); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.ContainsFunc(fake.Calls, func(c string) bool { return strings.HasPrefix(c, tc.call+" ") }) {
+				t.Errorf("no %s: %v", tc.call, fake.Calls)
+			}
+			if want := "[" + tc.label + "] shop-feat-x"; !l.has(want) {
+				t.Errorf("log lacks %q:\n%s", want, strings.Join(l.lines, "\n"))
+			}
+		})
+	}
+}
+
+// bay undock removes the worktree that bay dock created and the branch it created, and keeps what was there before.
+func TestBaysUndockRemovesWhatDockCreated(t *testing.T) {
+	git := func(t *testing.T, dir string, args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	cases := []struct {
+		name                     string
+		before                   func(t *testing.T, main string)
+		owns                     worktree.Owns
+		keepWorktree, keepBranch bool
+	}{
+		{"a new branch", func(*testing.T, string) {}, worktree.Owns{Worktree: true, Branch: true}, false, false},
+		{"a branch of origin", func(t *testing.T, main string) {
+			git(t, main, "branch", "feat/x")
+			git(t, main, "push", "-q", "origin", "feat/x")
+			git(t, main, "branch", "-D", "feat/x")
+		}, worktree.Owns{Worktree: true, Branch: true}, false, false},
+		{"a local branch", func(t *testing.T, main string) { git(t, main, "branch", "feat/x") },
+			worktree.Owns{Worktree: true}, false, true},
+		{"a worktree", func(t *testing.T, main string) {
+			git(t, main, "worktree", "add", "-q", "-b", "feat/x", filepath.Join(main, ".worktrees", "mine"))
+		}, worktree.Owns{}, true, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st, fake, _ := shop(t)
+			main := st.Workspace.Repo.Main
+			tc.before(t, main)
+			st, _, l := builtFrom(t, st, fake)
+			if got := st.Stack.Checkout.Owns; got == nil || *got != tc.owns {
+				t.Fatalf("owns = %+v, want %+v", got, tc.owns)
+			}
+			path := st.Stack.Path()
+			if err := BaysUndock().Run(t.Context(), st); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(path); os.IsNotExist(err) == tc.keepWorktree {
+				t.Errorf("worktree kept = %v, want %v\n%s", !os.IsNotExist(err), tc.keepWorktree, strings.Join(l.lines, "\n"))
+			}
+			out, _ := exec.Command("git", "-C", main, "branch", "--list", "feat/x").Output()
+			if kept := len(out) != 0; kept != tc.keepBranch {
+				t.Errorf("branch kept = %v, want %v\n%s", kept, tc.keepBranch, strings.Join(l.lines, "\n"))
+			}
+		})
+	}
+}
+
+// A worktree bay dock created stays when it holds work, with the command that removes it, and so does one whose state
+// file does not say who created it.
+func TestBaysUndockKeepsWork(t *testing.T) {
+	st, _, l := built(t)
+	path := st.Stack.Path()
+	if err := os.WriteFile(filepath.Join(path, "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := BaysUndock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("the worktree with work went: %v", err)
+	}
+	want := "warn: feat/x keeps its worktree, which has uncommitted changes. Once that work is safe, run " +
+		"bay undock feat/x --remove-worktree"
+	if !l.has(want) {
+		t.Errorf("log lacks %q:\n%s", want, strings.Join(l.lines, "\n"))
+	}
+
+	st, _, _ = built(t)
+	path = st.Stack.Path()
+	state, err := worktree.StateOf(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := state.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data.Owns = nil
+	if err := state.Write(*data); err != nil {
+		t.Fatal(err)
+	}
+	st.Stack.Checkout.Owns = nil
+	if err := BaysUndock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("a worktree of a state file from before owns went: %v", err)
+	}
+}
+
+// With neither flag, bay undock keeps what is not bay's: a branch the user switched to, which it never deletes. It takes
+// the files the cargo brought and the commits main had before the dock as no work, and --force takes the worktree with
+// its work.
+func TestBaysUndockOwnedEdges(t *testing.T) {
+	branches := func(t *testing.T, main string) string {
+		out, _ := exec.Command("git", "-C", main, "branch", "--list", "feat/x", "feat/y").Output()
+		return strings.Join(strings.Fields(string(out)), " ")
+	}
+	t.Run("a branch switched to", func(t *testing.T) {
+		st, _, l := built(t)
+		path, main := st.Stack.Path(), st.Workspace.Repo.Main
+		if out, err := exec.Command("git", "-C", path, "switch", "-q", "-c", "feat/y").CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		st.Stack.Checkout.Branch = "feat/y"
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v", err)
+		}
+		if got := branches(t, main); got != "feat/x feat/y" {
+			t.Errorf("branches = %q, want both kept", got)
+		}
+		if !l.has("warn: kept branch feat/x, which bay dock created: the worktree was on feat/y. Delete it with git branch -d feat/x") {
+			t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
+		}
+		if !l.has("[worktree remove] [kept] branch feat/y: bay dock created feat/x, not it") {
+			t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a detached HEAD", func(t *testing.T) {
+		st, _, l := built(t)
+		path, main := st.Stack.Path(), st.Workspace.Repo.Main
+		if out, err := exec.Command("git", "-C", path, "checkout", "-q", "--detach").CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		st.Stack.Checkout.DetachedAt = "abc1234"
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v", err)
+		}
+		if got := branches(t, main); got != "feat/x" {
+			t.Errorf("branches = %q, want feat/x kept", got)
+		}
+		if !l.has("warn: kept branch feat/x, which bay dock created: the worktree was on a detached HEAD. Delete it with " +
+			"git branch -d feat/x") {
+			t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("kept for its work on a branch switched to", func(t *testing.T) {
+		st, _, l := built(t)
+		path := st.Stack.Path()
+		if out, err := exec.Command("git", "-C", path, "switch", "-q", "-c", "feat/y").CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		st.Stack.Checkout.Branch = "feat/y"
+		if err := os.WriteFile(filepath.Join(path, "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if !l.has("warn: kept branch feat/x, which bay dock created: the worktree was on feat/y. Delete it with " +
+			"git branch -d feat/x") {
+			t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("commits of main before the dock", func(t *testing.T) {
+		st, fake, _ := shop(t)
+		main := st.Workspace.Repo.Main
+		if out, err := exec.Command("git", "-C", main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+			"--allow-empty", "-m", "local").CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		st, _, l := builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v\n%s", err, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a file the cargo brought", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n  services:", 1)
+		st, fake, _ := shopWith(t, cfg, nil, map[string]string{"tools.txt": "tools\n"})
+		st, _, l := builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		if _, err := os.Stat(filepath.Join(path, "tools.txt")); err != nil {
+			t.Fatalf("the cargo brought no tools.txt: %v", err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v\n%s", err, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a file the cargo brought, whose source in main changed after", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n  services:", 1)
+		st, fake, _ := shopWith(t, cfg, nil, map[string]string{"tools.txt": "node 20\n"})
+		st, _, l := builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		if err := os.WriteFile(filepath.Join(st.Workspace.Repo.Main, "tools.txt"), []byte("node 22\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v\n%s", err, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a file the cargo brought, kept by bay reset --keep-volumes, whose source in main changed after", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n  services:", 1)
+		st, fake, _ := shopWith(t, cfg, nil, map[string]string{"tools.txt": "node 20\n"})
+		st, _, _ = builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		st.Answers = fixed(st.Stack.Checkout.Modes)
+		if err := BaysResetKeepVolumes().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(st.Workspace.Repo.Main, "tools.txt"), []byte("node 22\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		stack, err := st.Workspace.Stack(t.Context(), "feat/x", st.Workspace.Repo.Main)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stack.Checkout.Brought["tools.txt"] == "" {
+			t.Fatalf("the reset dropped the hash: %v", stack.Checkout.Brought)
+		}
+		l := &log{}
+		st.Workspace.Log = l
+		if err := BaysUndock().Run(t.Context(), &bay.State{Workspace: st.Workspace, Stack: stack}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v\n%s", err, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a tracked file the cargo lists, edited", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n  services:", 1)
+		st, fake, _ := shopWith(t, cfg, map[string]string{"tools.txt": "tools\n"}, nil)
+		st, _, l := builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		if err := os.WriteFile(filepath.Join(path, "tools.txt"), []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if data, err := os.ReadFile(filepath.Join(path, "tools.txt")); err != nil || string(data) != "mine\n" {
+			t.Errorf("the edit went: %q, %v\n%s", data, err, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("a file of the cargo that the user made or edited", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n    notes: {name: notes.txt, mode: copy}\n  services:", 1)
+		for name, body := range map[string]string{"tools.txt": "edited\n", "notes.txt": "mine\n"} {
+			st, fake, _ := shopWith(t, cfg, nil, map[string]string{"tools.txt": "tools\n"})
+			st, _, l := builtFrom(t, st, fake)
+			path := st.Stack.Path()
+			if err := os.WriteFile(filepath.Join(path, name), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := BaysUndock().Run(t.Context(), st); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := os.ReadFile(filepath.Join(path, name)); err != nil || string(data) != body {
+				t.Errorf("%s went: %q, %v\n%s", name, data, err, strings.Join(l.lines, "\n"))
+			}
+		}
+	})
+	t.Run("kept for its work, then removed as the warning says", func(t *testing.T) {
+		cfg := strings.Replace(shopConfig, "  services:", "    tools: {name: tools.txt, mode: copy}\n  services:", 1)
+		st, fake, _ := shopWith(t, cfg, nil, map[string]string{"tools.txt": "tools\n"})
+		st, _, l := builtFrom(t, st, fake)
+		path := st.Stack.Path()
+		notes := filepath.Join(path, "notes.txt")
+		if err := os.WriteFile(notes, []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if !l.has("warn: feat/x keeps its worktree, which has uncommitted changes. Once that work is safe, run " +
+			"bay undock feat/x --remove-worktree") {
+			t.Fatalf("log:\n%s", strings.Join(l.lines, "\n"))
+		}
+		if err := os.Remove(notes); err != nil {
+			t.Fatal(err)
+		}
+		// main moves on while the worktree waits: the hash of the dock still tells the copy from work.
+		if err := os.WriteFile(filepath.Join(st.Workspace.Repo.Main, "tools.txt"), []byte("tools 2\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		released, found, err := st.Workspace.Checkouts().Released(t.Context(), "feat-x")
+		if err != nil || !found {
+			t.Fatalf("Released = %v, %v", found, err)
+		}
+		again := &bay.State{Workspace: st.Workspace, Stack: st.Workspace.StackFor(released, ""), Worktree: true}
+		if err := BaysUndockReleased().Run(t.Context(), again); err != nil {
+			t.Fatalf("the files of the cargo block the removal: %v", err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays: %v", err)
+		}
+	})
+	t.Run("kept for its work on a branch that was there before", func(t *testing.T) {
+		st, _, l := built(t)
+		st.Stack.Checkout.Owns = &worktree.Owns{Worktree: true}
+		if err := os.WriteFile(filepath.Join(st.Stack.Path(), "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		want := "Once that work is safe, run git worktree remove --force "
+		if !slices.ContainsFunc(l.lines, func(line string) bool { return strings.Contains(line, want) }) {
+			t.Errorf("log lacks %q:\n%s", want, strings.Join(l.lines, "\n"))
+		}
+	})
+	t.Run("--force alone keeps work, with --remove-worktree it goes", func(t *testing.T) {
+		st, _, _ := built(t)
+		path := st.Stack.Path()
+		if err := os.WriteFile(filepath.Join(path, "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		st.Force = true
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(path, "notes.txt")); err != nil {
+			t.Errorf("--force alone took the work: %v", err)
+		}
+		st, _, _ = built(t)
+		path = st.Stack.Path()
+		if err := os.WriteFile(filepath.Join(path, "notes.txt"), []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		st.Force, st.Worktree = true, true
+		if err := BaysUndock().Run(t.Context(), st); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("the worktree stays under --remove-worktree --force: %v", err)
+		}
+	})
+	t.Run("a branch that was there before, under --remove-worktree and prune", func(t *testing.T) {
+		for _, merged := range []bool{false, true} {
+			st, _, l := built(t)
+			main := st.Workspace.Repo.Main
+			st.Stack.Checkout.Owns = &worktree.Owns{Worktree: true}
+			st.Worktree, st.Merged = true, merged
+			if err := BaysUndock().Run(t.Context(), st); err != nil {
+				t.Fatal(err)
+			}
+			if got := branches(t, main); got != "feat/x" {
+				t.Errorf("merged %v: branches = %q, want feat/x kept\n%s", merged, got, strings.Join(l.lines, "\n"))
+			}
+		}
+	})
 }

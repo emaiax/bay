@@ -1,52 +1,52 @@
-[94mworktree[0m
-  [32m✓[0m [1mcreate             [0morigin/develop -> orbit-feat-warp-drive
-    ~/code/orbit/.worktrees/orbit-feat-warp-drive
+[1m[38;5;99mworktree[0m
+  [32m✓[0m [1mcreate             [0m[38;5;244mworktree [0m[1morbit-feat-warp-drive[0m[38;5;244m from [0m[1morigin/develop[0m[38;5;244m[0m
+    [32m·[0m [38;5;244mchecked out in ~/code/orbit/.worktrees/orbit-feat-warp-drive[0m
 
-[35mcargo[0m
+[1m[38;5;208mcargo[0m
   [38;5;244m·[0m [1mrun before         [0m[38;5;244mno before command[0m
-  [32m✓[0m [1mbring files[0m
-    [38;5;244mkept idp-users.yaml in the worktree[0m
-    [38;5;244mlinked .tool-versions from develop[0m
-  [32m✓[0m [1mconnect services   [0mconnect dock [36morbit-feat-warp-drive_bay[0m to main
-[38;5;244m    ↳ docker network connect orbit-feat-warp-drive_bay terra  [0m[38;5;244m60ms[0m
-[38;5;244m    ↳ docker network connect orbit-feat-warp-drive_bay proxima  [0m[38;5;244malready connected[0m
-  [32m✓[0m [1mdrop volumes       [0mdrop [1m1[0m volume of the dock
-[38;5;244m    ↳ docker volume rm orbit-feat-warp-drive_terra_data  [0m[38;5;244m12ms[0m
+  [32m✓[0m [1mbring files        [0m[38;5;244mfrom [0m[1mmain[0m[38;5;244m to dock [0m[1mfeat-warp-drive[0m[38;5;244m[0m
+    [32m·[0m [38;5;244m[kept] idp-users.yaml[0m
+    [32m·[0m [38;5;244m[linked] .tool-versions[0m
+  [32m✓[0m [1mconnect services   [0m[38;5;244mdock [0m[1morbit-feat-warp-drive_bay[0m[38;5;244m to main[0m
+    [32m↳[0m [38;5;244mdocker network connect orbit-feat-warp-drive_bay terra[0m  [38;5;244m60ms[0m
+    [32m↳[0m [38;5;244mdocker network connect orbit-feat-warp-drive_bay proxima[0m  [38;5;244malready connected[0m
+  [32m✓[0m [1mdrop volumes       [0m[38;5;244m[0m[1m1[0m[38;5;244m volume of the dock[0m
+    [32m↳[0m [38;5;244mdocker volume rm orbit-feat-warp-drive_terra_data[0m  [38;5;244m12ms[0m
 
-[36mnetwork[0m
-  [32m✓[0m [1mcreate             [0morbit-feat-warp-drive_bay
-[38;5;244m    ↳ docker network create orbit-feat-warp-drive_bay  [0m[38;5;244m35ms[0m
+[1m[36mnetwork[0m
+  [32m✓[0m [1mcreate             [0m[38;5;244morbit-feat-warp-drive_bay[0m
+    [32m↳[0m [38;5;244mdocker network create orbit-feat-warp-drive_bay[0m  [38;5;244m35ms[0m
 
-[35mcargo[0m
-  [32m✓[0m [1mrun after          [0mdb.after:fresh
-[38;5;244m    │ $ just migrate[0m
-[38;5;244m    │ applied 001_add_outposts[0m
-[38;5;244m    │ applied 002_add_missions[0m
+[1m[38;5;208mcargo[0m
+  [32m✓[0m [1mrun after          [0m[38;5;244mfresh: [0m[1mdb[0m[38;5;244m[0m
+    [32m↳[0m [38;5;244mjust migrate[0m
+      [32m·[0m [38;5;244mapplied 001_add_outposts[0m
+      [32m·[0m [38;5;244mapplied 002_add_missions[0m
 
-[33mbay: the worktrees lose terra of main until bay start in main dock[0m
+[33mbay:[0m the worktrees lose terra of main until bay start in main dock
 
-[32mcontainers[0m
-  [32m✓[0m [1mstart              [0mdocker compose up -d --wait, this can take minutes
-[38;5;244m    ↳ docker compose up orbit-feat-warp-drive  [0m[38;5;244m1.2s[0m
-[38;5;244m      │ [0m[33m! [0mWarning: No resource found to remove for project "orbit-feat-warp-drive".
-[38;5;244m      │ [0m[32m✔[0m network default  [32mCreated[0m[38;5;244m[0m
-[38;5;244m      │ [0m[32m✔[0m terra            [32mHealthy[0m[38;5;244m  300ms[0m
-[38;5;244m      │ [0m[31m✘[0m sol              [31mError[0m[38;5;244m  450ms[0m
-[38;5;244m      │ [0m[32m✔[0m probe            [32mExited[0m[38;5;244m[0m
-[38;5;244m      │[0m
-[38;5;244m      │ [0m=> 1 of 2 containers up in 37s. Exited: sol (1)
-
-[36mnetwork[0m
+[1m[38;5;180mcontainers[0m
+  [32m✓[0m [1mstart[0m
+    [32m↳[0m [38;5;244mdocker compose up -d --wait[0m  [38;5;244m1.1s[0m
+      [33m![0m [38;5;244mWarning: No resource found to remove for project "orbit-feat-warp-drive".[0m
+      [32m·[0m [38;5;244mnetwork default  [0m[32mCreated[0m
+      [32m·[0m [38;5;244mterra            [0m[32mHealthy[0m[38;5;244m  300ms[0m
+      [32m·[0m [38;5;244msol              [0m[31mError[0m[38;5;244m  450ms[0m
+      [32m·[0m [38;5;244mprobe            [0m[38;5;244mExited[0m
+[7A  [32m✓[0m [1mstart              [0m[38;5;244m1 of 2 containers up. Exited: sol (1)[0m[K[7B
+[1m[36mnetwork[0m
   [31m✗[0m [1mremove[0m
 
-[31mbay:[0m sol exited with 1. The worktree stays for diagnosis. Clean up with: bay undock feat/warp-drive --worktree --force
+[31mbay:[0m sol exited with 1
+     The worktree stays for diagnosis.
+     [1mRun[0m: bay undock feat/warp-drive --remove-worktree --force
 
-[1mfeat/warp-drive[0m[38;5;244m, dock 1, feat-warp-drive.orbit.localhost[0m
+[38;5;244mdock: [0m[1mfeat/warp-drive[0m[38;5;244m, host: [0m[1mfeat-warp-drive.orbit.localhost[0m
 
-  bridge  [38;5;244m:8081[0m   [36mhttp://feat-warp-drive.orbit.localhost:28069[0m
-  sol     [38;5;244m:3000[0m   [36mhttp://feat-warp-drive.orbit.localhost:22988[0m
+  bridge  [38;5;244m:8081[0m   [34mhttp://feat-warp-drive.orbit.localhost:28069[0m
+  sol     [38;5;244m:3000[0m   [34mhttp://feat-warp-drive.orbit.localhost:22988[0m
 
-[36mBAY_DOCK[0m=1
-[36mBAY_HOST[0m=feat-warp-drive.orbit.localhost
+[34mBAY_DOCK[0m=1
+[34mBAY_HOST[0m=feat-warp-drive.orbit.localhost
 
-[38;5;244mdone in 1.5s: worktree 300ms, cargo 2.1s, network 35ms, containers 37.0s[0m
+[38;5;244mdone in 1.6s: worktree 300ms, cargo 2.1s, network 35ms, containers 37.0s[0m

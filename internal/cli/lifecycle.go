@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/bay/workflow"
@@ -40,17 +38,13 @@ func (r *runner) create(ctx context.Context, opts *options, flow pipeline.Pipeli
 	return r.report(ctx, st)
 }
 
-// report prints, once the steps ran for real, the URLs of the stack and how to read its variables.
+// report prints, once the steps ran for real, the URLs of the stack.
 func (r *runner) report(ctx context.Context, st *bay.State) error {
 	if st.DryRun {
 		return nil
 	}
 	r.log.Hold()
-	if err := r.urls(ctx, st.Stack); err != nil {
-		return err
-	}
-	_, err := fmt.Fprintln(r.deps.Out, "\n"+strings.TrimSpace("Variables: bay env "+st.Stack.Checkout.Branch))
-	return err
+	return r.urls(ctx, st.Stack)
 }
 
 func runStart(r *runner, ctx context.Context, opts *options, args []string) error {

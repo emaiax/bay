@@ -1,18 +1,20 @@
 package worktree
 
 import (
-	"github.com/emaiax/bay/internal/compose"
-
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/emaiax/bay/internal/compose"
 )
 
 // State is the state file of a worktree, $(git rev-parse --absolute-git-dir)/bay, which goes away with it. It keeps the
@@ -30,7 +32,15 @@ type StateData struct {
 	Sources Sources
 	// Base is the commit the branch started from, which tells prune that a branch with no commit is not merged.
 	Base string
+	// Owns is what bay dock created, for bay undock to remove: nil in a file from before it, which bay undock keeps.
+	Owns *Owns
+	// Brought is the hash of each file the cargo copied, by path in the worktree, so bay undock tells a copy the user
+	// changed from one whose source in main changed. nil in a file from before it: bay undock compares with main.
+	Brought map[string]string
 }
+
+// Owns says what bay dock created: the worktree, and the branch it checks out.
+type Owns struct{ Worktree, Branch bool }
 
 const expected = "expected a branch, a dock from 1, an offset above 0 and a map of modes"
 
@@ -85,6 +95,18 @@ func (s State) Read() (*StateData, error) {
 	}
 	if raw, ok := fields["base"]; ok && !isNull(raw) && !jsonString(raw, &d.Base) {
 		return nil, s.invalid()
+	}
+	if raw, ok := fields["owns"]; ok && !isNull(raw) {
+		var owns struct{ Worktree, Branch *bool }
+		if json.Unmarshal(raw, &owns) != nil || owns.Worktree == nil || owns.Branch == nil {
+			return nil, s.invalid()
+		}
+		d.Owns = &Owns{Worktree: *owns.Worktree, Branch: *owns.Branch}
+	}
+	if raw, ok := fields["brought"]; ok && !isNull(raw) {
+		if json.Unmarshal(raw, &d.Brought) != nil || !bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
+			return nil, s.invalid()
+		}
 	}
 	modes, ok := orderedModes(fields["modes"])
 	if !ok {
@@ -211,6 +233,38 @@ func writeSources(b *strings.Builder, modes Modes, sources Sources) {
 }
 
 // Delete removes the state file, if there is one.
+// broughtPath keeps the hashes of a worktree bay undock released, next to the state file it removed.
+func (s State) broughtPath() string { return s.Path + "-brought" }
+
+// KeepBrought keeps the hashes of the copies of the cargo once the state file goes, so bay undock --remove-worktree
+// tells them from work later. No hashes remove the file.
+func (s State) KeepBrought(brought map[string]string) error {
+	if len(brought) == 0 {
+		if err := os.Remove(s.broughtPath()); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	data, err := json.MarshalIndent(brought, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(s.broughtPath(), append(data, '\n'), 0o666)
+}
+
+// KeptBrought reads what KeepBrought kept: nil when there is none or it cannot be read, which compares with main.
+func (s State) KeptBrought() map[string]string {
+	data, err := os.ReadFile(s.broughtPath())
+	if err != nil {
+		return nil
+	}
+	var brought map[string]string
+	if json.Unmarshal(data, &brought) != nil {
+		return nil
+	}
+	return brought
+}
+
 func (s State) Delete() error {
 	if err := os.Remove(s.Path); err != nil && !os.IsNotExist(err) {
 		return err
@@ -219,7 +273,7 @@ func (s State) Delete() error {
 }
 
 // Write writes data as indented JSON: the keys in order, modes in the order of the config, no
-// offset or base when they are unset.
+// offset, base, owns or brought when they are unset.
 func (s State) Write(data StateData) error {
 	var b strings.Builder
 	b.WriteString("{\n  \"branch\": " + compose.JSONText(data.Branch) + ",\n  \"dock\": " + strconv.Itoa(data.Dock) + ",\n")
@@ -244,6 +298,20 @@ func (s State) Write(data StateData) error {
 	writeSources(&b, data.Modes, data.Sources)
 	if data.Base != "" {
 		b.WriteString(",\n  \"base\": " + compose.JSONText(data.Base))
+	}
+	if data.Owns != nil {
+		b.WriteString(",\n  \"owns\": {\n    \"worktree\": " + strconv.FormatBool(data.Owns.Worktree) +
+			",\n    \"branch\": " + strconv.FormatBool(data.Owns.Branch) + "\n  }")
+	}
+	if len(data.Brought) > 0 {
+		b.WriteString(",\n  \"brought\": {")
+		for i, name := range slices.Sorted(maps.Keys(data.Brought)) {
+			if i > 0 {
+				b.WriteString(",")
+			}
+			b.WriteString("\n    " + compose.JSONText(name) + ": " + compose.JSONText(data.Brought[name]))
+		}
+		b.WriteString("\n  }")
 	}
 	b.WriteString("\n}\n")
 	return os.WriteFile(s.Path, []byte(b.String()), 0o666)

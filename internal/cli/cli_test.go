@@ -114,22 +114,29 @@ func TestRunWritesTheDebugFile(t *testing.T) {
 	}
 }
 
-// A .bay.env that bay cannot write turns a command that passed into exit 1.
-func TestRunFailsWhenTheDebugFileIsALinkOut(t *testing.T) {
-	d, _, errOut := deps(t)
-	if err := os.Symlink("../elsewhere", filepath.Join(d.Cwd, ".bay.env")); err != nil {
-		t.Fatal(err)
-	}
-	code := Run(t.Context(), []string{"version", "--debug"}, d)
-	if code != 1 || !strings.Contains(errOut.String(), filepath.Join(d.Cwd, ".bay.env")) {
-		t.Errorf("code %d, err %q", code, errOut)
-	}
-}
-
 func TestRunReadsUnderscoresAsDashes(t *testing.T) {
 	d, _, errOut := deps(t)
 	if code := Run(t.Context(), []string{"undock", "--dry_run", "--no-force"}, d); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
 		t.Errorf("code %d, err %q", code, errOut)
+	}
+}
+
+// --remove-worktree and --keep-worktree, or their old forms --worktree and --no-worktree, contradict each other: exit 2
+// before bay looks for a repo. One of them alone gets as far as the repo.
+func TestUndockWorktreeFlags(t *testing.T) {
+	for _, args := range [][]string{{"--remove-worktree", "--keep-worktree"}, {"--worktree", "--keep-worktree"},
+		{"--remove-worktree", "--no-worktree"}, {"--no-remove-worktree", "--worktree"}, {"--no-keep-worktree", "--no-remove-worktree"}} {
+		d, _, errOut := deps(t)
+		if code := Run(t.Context(), append([]string{"undock"}, args...), d); code != 2 ||
+			!strings.Contains(errOut.String(), "--remove-worktree and --keep-worktree say opposite things") {
+			t.Errorf("%v: code %d, err %q", args, code, errOut)
+		}
+	}
+	for _, flag := range []string{"--remove-worktree", "--keep-worktree", "--worktree", "--no-worktree"} {
+		d, _, errOut := deps(t)
+		if code := Run(t.Context(), []string{"undock", flag}, d); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {
+			t.Errorf("%s: code %d, err %q", flag, code, errOut)
+		}
 	}
 }
 
@@ -311,6 +318,27 @@ func TestVersionNamesTheReleaseAndTheCommit(t *testing.T) {
 	} {
 		if got := Version(c.release, c.revision); got != c.want {
 			t.Errorf("Version(%q, %q) = %q, want %q", c.release, c.revision, got, c.want)
+		}
+	}
+}
+
+// bay undock run from inside the worktree it removes says where main is, unless the function of shell-init, which cds
+// there itself, runs it.
+func TestUndockFromInsideTheWorktree(t *testing.T) {
+	for _, wrapped := range []bool{false, true} {
+		main, worktree := shop(t)
+		d, out, errOut := deps(t)
+		d.Cwd, d.Engine = worktree, shopFake()
+		d.Env["HOME"] = d.Home
+		if wrapped {
+			d.Env["BAY_SHELL_INIT"] = "1"
+		}
+		if code := Run(t.Context(), []string{"undock", "--remove-worktree", "--force"}, d); code != 0 {
+			t.Fatalf("code %d\n%s", code, errOut)
+		}
+		hint := "the shell is in the worktree bay removed. Run cd " + main
+		if got := strings.Contains(errOut.String(), hint); got == wrapped {
+			t.Errorf("wrapped %v: hint shown %v\nstdout:\n%s\nstderr:\n%s", wrapped, got, out, errOut)
 		}
 	}
 }

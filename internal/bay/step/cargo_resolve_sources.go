@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
+	"github.com/emaiax/bay/internal/cargo"
 	"github.com/emaiax/bay/internal/pipeline"
 	"github.com/emaiax/bay/internal/worktree"
 )
@@ -68,11 +69,27 @@ func (s CargoResolveSources) Run(ctx context.Context, st *bay.State) error {
 	if st.Stack.Checkout.Docked() && !st.Stack.Checkout.Main() {
 		st.Stack.Checkout.Sources = st.Sources
 	}
+	// Every share from main is the common case: only --verbose shows it, with the items it shares.
 	if len(lines) == 0 {
-		st.Skip(s, "every share from main")
+		if st.DryRun {
+			st.Skip(s, "every share from main")
+			return nil
+		}
+		var shared []string
+		// Only services resolve a source: volumes and files always share from main.
+		for _, item := range st.Workspace.Config.Cargo.Of(cargo.ServiceCargo.List) {
+			if mode, _ := st.Modes.Get(item.ID); mode == "share" {
+				shared = append(shared, item.ID)
+			}
+		}
+		if len(shared) == 0 {
+			st.Idle(s, "no service in mode share")
+			return nil
+		}
+		st.Workspace.Log.List(s.Label(), "quiet: from dock "+bay.Name("main"), "", shared)
 		return nil
 	}
-	st.Say(s, lines...)
+	st.Workspace.Log.List(s.Label(), bay.Counted(len(lines), "share")+" not from main", "", lines)
 	return nil
 }
 

@@ -28,7 +28,7 @@ func (s CargoDropVolumes) Run(ctx context.Context, st *bay.State) error {
 		}
 	}
 	// Each volume shows as its own line of volume rm.
-	st.Say(s, "drop "+bay.Counted(len(volumes), "volume")+" of the dock")
+	st.Say(s, bay.Counted(len(volumes), "volume")+" of the dock")
 	return nil
 }
 

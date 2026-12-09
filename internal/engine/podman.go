@@ -26,6 +26,8 @@ func (Podman) ContainerStates(context.Context, string) ([]ContainerState, error)
 	return nil, errPodman
 }
 
+func (Podman) ContainerCount(context.Context, string, bool) (int, error) { return 0, errPodman }
+
 func (Podman) Running(context.Context, string, string) ([]string, error) { return nil, errPodman }
 
 func (Podman) ProjectContainers(context.Context, string) ([]string, error) { return nil, errPodman }

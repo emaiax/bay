@@ -3,6 +3,7 @@ package step
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,13 +32,14 @@ func (WorktreeCreate) Label() string { return "worktree create" }
 
 func (s WorktreeCreate) Run(ctx context.Context, st *bay.State) error {
 	ws, checkout := st.Workspace, st.Stack.Checkout
+	name, path := bay.Name(filepath.Base(checkout.Path)), ws.Tilde(checkout.Path)
 	if st.Adopt {
-		st.Say(s, checkout.Branch+", checked out already", checkout.Path)
+		st.Say(s, "worktree "+name, "checked out already in "+path)
 	} else {
 		if err := ws.Repo.AddWorktree(ctx, st.GitAdd...); err != nil {
 			return err
 		}
-		st.Say(s, st.Ref+" -> "+filepath.Base(checkout.Path), checkout.Path)
+		st.Say(s, "worktree "+name+" from "+bay.Name(st.Ref), "checked out in "+path)
 	}
 	head, err := checkout.Head(ctx)
 	if err != nil {
@@ -53,11 +55,35 @@ func (s WorktreeCreate) Run(ctx context.Context, st *bay.State) error {
 		head = st.Reset.Base
 	}
 	err = state.Write(worktree.StateData{Branch: checkout.Created, Dock: checkout.Dock, Offset: checkout.Offset,
-		Modes: checkout.Modes, Sources: checkout.Sources, Base: head})
+		Modes: checkout.Modes, Sources: checkout.Sources, Base: head, Owns: owns(st),
+		Brought: resetBrought(st)})
 	if err != nil {
 		return err
 	}
+	st.Say(s, "state file with "+compose.DockLabel(checkout.Dock)+" and the modes of "+
+		bay.Plain(bay.Counted(len(checkout.Modes), "item")))
 	return ws.Repo.Exclude("/" + ws.ComposeFiles().Override())
+}
+
+// resetBrought is the hashes bay reset keeps until step.CargoBringFiles records them again, so a reset that fails before it
+// loses none.
+func resetBrought(st *bay.State) map[string]string {
+	if st.Reset != nil {
+		return st.Reset.Brought
+	}
+	return nil
+}
+
+// owns is what bay dock created, for bay undock to remove: the worktree unless it adopted one, and the branch when git
+// worktree add made it with -b. bay reset docks the same checkout again, so it keeps what the state file said.
+func owns(st *bay.State) *worktree.Owns {
+	switch {
+	case st.Reset != nil:
+		return st.Reset.Owns
+	case st.Adopt:
+		return &worktree.Owns{}
+	}
+	return &worktree.Owns{Worktree: true, Branch: slices.Contains(st.GitAdd, "-b")}
 }
 
 func (WorktreeCreate) DryRun(_ context.Context, st *bay.State) error {

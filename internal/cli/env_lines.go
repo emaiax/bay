@@ -7,11 +7,11 @@ import (
 	"github.com/emaiax/bay/internal/worktree"
 )
 
-// EnvLines gives the lines of bay env: one KEY=value per line, KEY cyan on a terminal.
+// EnvLines gives the lines of bay env: one KEY=value per line, KEY blue on a terminal.
 func EnvLines(vars worktree.Vars, ink paint) string {
 	var b strings.Builder
 	for _, v := range vars {
-		b.WriteString(ink(cyan, v.Name) + "=" + v.Value + "\n")
+		b.WriteString(ink(blue, v.Name) + "=" + v.Value + "\n")
 	}
 	return b.String()
 }

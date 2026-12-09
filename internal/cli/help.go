@@ -17,6 +17,9 @@ type option struct {
 	defaultOn bool
 	// forms are the forms the shell completes, without --, when not the one that defaultOn picks.
 	forms []string
+	// plain is a switch that bay help lists with no negation, as force. hidden keeps an old name out of bay help and
+	// out of what the shell completes, while bay still takes it.
+	plain, hidden bool
 }
 
 // usage is the option as bay help prints it, with no negation for force.
@@ -24,8 +27,8 @@ func (o option) usage() string {
 	switch {
 	case o.banner != "":
 		return "[--" + o.name + "=" + o.banner + "]"
-	case o.name == "force":
-		return "[--force]"
+	case o.name == "force" || o.plain:
+		return "[--" + o.name + "]"
 	}
 	return fmt.Sprintf("[--%s], [--no-%s], [--skip-%s]", o.name, o.name, o.name)
 }
@@ -45,7 +48,7 @@ var Usage = [][2]string{
 	{"bay start", "Start the stack of the checkout of the current directory"},
 	{"bay env --export", "Print its variables as one export line for eval"},
 	{"bay stop", "Stop its containers and keep them"},
-	{"bay undock feat/warp-drive --worktree", "Remove the stack, the worktree and the branch"},
+	{"bay undock feat/warp-drive", "Remove the stack, and the worktree and branch bay dock created"},
 }
 
 // group is a block of bay help: bayCommands, what bay does on its own, or engineCommands, what runs the containers of
@@ -107,9 +110,11 @@ func commandHelp(w io.Writer, c spec) error {
 }
 
 func optionRows(options []option) [][2]string {
-	rows := make([][2]string, len(options))
-	for i, o := range options {
-		rows[i] = [2]string{o.usage(), "# " + o.desc}
+	var rows [][2]string
+	for _, o := range options {
+		if !o.hidden {
+			rows = append(rows, [2]string{o.usage(), "# " + o.desc})
+		}
 	}
 	return rows
 }

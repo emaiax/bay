@@ -76,7 +76,7 @@ func TestBaysDockSharesFromADock(t *testing.T) {
 			if got := st.Stack.Checkout.Sources["db"]; !slices.Equal(got.Via, tc.want.Via) || got.From != tc.want.From {
 				t.Errorf("source = %+v, want %+v", got, tc.want)
 			}
-			if !l.has("[cargo resolve sources] " + tc.line) {
+			if !l.has("[cargo resolve sources] 1 share not from main: " + tc.line) {
 				t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 			}
 			if m := mutations(fake.Calls); !slices.Contains(m, "Connect shop-feat-x_bay a91 db") {
@@ -158,7 +158,7 @@ func TestResetBackToMain(t *testing.T) {
 	if err := (step.CargoResolveSources{}).Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
-	if !l.has("[cargo resolve sources] db from feat/api, kept") {
+	if !l.has("[cargo resolve sources] 1 share not from main: db from feat/api, kept") {
 		t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 	}
 	st.Answers = modes{cargo: st.Workspace.Config.Cargo, named: map[string]string{"db": ""}}
@@ -193,12 +193,12 @@ func TestBaysLinkReconnectsARecreatedSource(t *testing.T) {
 	if err := BaysLink().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
-	if !l.has("[cargo connect services] connect dock shop-feat-mid_bay to feat/api") {
+	if !l.has("[cargo connect services] dock shop-feat-mid_bay to 1 service of feat/api") {
 		t.Errorf("first link:\n%s", strings.Join(l.lines, "\n"))
 	}
 	l.lines = nil
 	if err := BaysLink().Run(t.Context(), st); err != nil || !l.has(
-		"[cargo connect services] connect dock shop-feat-mid_bay to feat/api") {
+		"[cargo connect services] dock shop-feat-mid_bay to 1 service of feat/api") {
 		t.Errorf("second link = %v:\n%s", err, strings.Join(l.lines, "\n"))
 	}
 	// docker compose up --force-recreate in feat/api gives db a new container, on none of the networks of the docks.
@@ -367,8 +367,8 @@ cargo:
 	if err := (step.CargoConnectServices{}).Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"[cargo connect services] connect dock shop-feat-mid_bay to main",
-		"[cargo connect services] connect dock shop-feat-mid_bay to feat/api"} {
+	for _, want := range []string{"[cargo connect services] dock shop-feat-mid_bay to 1 service of main",
+		"[cargo connect services] dock shop-feat-mid_bay to 1 service of feat/api"} {
 		if !l.has(want) {
 			t.Errorf("log:\n%s\nwant %s", strings.Join(l.lines, "\n"), want)
 		}

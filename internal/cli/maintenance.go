@@ -3,9 +3,12 @@ package cli
 import (
 	"context"
 	"errors"
+	"os"
+	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/bay/workflow"
+	"github.com/emaiax/bay/internal/config"
 	"github.com/emaiax/bay/internal/worktree"
 )
 
@@ -39,14 +42,22 @@ func runReset(r *runner, ctx context.Context, opts *options, args []string) erro
 	return r.report(ctx, st)
 }
 
-// runUndock takes the stack of a checkout down. A worktree that a bay undock without --worktree left has no stack: only
-// --worktree reaches it, by its branch.
+// runUndock takes the stack of a checkout down. A worktree that a bay undock left has no stack: only --remove-worktree
+// reaches it, by its branch. --worktree is its old name, and --no-worktree keeps the worktree as --keep-worktree does.
 func runUndock(r *runner, ctx context.Context, opts *options, args []string) error {
+	// Each flag reads as what it says, and its --no- form as the other one: --no-remove-worktree keeps the worktree.
+	remove, removeGiven := opts.bools["remove-worktree"]
+	kept, keptGiven := opts.bools["keep-worktree"]
+	old, oldGiven := opts.bools["worktree"]
+	removeWorktree := removeGiven && remove || keptGiven && !kept || oldGiven && old
+	keep := keptGiven && kept || removeGiven && !remove || oldGiven && !old
+	if removeWorktree && keep {
+		return config.Error{Message: "--remove-worktree and --keep-worktree say opposite things: pass one"}
+	}
 	ws, err := r.workspace(ctx, opts)
 	if err != nil {
 		return err
 	}
-	removeWorktree := opts.bools["worktree"]
 	flow := workflow.BaysUndock()
 	var stack bay.Stack
 	released := false
@@ -73,8 +84,22 @@ func runUndock(r *runner, ctx context.Context, opts *options, args []string) err
 	// The state comes once the stack is found: .bay.env gets no context for a command that ran no workflow.
 	st := r.newState(ws)
 	st.Stack = stack
-	st.Worktree, st.Force, st.DryRun = removeWorktree, opts.bools["force"], opts.bools["dry-run"]
+	st.Worktree, st.Keep, st.Force, st.DryRun = removeWorktree, keep, opts.bools["force"], opts.bools["dry-run"]
+	defer r.cwdGone(ws)
 	return flow.Run(ctx, st)
+}
+
+// cwdGone tells a shell left in a worktree bay removed where main is. The function of bay shell-init cds there itself,
+// and says so with BAY_SHELL_INIT.
+func (r *runner) cwdGone(ws *bay.Workspace) {
+	if _, err := os.Stat(r.deps.Cwd); err == nil || !os.IsNotExist(err) || r.deps.Env["BAY_SHELL_INIT"] != "" {
+		return
+	}
+	main := ws.Tilde(ws.Repo.Main)
+	if strings.ContainsAny(ws.Repo.Main, " \t\n#'\"$`\\!*?[]{}()&;|<>") {
+		main = "'" + strings.ReplaceAll(ws.Repo.Main, "'", `'\''`) + "'"
+	}
+	r.log.Warn("the shell is in the worktree bay removed. Run cd " + main)
 }
 
 // errPruneFailed makes bay prune exit 1 once each failure went to stderr.
@@ -87,6 +112,7 @@ func runPrune(r *runner, ctx context.Context, opts *options, _ []string) error {
 	}
 	st := r.newState(ws)
 	st.Yes = opts.bools["yes"]
+	defer r.cwdGone(ws)
 	if err := workflow.BaysPrune().Run(ctx, st); err != nil {
 		return err
 	}

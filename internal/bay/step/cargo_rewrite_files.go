@@ -2,11 +2,14 @@ package step
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/cargo"
@@ -21,7 +24,8 @@ type CargoRewriteFiles struct{}
 func (CargoRewriteFiles) Label() string { return "cargo rewrite files" }
 
 func (s CargoRewriteFiles) Run(ctx context.Context, st *bay.State) error {
-	return eachDotenv(ctx, st, func(name string, item bay.Item, text string, swaps []string) error {
+	var files []wrote
+	err := eachDotenv(ctx, st, func(name string, item bay.Item, text string, swaps []string) error {
 		file := filepath.Join(st.Stack.Path(), name)
 		if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil {
 			return err
@@ -35,18 +39,72 @@ func (s CargoRewriteFiles) Run(ctx context.Context, st *bay.State) error {
 		if err := os.WriteFile(file, []byte(text), 0o666); err != nil {
 			return err
 		}
-		st.Say(s, rewritten(name, swaps, setVars(item))...)
+		files = append(files, wrote{name, swaps, setVars(item)})
 		return nil
 	})
+	if len(files) > 0 {
+		st.Workspace.Log.List(s.Label(), "bay block in "+bay.Counted(len(files), "file"), "", rewritten(files))
+	}
+	return err
 }
 
-// rewritten gives the lines of a file the step wrote: what it got, then each swap on a line of its own, under the file.
-func rewritten(name string, swaps []string, vars int) []string {
-	lines := []string{name + ": " + got(swaps, vars)}
-	for _, swap := range swaps {
-		lines = append(lines, "  "+swap)
+// wrote is a dotenv file the step wrote, with the swaps of its ports and the count of the vars it set.
+type wrote struct {
+	name  string
+	swaps []string
+	vars  int
+}
+
+// rewritten gives a line per file the step wrote, the names in one column: each port it moved, then the vars it set,
+// as apps/sol/.env  :18080 -> :26604, :18081 -> :26605, 5 vars.
+func rewritten(files []wrote) []string {
+	width := 0
+	for _, f := range files {
+		width = max(width, utf8.RuneCountInString(f.name))
+	}
+	lines := make([]string, len(files))
+	for i, f := range files {
+		// A port that shows under two hosts, as localhost and 127.0.0.1, is one swap: its times add up.
+		var parts []string
+		times := map[string]int{}
+		for _, swap := range f.swaps {
+			short, n := shortSwap(swap)
+			if times[short] == 0 {
+				parts = append(parts, short)
+			}
+			times[short] += n
+		}
+		for k, p := range parts {
+			if times[p] > 1 {
+				parts[k] = fmt.Sprintf("%s ×%d", p, times[p])
+			}
+		}
+		if f.vars > 0 {
+			parts = append(parts, bay.Plain(bay.Counted(f.vars, "var")))
+		}
+		if len(parts) == 0 {
+			parts = []string{"bay block only"}
+		}
+		lines[i] = fmt.Sprintf("%-*s  %s", width, f.name, strings.Join(parts, ", "))
 	}
 	return lines
+}
+
+// shortSwap gives a swap of a port by its ports alone, :18080 -> :24137, when the host stays, and how many times it
+// happened, from its ×N. A swap that moves the host too stays whole.
+func shortSwap(swap string) (string, int) {
+	n := 1
+	if base, count, ok := strings.Cut(swap, " ×"); ok {
+		if c, err := strconv.Atoi(count); err == nil {
+			swap, n = base, c
+		}
+	}
+	from, to, ok := strings.Cut(swap, " -> ")
+	i, j := strings.LastIndexByte(from, ':'), strings.LastIndexByte(to, ':')
+	if !ok || i < 0 || j < 0 || from[:i] != to[:j] {
+		return swap, n
+	}
+	return from[i:] + " -> " + to[j:], n
 }
 
 // setVars counts the vars an item sets in its file: a name listed twice sets one var, with its last value.

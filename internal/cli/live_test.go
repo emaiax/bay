@@ -31,14 +31,13 @@ func TestLogComposeCallHeadsItsOutput(t *testing.T) {
 	l.Step("containers start", "1 of 2 containers up in 3s")
 	l.End("containers start", 3*time.Second, nil)
 	want := "containers\n  ✓ start              docker compose up -d --wait\n" +
-		"    ↳ docker compose up orbit-feat-x  5.0s\n" +
-		"      │ · container orbit-feat-x-other-1 exited (0)\n" +
-		"      │ ✔ bridge  Healthy  2.0s\n" +
-		"      │ ✔ probe   Exited\n" +
-		"      │\n" +
-		"      │ => 1 of 2 containers up in 3s\n"
+		"    ↳ docker compose up orbit-feat-x  4.0s\n" +
+		"      · container orbit-feat-x-other-1 exited (0)\n" +
+		"      · bridge  Healthy  2.0s\n" +
+		"      · probe   Exited\n" +
+		"    · 1 of 2 containers up in 3s\n"
 	if out.String() != want {
-		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
+		t.Errorf("got\n%q\nwant\n%q", out.String(), want)
 	}
 }
 

@@ -15,8 +15,8 @@ run_bay start develop
 echo "## 9 undock"
 run_bay undock feat/star-map --dry-run
 run_bay undock feat/star-map
-run_bay undock feat/warp-drive --worktree --dry-run
-run_bay undock feat/warp-drive --worktree
+run_bay undock feat/warp-drive --remove-worktree --dry-run
+run_bay undock feat/warp-drive --remove-worktree
 echo "## 10 prune"
 git -C .worktrees/orbit-feat-colony-ship commit -q --allow-empty -m "colony ship"
 git -C .worktrees/orbit-feat-colony-ship push -q -u origin feat/colony-ship
