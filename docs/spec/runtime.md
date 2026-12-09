@@ -27,7 +27,7 @@ This file defines `bay`'s log format and levels, exported environment variables,
 
 ## Terminal output
 
-When stdout is a terminal, actions render as a tree. `docs/log-design.html` is its design system: the role of each color, the glyphs by column and every command drawn with them. When it and `internal/cli` (`color.go` for colors, `tree.go` for glyphs and columns, `log.go`) disagree, the code wins: fix the page and this file.
+When stdout is a terminal, actions render as a tree. `internal/cli` defines it: `color.go` for the role of each color, `tree.go` for glyphs and columns, `log.go`. When this file and the code disagree, the code wins: fix this file.
 
 ### TTY tree
 

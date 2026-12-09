@@ -9,7 +9,7 @@ import (
 	"golang.org/x/term"
 )
 
-// The ANSI codes of the colors bay uses. docs/log-design.html gives each a role: green ok, yellow warn, red fail, blue
+// The ANSI codes of the colors bay uses. Each has a role: green ok, yellow warn, red fail, blue
 // ident (a URL or a variable to copy), gray muted, bold strong. The hues of the phases are no role.
 const (
 	red    = "\x1b[31m"

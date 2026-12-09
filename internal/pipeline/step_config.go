@@ -22,7 +22,7 @@ type StepConfig[T any] struct {
 	// Plan says what Run would do and changes nothing
 	Plan func(ctx context.Context, state *T) error
 	// Runs are the workflows Run runs inside the step, as bay prune runs bay undock for each candidate. The runner never
-	// reads it: the tests of workflow do, to check every label and the map of docs/pipelines.html
+	// reads it: the tests of workflow do, to check every label
 	Runs []Step[T]
 }
 
