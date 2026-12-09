@@ -21,41 +21,41 @@ With `--yes`:
 $ bay prune --yes
 feat/colony-ship
   0.1s  cargo      run before undock  skip: no before command
-  0.1s  compose    portal             Stopped
-  0.1s  compose    portal             Removed
-  0.1s  compose    proxima-outpost    Stopped
-  0.1s  compose    courier            Stopped
-  0.1s  compose    proxima-outpost    Removed
-  0.1s  compose    courier            Removed
-  0.1s  compose    trappist-outpost   Stopped
-  0.1s  compose    trappist-outpost   Removed
   0.1s  compose    relay              Stopped
-  0.1s  compose    barnard-outpost    Stopped
-  0.1s  compose    relay              Removed
   0.1s  compose    sirius-outpost     Stopped
-  0.1s  compose    barnard-outpost    Removed
-  0.1s  compose    gliese-outpost     Stopped
+  0.1s  compose    relay              Removed
+  0.1s  compose    proxima-outpost    Stopped
   0.1s  compose    sirius-outpost     Removed
   0.1s  compose    bridge             Stopped
-  0.1s  compose    gliese-outpost     Removed
+  0.1s  compose    proxima-outpost    Removed
+  0.1s  compose    trappist-outpost   Stopped
+  0.1s  compose    gliese-outpost     Stopped
   0.1s  compose    bridge             Removed
+  0.1s  compose    courier            Stopped
+  0.1s  compose    trappist-outpost   Removed
+  0.1s  compose    portal             Stopped
+  0.1s  compose    gliese-outpost     Removed
+  0.1s  compose    barnard-outpost    Stopped
+  0.1s  compose    courier            Removed
+  0.1s  compose    portal             Removed
   0.1s  compose    probe              Stopped
+  0.1s  compose    barnard-outpost    Removed
   0.1s  compose    probe              Removed
-  0.1s  compose    trappist           Stopped
-  0.1s  compose    trappist           Removed
   0.1s  compose    sirius             Stopped
   0.1s  compose    sirius             Removed
+  0.1s  compose    trappist           Stopped
+  0.1s  compose    trappist           Removed
   0.1s  compose    sol                Stopped
   0.1s  compose    sol                Removed
   0.1s  compose    gliese             Stopped
-  0.1s  compose    gliese             Removed
   0.1s  compose    fleet              Stopped
+  0.1s  compose    gliese             Removed
   0.1s  compose    fleet              Removed
   0.1s  compose    launchpad          Stopped
-  0.1s  compose    launchpad          Removed
   0.1s  compose    barnard            Stopped
-  0.1s  compose    barnard            Removed
+  0.1s  compose    launchpad          Removed
   0.1s  compose    proxima            Stopped
+  0.1s  compose    barnard            Removed
   0.1s  compose    proxima            Removed
   0.1s  compose    terra              Stopped
   0.1s  compose    terra              Removed
@@ -93,53 +93,3 @@ feat/colony-ship
 ```
 
 Exit code: 0. It runs `bay undock --remove-worktree` on each branch. `feat/colony-ship` ran `db` in mode `fresh`, so the volumes of its six databases go with it.
-
-## Entry
-
-The Cobra command `prune` in `internal/cli` calls `workflow.DockPrune` with `Hangar` and `Prune.Yes`. It exits 1 when `Prune.Failed` is not empty.
-
-| Option  | State       | Read by               |
-| ------- | ----------- | --------------------- |
-| `--yes` | `Prune.Yes` | `dock.RemovePrunable` |
-
-## Workflows
-
-`dock.RemovePrunable` runs `workflow.DockRemove` once per candidate, with its cargo, `Worktree.Remove` and `Worktree.Merged` set, and in `Worktree.Pruning` the paths of the candidates, less those that failed so far: every step of `undock.md`. A dock that another candidate shares from is no source of a dock that stays, so its undock goes on.
-
-```mermaid
-flowchart LR
-  cli(["bay prune"]) --> fetch["dock.FindPrunable<br/>git fetch --prune origin"]
-  fetch --> clean{"each worktree:<br/>no uncommitted changes?"}
-  clean -->|"no"| skip(["not a candidate"])
-  clean -->|"yes"| merged{"git.Worktree.MergedInto<br/>merged into the base?"}
-  merged -->|"yes"| cand["candidate"]
-  merged -->|"no"| squash{"upstream gone, and its files<br/>match the base after a squash merge?"}
-  squash -->|"yes"| cand
-  squash -->|"no"| skip
-  cand --> source{"a dock prune keeps<br/>shares an item from it?"}
-  source -->|"yes"| kept(["kept, with a warning"])
-  source -->|"no"| list["dock.ListPrunable<br/>the branch of each"]
-  list --> yes{"--yes?"}
-  yes -->|"no"| listed(["exit 0, nothing removed"])
-  yes -->|"yes"| remove["dock.RemovePrunable<br/>workflow.DockRemove per candidate"]
-  remove --> failed{"one failed?"}
-  failed -->|"yes"| exit1(["exit 1, the next ones still ran"])
-  failed -->|"no"| exit0(["exit 0"])
-```
-
-
-## Steps in order
-
-| #   | Step                  | Dry run | Does                                                                                                                                                                                                                                                                                                                                                                                                     | Writes       |
-| --- | --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| 1   | `dock.FindPrunable`   | `Run`   | `git fetch --prune origin`, then the clean worktrees whose branch is merged into the base, or whose upstream is gone and whose files match the base after a squash merge. Keeps, with `bay prune keeps feat/api: feat/mid shares db from it`, a dock that a dock prune keeps shares from, until no such dock is left. Then puts each consumer before its source, so a consumer that fails to go keeps it | `Candidates` |
-| 2   | `dock.ListPrunable`   | `Run`   | The branch of each candidate, or `nothing to prune`, with `run.Console.Print`                                                                                                                                                                                                                                                                                                                            | stdout       |
-| 3   | `dock.RemovePrunable` | `Run`   | With `--yes`, runs `workflow.DockRemove` on each candidate. A failure prints `bay: <branch>: <message>` with `run.Console.Error` on the error stream, as every error of bay (`[error] <branch>: <message>` under `--debug`), and the next candidate still runs                                                                                                                                           | `Failed`     |
-
-## Types
-
-| Type                                   | Used for                                                                            |
-| -------------------------------------- | ----------------------------------------------------------------------------------- |
-| `git.Repo`, `bay.Repo`, `git.Worktree` | `Fetch`, `Docks`, `Changes`, `DefaultRef`, `MergedInto`                             |
-| `internal/git`                         | `merge-base`, `diff --quiet`, `for-each-ref` and `rev-list`, through `git.Worktree` |
-| The types of `undock.md`               | Each removal                                                                        |

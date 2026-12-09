@@ -1,6 +1,8 @@
 # bay spec
 
-`bay` creates a git worktree with its own Docker Compose stack, and removes the worktree along with every Docker resource it created. Each repo describes what changes between worktrees in one config file. This directory decides behavior. When the code and this spec disagree, the code wins: fix the spec in the same PR.
+This directory holds the guarantees `bay` makes and the stable interface scripts rely on: commands, exit codes, messages, state file, environment variables and config. How the code does it lives in `docs/go.md` and `docs/bay.md`. When the code and this spec disagree, the code wins: fix the spec in the same PR.
+
+`bay` creates a git worktree with its own Docker Compose stack, and removes the worktree with every Docker resource it created. Each repo describes what changes between worktrees in one config file.
 
 | File                       | Covers                                                                |
 | -------------------------- | --------------------------------------------------------------------- |
@@ -19,9 +21,11 @@
 - the host ports of every published Compose port
 - the removal of every Docker resource of the worktree
 
-The repo config describes the rest: the files, volumes and services a worktree gets from main, and the commands that set up each item. A missing list or command turns that feature off. A missing optional top-level key takes its default from `docs/spec/config.md`.
+The repo config describes the rest: the files, volumes and services a worktree gets from main, and the commands that set up each item.
 
-`bay` never commits or pushes. It changes only local files and Docker resources.
+- A missing list or command turns that feature off.
+- A missing optional top-level key takes its default from `docs/spec/config.md`.
+- `bay` changes only local files and Docker resources.
 
 ## Terms
 
@@ -36,9 +40,9 @@ The repo config describes the rest: the files, volumes and services a worktree g
 
 ## Rules
 
-1. Always set `COMPOSE_PROJECT_NAME` and pass `-p <BAY_PROJECT>` to Docker Compose so inherited shell values never select the wrong project. Exception: the override verification check unsets `COMPOSE_PROJECT_NAME` and omits `-p` to test plain `docker compose`.
+1. Always set `COMPOSE_PROJECT_NAME` and pass `-p <BAY_PROJECT>` to Docker Compose: inherited shell values must never select the wrong project. Exception: the override verification check unsets `COMPOSE_PROJECT_NAME` and omits `-p` to test plain `docker compose`.
 2. In a worktree, Compose, `before`/`after` commands and `bay exec` run without the variables set by the worktree's `.env` (`docs/spec/runtime.md`, "The `.env` of a worktree beats the shell").
-3. Keep the main dock, base ports and project `<project>` on main so users not using `bay` see no change.
+3. Keep the main dock, base ports and project `<project>` on main: users not using `bay` see no change.
 4. Never remove main or a volume of main.
 5. Never commit or push.
 

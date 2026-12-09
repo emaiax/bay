@@ -14,32 +14,3 @@ orbit-feat-warp-drive 21524
 ```
 
 Exit code: 0.
-
-## Entry
-
-No workflow, no step.
-
-1. `internal/cli` splits `argv` at `--` before Cobra parses it, since Cobra drops `--`. No `--` is `exec needs -- before the command`, nothing after it is `exec needs a command after --`: both a usage error, exit 2.
-2. The Cobra command `exec` in `internal/cli` loads the `bay.Cargo` with the `cargo` method of `internal/cli/target.go`, from the branch.
-3. `syscall.Exec` replaces the process with the command, with `bay.Cargo.Environ` of `bay.Cargo.Vars` as its environment and `bay.Cargo.Dock.Path` as its directory. A file with no `#!` line runs with `/bin/sh`. A command that cannot start becomes an error, `<command>: <reason> - <program>`, exit 1.
-
-```mermaid
-flowchart LR
-  argv(["bay exec feat/warp-drive -- bin/rails console"]) --> split{"the -- split of internal/cli<br/>a -- with a command after it?"}
-  split -->|"no"| usage(["usage error, exit 2"])
-  split -->|"yes"| dock["cargo of internal/cli<br/>bay.Hangar.Dock(feat/warp-drive)"]
-  dock --> exec["syscall.Exec(bin/rails console, bay.Cargo.Environ)<br/>in the path of the worktree"]
-  exec -->|"cannot start"| err(["error, exit 1"])
-  exec -->|"starts"| replaced(["the command replaces bay"])
-```
-
-
-The variables are those of `bay env`, built as `env.md` describes.
-
-## Types
-
-| Type                  | Used for                   |
-| --------------------- | -------------------------- |
-| `internal/cli`        | The split at `--`          |
-| `bay.Cargo`           | The variables and the path |
-| The types of `env.md` | The variables              |

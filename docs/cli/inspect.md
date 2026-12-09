@@ -16,7 +16,7 @@ offset     8524
 project    orbit-feat-warp-drive
 host       feat-warp-drive.orbit.localhost
 path       ~/code/bay/scenario/orbit/.worktrees/orbit-feat-warp-drive
-base       4b085593b167d43c02338d6c3adb9c846646eef6
+base       e6f3715df5f7fd4989a25f99880074dcc588e401
 state      ~/code/bay/scenario/orbit/.git/worktrees/orbit-feat-warp-drive/bay
 
 ITEM             MODE     FROM
@@ -58,7 +58,7 @@ $ bay inspect feat/warp-drive --json
     "survey": "share",
     "dashboards": "skip"
   },
-  "base": "4b085593b167d43c02338d6c3adb9c846646eef6",
+  "base": "e6f3715df5f7fd4989a25f99880074dcc588e401",
   "owns": {
     "worktree": true,
     "branch": true

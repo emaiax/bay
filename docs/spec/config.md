@@ -1,19 +1,20 @@
 # Config
 
-This file defines where `bay` loads its config, every key and mode, dotenv rewriting, `before`/`after` commands and legacy migration errors.
+This file defines where `bay` finds its config, every key and mode, dotenv rewriting, the `before`/`after` commands and the legacy shapes `bay` refuses or still reads.
 
 ## Where bay looks for the config
 
 `bay` uses the first file it finds:
 
 1. `.bay.yaml` or `.bay.json` in the repo root, committed.
-2. `~/.config/bay/<repo>.yaml`, where `<repo>` is the directory name of main. Its scripts go in `~/.config/bay/<repo>/`. Use this when the repo must not get a commit for `bay`.
+2. `~/.config/bay/<repo>.yaml`, where `<repo>` is the directory name of main. Its scripts go in `~/.config/bay/<repo>/`. Use it when the repo must not get a commit for `bay`.
 
 If neither exists, every command that reads config exits 2 with the searched paths and `Run bay init to write a draft from docker compose config`.
 
 ### YAML parsing and validation
 
-`bay` reads YAML 1.1 (so `yes` is true and `1:00` is 3600) and only the first document of the file. It rejects inputs that make the file mean something other than its text (exit 2):
+- `bay` reads YAML 1.1 (`yes` is true, `1:00` is 3600) and only the first document of the file.
+- It exits 2 on input that makes the file mean something other than its text:
 
 | Input                                                                                          | Message                                                                 |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -23,7 +24,8 @@ If neither exists, every command that reads config exits 2 with the searched pat
 | A value YAML reads as a number but that is not one, such as `!!float abc`                      | `<path>: "abc" is not a number`                                         |
 | A key given twice in one map                                                                   | `<path>: duplicate key "<key>"`                                         |
 
-An unknown key or mode exits 2. `bay` reports every config error at once, one per line, in a fixed order:
+- An unknown key or mode exits 2.
+- `bay` reports every config error at once, one per line, in a fixed order:
 
 ```text
 bay: .bay.yaml: version 2 is unknown, use one of 1
@@ -31,20 +33,21 @@ bay: .bay.yaml: version 2 is unknown, use one of 1
 .bay.yaml: cargo.services[db]: after.fresh must be a command or a non-empty list of commands
 ```
 
-A file that fails to parse, or whose root is not a map, stops at that single error.
+- A file that fails to parse, or whose root is not a map, stops at that single error.
 
 ### JSON Schema contract
 
-`schema/v1/config.json` provides the JSON Schema for editors. Cross-value rules are checked only by `bay`: duplicate names or pair `target` values (within a list, across items, or after path cleaning like `a` and `./a`), two ids producing the same `BAY_INHERIT_` variable, a name that is a directory in main, and a glob matching a Compose override.
-
-The schema and `bay` also differ in two edge cases:
+- `schema/v1/config.json` is the JSON Schema for editors.
+- Only `bay` checks rules across values: duplicate names or pair `target` values (within a list, across items, or after path cleaning, like `a` and `./a`), two ids that make the same `BAY_INHERIT_` variable, a name that is a directory in main, and a glob that matches a Compose override.
+- The schema and `bay` also differ in these cases:
 
 | Config                                                                          | Schema                                          | `bay`   |
 | ------------------------------------------------------------------------------- | ----------------------------------------------- | ------- |
 | A `files` path with a `..` segment that stays inside the repo, such as `a/../b` | Rejects                                         | Accepts |
 | `version: 1.0`                                                                  | Accepts: JSON Schema counts it as the integer 1 | Rejects |
+| A `services` id that is no valid name, like `db*`, on an entry with no `name`   | Accepts                                         | Rejects |
 
-`internal/bay/config/contract_test.go` validates the examples in `docs/spec/examples.md` and `README.md`, plus valid and invalid fixtures, against both the schema and `bay`.
+- `internal/bay/config/contract_test.go` validates the examples in `docs/spec/examples.md` and `README.md`, plus valid and invalid fixtures, against both the schema and `bay`.
 
 ## Top-level keys
 
@@ -61,56 +64,61 @@ The schema and `bay` also differ in two edge cases:
 
 ## `cargo`: `files`, `volumes` and `services`
 
-`git worktree add` brings only tracked files. The maps under `cargo` declare what else a worktree inherits from main and how. Each item sits under its id with a `mode`, an optional `ask` list, and an exported `BAY_INHERIT_<ID>`. Unlisted volumes and services keep default Compose behavior: the service starts in the worktree and the volume starts empty.
+- The maps under `cargo` declare what a worktree inherits from main beyond the tracked files `git worktree add` brings, and how.
+- Each item sits under its id with a `mode`, an optional `ask` list, and an exported `BAY_INHERIT_<ID>`.
+- An unlisted volume or service keeps default Compose behavior: the service starts in the worktree and the volume starts empty.
 
 ### Modes by cargo type
 
 | List       | Each item is                                                                                         | Modes                                                                                                                                                                                        |
 | ---------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `files`    | A file outside git, or a glob, from the repo root. A pair `{source, target}` can read a tracked file | `copy`: independent copy<br>`share`: symlink to main's file<br>`copy` with `dotenv: true`: rewrites a dotenv file (see Dotenv files)                                                         |
+| `files`    | A file outside git, or a glob, from the repo root. A pair `{source, target}` can read a tracked file | `copy`: independent copy<br>`share`: symlink to main's file<br>`copy` with `dotenv: true`: rewrites a dotenv file (see "Dotenv files")                                                       |
 | `volumes`  | A Compose volume, without the project prefix (`terra_data`, not `orbit_terra_data`)                  | `copy`: copy main's data<br>`fresh`: empty volume, filled by an `after` command<br>`share`: use main's volume                                                                                |
 | `services` | A Compose service                                                                                    | `fresh`: worktree starts its own container<br>`share`: worktree does not start it and uses main's (or a dock's)<br>`skip`: nobody runs it for the worktree (e.g. Storybook, queue dashboard) |
 
 ### Item fields
 
-| Field    | Type                  | Default  | What it does                                                                                                                                                                             |
-| -------- | --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| id (key) | string                | required | Name used in `--inherit` and `BAY_INHERIT_<ID>`, and default `name`. Non-string YAML keys (`1`, `true`) exit 2                                                                           |
-| `name`   | string or pair        | the id   | Target item. In `files`, a file, glob (never a directory: `priv/localize/**/*`, not `priv/localize`), or `{source, target}`. A list exits 2 (`name is one string, a list goes in names`) |
-| `names`  | list                  | none     | Multiple items managed together under one question, each formatted like `name`. Set `name` or `names`, never both                                                                        |
-| `mode`   | string                | required | Mode from the table above. When `ask` is set, this is the default chosen by `--yes`                                                                                                      |
-| `ask`    | list                  | none     | Two or more modes offered interactively. Must include `mode`                                                                                                                             |
-| `before` | map of key to command | `{}`     | Command(s) running for a mode or for `dock`/`undock`. See "`before` and `after`"                                                                                                         |
-| `after`  | map of key to command | `{}`     | Command(s) running for a mode or for `dock`/`undock`. See "`before` and `after`"                                                                                                         |
-| `dotenv` | boolean               | `false`  | Only in `files`, with `mode: copy` and no `ask`. See "Dotenv files"                                                                                                                      |
-| `host`   | boolean               | `false`  | Only in `files`, with `dotenv: true`. Moves `localhost` to the host `bay print-urls` gives the port of each http or websocket URL. See "Move the host of each URL"                       |
-| `vars`   | map                   | `{}`     | Only in `files`, with `dotenv: true`. Variables `bay` adds or replaces. See "Dotenv files"                                                                                               |
+| Field             | Type                  | Default  | What it does                                                                                                                                                                             |
+| ----------------- | --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id (key)          | string                | required | Name used in `--inherit` and `BAY_INHERIT_<ID>`, and default `name`. Non-string YAML keys (`1`, `true`) exit 2                                                                           |
+| `name`            | string or pair        | the id   | Target item. In `files`, a file, glob (never a directory: `priv/localize/**/*`, not `priv/localize`), or `{source, target}`. A list exits 2 (`name is one string, a list goes in names`) |
+| `names`           | list                  | none     | Multiple items managed together under one question, each formatted like `name`. Set `name` or `names`, never both                                                                        |
+| `mode`            | string                | required | Mode from the table above. When `ask` is set, this is the default chosen by `--yes`                                                                                                      |
+| `ask`             | list                  | none     | Two or more modes offered interactively. Must include `mode`                                                                                                                             |
+| `before`, `after` | map of key to command | `{}`     | Command(s) running for a mode or for `dock`/`undock`. See "`before` and `after`"                                                                                                         |
+| `dotenv`          | boolean               | `false`  | Only in `files`, with `mode: copy` and no `ask`. See "Dotenv files"                                                                                                                      |
+| `host`            | boolean               | `false`  | Only in `files`, with `dotenv: true`. Moves `localhost` to the host `bay print-urls` gives the port of each http or websocket URL. See "Move the host of each URL"                       |
+| `vars`            | map                   | `{}`     | Only in `files`, with `dotenv: true`. Variables `bay` adds or replaces. See "Dotenv files"                                                                                               |
 
 ### Cargo rules
 
 1. **Never share a database volume**: two servers on one data directory corrupt the database. Put the service in `services` with `mode: share` instead.
-2. **Unused volumes auto-skip**: a volume mounted only by `share` or `skip` services (discovered via `docker compose config`) is skipped automatically: `bay` does not ask or copy, and sets its mode to `skip`.
+2. **Unused volumes auto-skip**: a volume mounted only by `share` or `skip` services (found via `docker compose config`) gets mode `skip`: `bay` does not ask or copy.
 3. **Copying volumes (`mode: copy`)**:
-   - `bay` stops main's containers using the volume, copies data with `cp -a` inside a `busybox:1.36` container, and restarts those containers even on failure.
-   - The new volume gets `com.docker.compose.project` and `com.docker.compose.volume` labels.
+   - `bay` stops main's containers that use the volume, copies the data with `cp -a` inside a `busybox:1.36` container, and restarts those containers even on failure.
+   - The new volume gets the labels `com.docker.compose.project` and `com.docker.compose.volume`.
    - A volume with a fixed `name:` shared between main and the worktree exits 1 before stopping main.
-   - If main does not have the volume yet, `bay` does not copy it (avoiding `docker run` creating an empty volume in main): it counts as fresh and logs `[fresh] <volume>: not in main`.
-   - `cargo copy volumes` summarizes copied and fresh volumes (for example `6 copied from main, 5 fresh that compose up creates`) and names each one (`[copied] terra_data`, `[fresh] hangar_data`). The containers of main that use a volume it copies stop during the copy: the line `stop <n> containers of main during the copy` names each one as `[stopped] <name>`, and `start <n> containers of main again` as `[running] <name>`. A fresh volume is any volume in the worktree's Compose config that is not external, not `share`, not copied and not already in Docker (including `skip` volumes, since Compose still creates them for `scale: 0` services). With neither kind, the step skips with `no volume`. `--dry-run` plans only copies, since the worktree does not exist yet.
+   - A volume main does not have yet is not copied (so `docker run` creates no empty volume in main): it counts as fresh and logs `[fresh] <volume>: not in main`.
+   - A fresh volume is any volume in the worktree's Compose config that is not external, not `share`, not copied and not already in Docker, `skip` volumes included (Compose still creates them for `scale: 0` services).
+   - `cargo copy volumes` prints a summary such as `6 copied from main, 5 fresh that compose up creates`, then each volume as `[copied] terra_data` or `[fresh] hangar_data`.
+   - It prints `stop <n> containers of main during the copy` with each as `[stopped] <name>`, then `start <n> containers of main again` with each as `[running] <name>`.
+   - With no copied and no fresh volume, the step skips with `no volume`.
+   - `--dry-run` plans only the copies, since the worktree does not exist yet.
 4. **Files and globs**:
-   - An existing file in the worktree is kept for `share` and plain `copy`; a `dotenv: true` file is rewritten by `bay dock` and `bay reset`.
+   - An existing file in the worktree is kept for `share` and plain `copy`. `bay dock` and `bay reset` rewrite a `dotenv: true` file.
    - Globs resolve in main, match dotfiles, and exclude directories, `.git` and `.worktrees/`.
-   - A name or glob matching nothing in main is skipped with a log line.
+   - A name or glob that matches nothing in main is skipped with a log line.
 5. **Sharing volumes (`mode: share`)**:
-   - A `share` volume belongs to main; `bay undock` never removes it.
-   - `bay dock`, `bay run`, `bay reset` and `bay start` check (before starting any `share` service in main) that the volume exists in main. If missing, they exit 1 before mutating anything: `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`.
-   - A volume mounted by a `share` service in main counts as present, because `bay` starts that service and its `up` creates the volume.
+   - A `share` volume belongs to main: `bay undock` never removes it.
+   - `bay dock`, `bay run`, `bay reset` and `bay start` check that the volume exists in main before they start any `share` service in main. If it is missing, they exit 1 before mutating anything: `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`.
+   - A volume mounted by a `share` service in main counts as present: `bay` starts that service and its `up` creates the volume.
 6. **Skipping services (`mode: skip`)**:
-   - Gets `scale: 0` in the override like `share`, without creating a network to main or starting anything in main.
-   - Worktree services with `depends_on` on a skipped service still start. Use `ask: [skip, fresh]` or `--inherit <id>=fresh` to enable it in one worktree.
+   - The service gets `scale: 0` in the override like `share`, with no network to main and nothing started in main.
+   - Worktree services with `depends_on` on a skipped service still start. To run the service in one worktree, give it `ask: [skip, fresh]` or pass `--inherit <id>=fresh`.
 
 ### Source and target
 
-A `files` item brings each file under its name in main. A `{source, target}` pair reads `source` and writes `target`, allowing a tracked file to become a git-ignored copy in the worktree:
+A `{source, target}` pair reads `source` and writes `target`, so a tracked file can become a git-ignored copy in the worktree:
 
 ```yaml
 cargo:
@@ -131,12 +139,12 @@ cargo:
 A `names` list can mix both forms. Rules:
 
 1. `source` resolves in the worktree first, then in main, so a tracked source comes from the worktree's branch and never goes stale.
-2. `target` follows all file rules: never a directory, existing targets stay for plain `copy` and `share`, and duplicate `target` values across items exit 2.
-3. Git must ignore `target` (with or without `dotenv: true`) or `bay` exits 2, preventing uncommitted-file failures on `bay undock`.
+2. `target` follows all file rules: never a directory, an existing target stays for plain `copy` and `share`, and duplicate `target` values across items exit 2.
+3. Git must ignore `target` (with or without `dotenv: true`) or `bay` exits 2: an untracked file not ignored would make `bay undock` fail.
 4. `share` symlinks `target` to main's `source`.
 5. `source` always wins over a `target` in main: `bay` never reads main's `target`. Put personal overrides in `vars`.
 6. Neither `source` nor `target` accepts globs (exit 2).
-7. A pair requires exact keys `source` and `target` (both paths). `services` and `volumes` do not accept pairs.
+7. A pair requires exactly the keys `source` and `target`, both paths. `services` and `volumes` do not accept pairs.
 
 ### Answers for `ask`
 
@@ -146,15 +154,15 @@ A `names` list can mix both forms. Rules:
 | `--inherit <id>=<mode>`, repeatable, or `--inherits <id>=<mode>,...` | Uses that mode without asking                                                                                                                                                                                                                                                                                                         |
 | No terminal, or `--yes`                                              | Uses `mode` for each item                                                                                                                                                                                                                                                                                                             |
 
-`bay` writes the chosen modes to the state file. `bay ls --modes` displays them.
+`bay` writes the chosen modes to the state file. `bay ls --modes` shows them.
 
 #### Service `share` menu
 
-For a service item, `share` expands in the interactive menu to `share from main` followed by one `share from dock <n> · <branch>` entry per eligible docked worktree, in dock order:
+For a service item, the menu expands `share` into `share from main` and then one `share from dock <n> · <branch>` entry per eligible dock, in dock order:
 
-- Eligible docks are those running the item `fresh`, or sharing it from a dock whose chain ends at a dock still running it `fresh` (shown with `→ dock <n>`).
-- Picking a dock is equivalent to `--inherit <id>=share@<dock>`.
-- Under `bay reset`: the cursor starts on the recorded source; picking `share from main` clears the recorded source; `--yes` or non-TTY keeps it; the worktree being reset and any dock whose chain ends at or passes through it are excluded.
+- A dock is eligible when it runs the item `fresh`, or shares it from a dock whose chain ends at a dock that still runs it `fresh` (shown with `→ dock <n>`).
+- Picking a dock equals `--inherit <id>=share@<dock>`.
+- Under `bay reset`, the cursor starts on the recorded source, `share from main` clears the recorded source, and `--yes` or no TTY keeps it. The menu leaves out the worktree being reset and every dock whose chain ends at it or passes through it.
 
 ```text
 db: how does this dock get it?
@@ -168,11 +176,12 @@ service db · .bay.yaml says share
 ↑ up • ↓ down • enter submit
 ```
 
-Every question of `bay` has this frame, the confirmation of `bay reset` and the menu of `bay switch` too. A menu of more than nine options, such as `bay switch` in a repo with many worktrees, also takes `/` to filter, and its help line says so.
+- Every question of `bay` has this frame, the confirmation of `bay reset` and the menu of `bay switch` too.
+- A menu of more than nine options, such as `bay switch` in a repo with many worktrees, also takes `/` to filter, and its help line says so.
 
 ## Dotenv files
 
-A file with `dotenv: true` is copied from main (or created empty if main has none and the name is not a glob), then rewritten with the worktree's ports and `vars`. It requires `mode: copy` and forbids `ask`.
+A file with `dotenv: true` is copied from main (or created empty when main has none and the name is not a glob), then rewritten with the worktree's ports and `vars`. It requires `mode: copy` and forbids `ask`.
 
 ```yaml
 cargo:
@@ -195,11 +204,12 @@ For each file, `bay`:
 6. Appends `# bay:begin`..`# bay:end` with `COMPOSE_PROJECT_NAME`, `BAY_HOST` and each `BAY_PORT_*`.
 7. Replaces a symlink instead of writing through it to main.
 
-A key in `vars` cannot start with `BAY_` or be `COMPOSE_PROJECT_NAME`. Plain `copy` files without `dotenv: true` keep main's ports unchanged.
+- A key in `vars` cannot start with `BAY_` or be `COMPOSE_PROJECT_NAME`.
+- Plain `copy` files without `dotenv: true` keep main's ports unchanged.
 
 ### Move the host of each URL
 
-Step 4 keeps `localhost`, while `bay print-urls` gives each worktree its own host. Apps that compare request origins against their own URLs need that host too. Setting `host: true` rewrites `localhost` in every URL whose port step 4 moves:
+`host: true` rewrites `localhost` to the worktree's `bay print-urls` host in every URL whose port step 4 moves, for apps that compare request origins with their own URLs.
 
 ```yaml
 cargo:
@@ -219,16 +229,22 @@ cargo:
 | `localhost:8080`                  | `localhost:19915`                                        |
 
 1. Only literal `localhost` in URLs with scheme `http`, `https`, `ws` or `wss` moves: database clients outside browsers may not resolve `*.localhost`, and `localhost` reaches the same port. `127.0.0.1`, `0.0.0.0` and other hosts (including main's `<project>.localhost`) stay unchanged.
-2. An app server making server-side fetches (such as `API_URL`) must also resolve `*.localhost`; if its resolver does not, pin that variable back to `localhost` in `vars` (which wins over this rewrite): `API_URL: http://localhost:$BAY_PORT_API_8080`.
+2. An app server making server-side fetches (such as `API_URL`) must also resolve `*.localhost`. If its resolver does not, pin that variable back to `localhost` in `vars`, which wins over this rewrite: `API_URL: http://localhost:$BAY_PORT_API_8080`.
 3. The replacement host matches `bay print-urls` for that port (`BAY_HOST` of the worktree, or of the dock a service is shared from). Ports of services shared from main do not move, so their URLs keep `localhost`.
-4. Main's files stay untouched; `bay` writes only the worktree.
-5. `bay reset` reads the worktree's existing dotenv file (whose ports already moved at dock time), so toggling `host` later does not change it; delete the worktree file first, then run `bay reset`.
-6. The step prints `bay block in <n> files`, then one item per file, the names in one column: each unique swap in first-seen order, by its ports alone when the host stays (`:18080 -> :26604`, with `×N` for repeated swaps like `:3000 -> :15913 ×5`) and whole when the host moves (`localhost:8080 -> feat-smoke-host.orbit.localhost:19915`), then the vars it set (`5 vars`), or `bay block only`. A port counts once even when appearing under both `localhost:<port>` and `127.0.0.1:<port>`, its times added up in the step (`:8080 -> :20993 ×2`). `--dry-run` plans print one line per file (`would write <file>: bay block, 2 ports moved, 5 vars set`), each swap whole under it, and the set vars (`set LOG_LEVEL, ORBIT_URL`).
-7. Off by default, preserving prior behavior for configs that omit it.
+4. Main's files stay untouched: `bay` writes only the worktree.
+5. `bay reset` reads the worktree's existing dotenv file, whose ports already moved at dock time, so toggling `host` later does not change it. Delete the worktree file first, then run `bay reset`.
+6. The step prints `bay block in <n> files`, then one item per file, the names in one column, each with:
+   - each unique swap in first-seen order, by its ports alone when the host stays (`:18080 -> :26604`, with `×N` for repeats, like `:3000 -> :15913 ×5`) and whole when the host moves (`localhost:8080 -> feat-smoke-host.orbit.localhost:19915`)
+   - then the vars it set (`5 vars`), or `bay block only`
+   - a port counts once even under both `localhost:<port>` and `127.0.0.1:<port>`, its times added up in the step (`:8080 -> :20993 ×2`)
+   - under `--dry-run`, one line per file (`would write <file>: bay block, 2 ports moved, 5 vars set`), each swap whole under it, and the set vars (`set LOG_LEVEL, ORBIT_URL`)
+7. Off by default, so configs that omit it keep the prior behavior.
 
 ## `before` and `after`
 
-Each cargo item can declare `before` and `after` maps from a key to a command string or non-empty list of strings. Valid keys are the item's modes or the events `dock` and `undock`. Any other key exits 2 with `before has <key>, which is neither a mode the item gets nor an event (dock, undock)`. An item in mode `skip` runs no hooks.
+- Each cargo item can declare `before` and `after` maps from a key to a command string or a non-empty list of strings.
+- Valid keys are the item's modes and the events `dock` and `undock`. Any other key exits 2 with `before has <key>, which is neither a mode the item gets nor an event (dock, undock)`.
+- An item in mode `skip` runs no hooks.
 
 ### When hooks run
 
@@ -251,24 +267,33 @@ Each cargo item can declare `before` and `after` maps from a key to a command st
 
 - `bay` runs each command via `bash -c` from the worktree root with `docs/spec/runtime.md` variables. Variables set by the worktree `.env` are stripped from the environment (`docs/spec/runtime.md`, "The `.env` of a worktree beats the shell").
 - All `before` commands run before any `after` command, ordered `files`, `volumes`, `services`, then config order within each map.
-- Because `after` runs before containers start, a command needing a service starts it first (for example `docker compose up -d --wait terra`).
-- Put mode-specific commands under that mode key (e.g. `after.fresh` for migrations so `share` never migrates main). An event hook that applies to one mode checks `BAY_INHERIT_<ID>`.
+- `after` runs before containers start, so a command that needs a service starts it first (for example `docker compose up -d --wait terra`).
+- Put mode-specific commands under that mode key (e.g. `after.fresh` for migrations, so `share` never migrates main). An event hook that applies to one mode checks `BAY_INHERIT_<ID>`.
 - Call a repo script by relative path, or a config script via `"$BAY_CONFIG_DIR/<repo>/<script>"`.
 
 ### Failures, reset and dry-run
 
 - The first failing command stops the list and the command, except for the `undock` warning cases below.
-- A failed `before.undock` exits 1 before anything is removed; with `--force`, `bay` logs a warning and continues. A failed `after.undock` is always a warning because the stack is already gone and a retry would run `before.undock` on nothing.
+- A failed `before.undock` exits 1 before anything is removed. With `--force`, `bay` logs a warning and continues.
+- A failed `after.undock` is always a warning: the stack is already gone, and a retry would run `before.undock` on nothing.
 - `bay reset --keep-volumes`, `bay start` and `bay stop` run no hooks. `bay reset --skip-hooks` skips all hooks on `bay reset`.
-- Because `bay reset --keep-volumes` runs no hooks, it refuses moving an item out of `skip` (or adding a new one) if it has `dock` hooks, and refuses moving any docked item that has `undock` hooks.
+- `bay reset --keep-volumes` runs no hooks, so it refuses to move an item that has `dock` hooks out of `skip` (or to add one), and refuses to move any docked item that has `undock` hooks.
 - `bay reset` runs `undock` hooks with the old modes, then `dock` hooks with the new modes, so external providers see the old registration removed before the new one is added.
 - Under `--dry-run`, each command prints `would run <id>.<before|after>:<key>` (for example `would run db.after:fresh`).
 
 ### Hook output
 
-- At `info` and `debug`, the step prints one summary that names the items whose commands run, by the event or mode they run on, in run order (such as `fresh: db_data, db` or `dock: idp; fresh: db_data`). Each command then prints as a process of the step, `↳ <command>`, with its combined stdout and stderr under it in order.
-- On a terminal, the live line shows `↳ <command>` and its time while the command writes nothing. On its first write, as a prompt, the `↳ <command>` line prints with no time and the live line leaves the screen until the command ends, so what a user types stays. A command that writes nothing gets its line with its time once it ends. What a user types takes rows the log cannot count, so a step whose command wrote and that fails gets its `✗` on a line of its own, never in place. Each output line prints at column 6 after a green `·`, and blank lines of the tool take no line. Off a terminal, the command prints as `$ <item>: <command>`, so a log read later says whose command it was, and each output line as a step line. Carriage returns redraw the current line so only its final text stays. On a terminal, a line with no newline and no carriage return that stalls for 250ms prints anyway, so a prompt shows before the user answers; a line written in parts more than 250ms apart prints as two.
-- Commands inherit `bay`'s stdin but write to a pipe rather than the terminal: tools that color only on a TTY print no color, and tools that prompt only on a TTY see none. A plain stdin prompt, such as `read -p`, works as the bullet above says. A prompt on `/dev/tty`, as `sudo` writes, reaches the screen but the live line can draw over it.
+- At `info` and `debug`, the step prints one summary naming the items whose commands run, by event or mode, in run order (such as `fresh: db_data, db` or `dock: idp; fresh: db_data`).
+- Each command then prints as a process of the step, `↳ <command>`, with its combined stdout and stderr under it in order.
+- On a terminal:
+  - While the command writes nothing, the live line shows `↳ <command>` and its time. A command that writes nothing gets its line with its time once it ends.
+  - On its first write, the `↳ <command>` line prints with no time and the live line leaves the screen until the command ends, so what a user types at a prompt stays.
+  - A step whose command wrote and that fails gets its `✗` on a line of its own, never in place: typed input takes rows the log cannot count.
+  - Each output line prints at column 6 after a green `·`. Blank lines of the tool take no line.
+  - A line with no newline and no carriage return that stalls for 250ms prints anyway, so a prompt shows before the user answers. A line written in parts more than 250ms apart prints as two.
+- Off a terminal, the command prints as `$ <item>: <command>`, so a later log says whose command it was, and each output line prints as a step line.
+- Carriage returns redraw the current line: only its final text stays.
+- Commands inherit `bay`'s stdin but write to a pipe, not the terminal: tools that color only on a TTY print no color, and tools that prompt only on a TTY see none. A plain stdin prompt, such as `read -p`, works as above. A prompt on `/dev/tty`, as `sudo` writes, reaches the screen but the live line can draw over it.
 - Under `--quiet`, commands write directly to `bay`'s stdout and stderr without step headers.
 
 Example of a shared service registering each dock:

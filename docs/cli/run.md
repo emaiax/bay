@@ -87,12 +87,12 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Creating
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Created
   0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Creating
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Creating
   0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Creating
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Created
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Created
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Creating
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Created
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Creating
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Created
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Created
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Created
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Creating
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Created
@@ -100,13 +100,13 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Started
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Healthy
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Starting
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Started
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Started
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Started
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Waiting
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Started
   0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Started
@@ -114,17 +114,17 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Starting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Started
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Waiting
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Waiting
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Healthy
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Waiting
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Waiting
   0.1s  cargo      run after           Container orbit-feat-colony-ship-sirius-1 Healthy
-  0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-barnard-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-gliese-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-terra-1 Healthy
+  0.1s  cargo      run after           Container orbit-feat-colony-ship-proxima-1 Healthy
   0.1s  cargo      run after           Container orbit-feat-colony-ship-trappist-1 Healthy
   0.1s  cargo      run after          ALTER SUBSCRIPTION
   0.1s  cargo      run after          ALTER SUBSCRIPTION
@@ -140,96 +140,89 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      run after          applied 002_add_missions
   0.1s  cargo      run after          applied 003_add_frontier_worlds
   0.1s  compose    proxima            Running
+  0.1s  compose    terra              Running
+  0.1s  compose    gliese             Running
   0.1s  compose    barnard            Running
   0.1s  compose    sirius             Running
-  0.1s  compose    gliese             Running
-  0.1s  compose    terra              Running
   0.1s  compose    trappist           Running
   0.1s  compose    volume survey_south_data Created
-  0.1s  compose    volume survey_north_data Created
-  0.1s  compose    volume archive_data Created
   0.1s  compose    volume launchpad_data Created
+  0.1s  compose    volume survey_north_data Created
   0.1s  compose    volume hangar_data Created
-  0.1s  compose    sirius-outpost     Created
+  0.1s  compose    volume archive_data Created
   0.1s  compose    probe              Created
   0.1s  compose    barnard-outpost    Created
-  0.1s  compose    trappist-outpost   Created
-  0.1s  compose    gliese-outpost     Created
+  0.1s  compose    sirius-outpost     Created
   0.1s  compose    proxima-outpost    Created
+  0.1s  compose    gliese-outpost     Created
   0.1s  compose    launchpad          Created
+  0.1s  compose    trappist-outpost   Created
   0.1s  compose    courier            Created
   0.1s  compose    fleet              Created
   0.1s  compose    sol                Created
-  0.1s  compose    relay              Created
-  0.1s  compose    bridge             Created
   0.1s  compose    portal             Created
+  0.1s  compose    bridge             Created
+  0.1s  compose    relay              Created
   0.1s  compose    terra              Healthy
   0.1s  compose    proxima            Healthy
   0.1s  compose    gliese             Healthy
   0.1s  compose    launchpad          Started
   0.1s  compose    probe              Started
   0.1s  compose    proxima-outpost    Started
-  0.1s  compose    sirius-outpost     Started
   0.1s  compose    barnard-outpost    Started
+  0.1s  compose    sirius-outpost     Started
   0.1s  compose    gliese-outpost     Started
   0.1s  compose    trappist-outpost   Started
-  0.1s  compose    fleet              Started
   0.1s  compose    courier            Started
+  0.1s  compose    fleet              Started
   0.1s  compose    sol                Started
-  0.1s  compose    portal             Started
   0.1s  compose    relay              Started
+  0.1s  compose    portal             Started
   0.1s  compose    bridge             Started
-  0.1s  compose    proxima            Healthy
   0.1s  compose    launchpad          Healthy
-  0.1s  compose    proxima-outpost    Healthy
   0.1s  compose    barnard            Healthy
-  0.1s  compose    courier            Healthy
-  0.1s  compose    terra              Healthy
-  0.1s  compose    trappist           Healthy
-  0.1s  compose    relay              Healthy
-  0.1s  compose    gliese             Healthy
-  0.1s  compose    fleet              Healthy
-  0.1s  compose    sirius             Healthy
-  0.1s  compose                       container orbit-feat-colony-ship-probe-1 exited (0)
-  0.1s  compose    proxima            Running
-  0.1s  compose    barnard            Running
-  0.1s  compose    fleet              Running
-  0.1s  compose    sirius-outpost     Running
-  0.1s  compose    sol                Running
-  0.1s  compose    relay              Running
-  0.1s  compose    launchpad          Running
-  0.1s  compose    sirius             Running
-  0.1s  compose    gliese             Running
-  0.1s  compose    portal             Running
-  0.1s  compose    bridge             Running
-  0.1s  compose    trappist           Running
-  0.1s  compose    barnard-outpost    Running
-  0.1s  compose    trappist-outpost   Running
-  0.1s  compose    proxima-outpost    Running
-  0.1s  compose    courier            Running
-  0.1s  compose    gliese-outpost     Running
-  0.1s  compose    terra              Running
-  0.1s  compose    terra              Healthy
-  0.1s  compose    proxima            Healthy
-  0.1s  compose    gliese             Healthy
-  0.1s  compose    portal             Healthy
-  0.1s  compose    launchpad          Healthy
-  0.1s  compose    gliese             Healthy
-  0.1s  compose    relay              Healthy
-  0.1s  compose    trappist           Healthy
-  0.1s  compose    sirius-outpost     Healthy
-  0.1s  compose    terra              Healthy
-  0.1s  compose    barnard            Healthy
-  0.1s  compose    courier            Healthy
-  0.1s  compose    trappist-outpost   Healthy
-  0.1s  compose    proxima-outpost    Healthy
-  0.1s  compose    proxima            Healthy
-  0.1s  compose    sol                Healthy
-  0.1s  compose    bridge             Healthy
-  0.1s  compose    sirius             Healthy
-  0.1s  compose    gliese-outpost     Healthy
   0.1s  compose    barnard-outpost    Healthy
+  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose                       container orbit-feat-colony-ship-probe-1 exited (0)
+  0.1s  compose    barnard-outpost    Running
+  0.1s  compose    launchpad          Running
+  0.1s  compose    relay              Running
+  0.1s  compose    terra              Running
+  0.1s  compose    trappist-outpost   Running
+  0.1s  compose    gliese-outpost     Running
+  0.1s  compose    portal             Running
+  0.1s  compose    trappist           Running
+  0.1s  compose    courier            Running
+  0.1s  compose    gliese             Running
+  0.1s  compose    fleet              Running
+  0.1s  compose    proxima            Running
+  0.1s  compose    proxima-outpost    Running
+  0.1s  compose    barnard            Running
+  0.1s  compose    sirius             Running
+  0.1s  compose    sol                Running
+  0.1s  compose    bridge             Running
+  0.1s  compose    sirius-outpost     Running
+  0.1s  compose    terra              Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    gliese             Healthy
+  0.1s  compose    bridge             Healthy
+  0.1s  compose    courier            Healthy
+  0.1s  compose    portal             Healthy
+  0.1s  compose    sol                Healthy
+  0.1s  compose    sirius-outpost     Healthy
+  0.1s  compose    proxima            Healthy
+  0.1s  compose    barnard-outpost    Healthy
+  0.1s  compose    barnard            Healthy
+  0.1s  compose    terra              Healthy
+  0.1s  compose    trappist           Healthy
   0.1s  compose    fleet              Healthy
+  0.1s  compose    proxima-outpost    Healthy
+  0.1s  compose    gliese-outpost     Healthy
+  0.1s  compose    launchpad          Healthy
+  0.1s  compose    trappist-outpost   Healthy
+  0.1s  compose    relay              Healthy
+  0.1s  compose    sirius             Healthy
+  0.1s  compose    gliese             Healthy
   0.1s  docker     compose up         -d --wait  50ms
   0.1s  container  start              18 of 19 containers up. Exited: probe (0)
 
@@ -267,95 +260,3 @@ would run docker compose -p orbit-feat-x up -d --wait
 ```
 
 Exit code: 0. The last line is the only one `bay dock --dry-run` does not print.
-
-## What runs where
-
-With the modes of the config, `bay run feat/warp-drive` ends with this. The worktree starts what main does not lend it, and reaches the services of main in mode `share` through its network, by their service names.
-
-```mermaid
-flowchart LR
-  subgraph main ["main, project orbit, main dock"]
-    db[("db: terra, its five colonies and their outposts")]
-    infra["infra: customs, comms, hangar, cartographer"]
-    archive["archive"]
-    survey["survey: survey-north, survey-south"]
-  end
-  net{{"network orbit-feat-warp-drive_bay"}}
-  subgraph wt ["feat/warp-drive, project orbit-feat-warp-drive, dock 1"]
-    apps["sol, relay, fleet, courier, launchpad, portal, bridge, probe<br/>ports of main moved by the offset"]
-    off["blueprints-portal, blueprints-bridge, fleet-monitor, courier-monitor<br/>scale 0, mode skip"]
-  end
-  db --- net
-  infra --- net
-  archive --- net
-  survey --- net
-  net --- apps
-```
-
-With `db=fresh`, as in the example above, `terra`, the five colonies and their outposts move into the worktree box and leave the network.
-
-## Entry
-
-The Cobra command `run` in `internal/cli` runs `runRun`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.DockRun` and the branch. Options and state are those of `bay dock`, in `dock.md`, plus `--wait`, which `create` turns, with `containers.wait` of the config, into `run.State.Containers.NoWait`.
-
-## Workflows
-
-`workflow.DockRun` includes `workflow.DockCleanupHint`, runs `workflow.DockCreate`, every workflow and step of `dock.md`, then `workflow.ContainerUp`. Then the `report` method of `internal/cli/lifecycle.go` prints the URLs, as for `bay dock`.
-
-```mermaid
-flowchart LR
-  cli(["bay run feat/warp-drive"]) --> prep
-  subgraph docked ["workflow.DockCreate"]
-    prep["workflow.WorktreePrepare<br/>dock 1, offset, modes"] --> build["workflow.WorktreeBuild<br/>worktree, before commands, files, override"]
-    build --> network["workflow.NetworkUp<br/>network, services of main in share"]
-    network --> copy["workflow.CargoCopy<br/>volumes in copy, after commands"]
-  end
-  copy --> start["workflow.ContainerUp<br/>docker compose up -d --wait"]
-  start --> report["report of internal/cli<br/>the URLs, after the workflow"]
-  report --> done(["exit 0"])
-  build -. "error once the worktree exists" .-> hint["workflow.DockCleanupHint<br/>keeps the worktree, prints bay undock"]
-```
-
-## Steps in order
-
-Steps 1 to 25 are those of `bay dock`, in `dock.md`. Then `workflow.ContainerUp`:
-
-| #   | Step                        | Dry run | Does                                                                                                                                                                                                                                                                                  | Writes             |
-| --- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| 26  | `network.DisconnectMissing` | `Plan`  | Takes the containers of the stack off each `_bay` network that no longer exists, with `[network disconnect missing] <n> containers from <network>, which no longer exists`. Under `--dry-run`: `would disconnect <container> from <network>, which no longer exists`.                 | network membership |
-| 27  | `container.Start`           | `Plan`  | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`.                                                                                                    | containers         |
-| 28  | `network.ReconnectDocks`    | `Plan`  | Puts the running containers of the stack back on the network of each other dock that shares them, with `[network reconnect docks] dock <network> to <source>` and a `docker network connect <network> <service>` line per service. A failed connect warns. Nothing under `--dry-run`. | network membership |
-
-`workflow.DockCreate` already docked the stack, so `workflow.NetworkUp` does not run again.
-
-## Errors and --dry-run
-
-- `workflow.DockCleanupHint` wraps both `workflow.DockRun` and `workflow.DockCreate`. Once `worktree.Create` made the worktree, any error keeps it, names the steps that finished, and adds the cleanup hint once: `bay undock feat/warp-drive --remove-worktree --force`, or `bay undock feat/warp-drive` for an adopted worktree. Where `bay run` stops decides what is left:
-
-  ```mermaid
-  stateDiagram-v2
-    direction LR
-    state "workflow.WorktreePrepare done, nothing on disk yet" as planned
-    state "workflow.WorktreeBuild done: worktree, before commands, files, override" as built
-    state "workflow.NetworkUp done: network, services of main on it" as docked
-    state "workflow.CargoCopy done: volumes, after commands" as copied
-    state "workflow.ContainerUp done: containers up" as running
-    state "nothing to clean up" as nothing
-    state "worktree kept: bay undock feat/warp-drive --remove-worktree --force" as kept
-    [*] --> planned
-    planned --> built
-    built --> docked
-    docked --> copied
-    copied --> running
-    running --> [*]
-    planned --> nothing: error
-    built --> kept: error
-    docked --> kept: error
-    copied --> kept: error
-  ```
-
-- With `--dry-run`, `container.Start` prints `would run docker compose -p <BAY_PROJECT> up -d --wait`, or `up -d` without `--wait` under `--no-wait` or `containers.wait: false`. Before it, `network.DisconnectMissing` prints `would disconnect <container> from <network>, which no longer exists` for a container that still names a `_bay` network that no longer exists.
-
-## Types
-
-Those of `bay dock`, in `dock.md`, plus `engine.Engine.ComposeUp`, or `engine.Engine.ComposeUpNoWait` without `--wait`.
