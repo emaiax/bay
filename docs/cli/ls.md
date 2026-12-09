@@ -14,7 +14,7 @@ $ bay ls --all
 * main    develop (main)                orbit.localhost                    29/30
   1       feat/warp-drive               feat-warp-drive.orbit.localhost    0/8
   -       feat/sketch                   -                                  -
-  -       (detached 4b08559) probe-a    -                                  -
+  -       (detached e6f3715) probe-a    -                                  -
 ```
 
 Exit code: 0. The `*` marks main, the worktree bay ran in. Dock 1 shows 0 of its 8 containers running. Main shows 29 of 30: `probe` is a job that exits 0. `feat/sketch` and `probe-a` have no state file, so they have no dock, host or containers, and sort after the docked ones. `probe-a` has no branch: its row shows its commit and its folder, and comes last.
@@ -35,7 +35,7 @@ Both columns of the options, with `feat/warp-drive` running:
 ```console
 $ bay ls --modes --volumes
   DOCK    BRANCH             HOST                               CONTAINERS    VOLUMES    MODES
-* main    develop (main)     orbit.localhost                    29/30         289.7MB
+* main    develop (main)     orbit.localhost                    29/30         289.8MB
   1       feat/warp-drive    feat-warp-drive.orbit.localhost    7/8           0B         idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
 ```
 
@@ -81,38 +81,3 @@ $ bay ls --containers
 ```
 
 Exit code: 0. `sol` exited 143, the code of a SIGTERM. `probe` is the job, which exits 0. `bay ps feat/warp-drive` gives the full status of each one.
-
-## Entry
-
-The Cobra command `ls` in `internal/cli` calls `workflow.DockList` with `Hangar` and `Listing.Volumes` from `--volumes`. It prints the state with `cli.dockTable`, which reads `--modes`, `--path`, `--containers` and `--all` from an `lsColumns` of its own and adds the rows of `Undocked` with `--all`.
-
-## Where the columns come from
-
-```mermaid
-flowchart LR
-  git["git worktree list"] --> worktrees["bay.Repo.List<br/>branch, dock, modes of each state file"]
-  mainc["main, main dock"] --> read
-  worktrees --> read["dock.Read<br/>worktrees, containers, sizes"]
-  read -->|"broken state file, Broken"| warn["dock.WarnBroken<br/>bay: skipped path"]
-  worktrees -->|"no state file, Undocked"| read
-  read -->|"no state file, but a project"| orphans["dock.WarnOrphans<br/>bay: branch runs project"]
-  ps["docker ps -a, one call"] -->|"CONTAINERS, and --containers"| read
-  df["docker system df -v"] -->|"--volumes"| read
-  read --> table["cli.dockTable<br/>one row per worktree, by dock, then the undocked by branch"]
-  worktrees -->|"sources of the state files"| table
-```
-
-
-## Steps in order
-
-| #   | Step               | Dry run | Does                                                                                                                                                                                                                                                                         | Writes |
-| --- | ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | `dock.Read`        | `Run`   | Main and the docks into `Docks`, the worktrees with no state file into `Undocked`, the error of each broken state file into `Broken`, every container in one call into `ContainersOf`, and with `--volumes` every volume size in one more call into `Sizes`                  | state  |
-| 2   | `dock.WarnBroken`  | `Run`   | `bay: skipped <path>` on stderr for each error in `Broken`, a worktree `bay.Repo.List` skipped for a broken state file. `cli.Log.Warn`, so `--quiet` hides it                                                                                                                | stderr |
-| 3   | `dock.WarnOrphans` | `Run`   | `bay: <branch> runs <project> but has no state file. Run bay dock <branch> to adopt it, or docker compose -p <project> down -v to remove it` on stderr for each worktree of `Undocked` whose project has containers in `ContainersOf` and belongs to no dock. `cli.Log.Warn` | stderr |
-
-## Types
-
-| Type                                                    | Used for                          |
-| ------------------------------------------------------- | --------------------------------- |
-| `bay.Repo`, `bay.Dock`, `git.Worktree`, `bay.StateFile` | `MainDock`, `List`, `bay.Listing` |

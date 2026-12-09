@@ -1,147 +1,71 @@
 # Commands of bay
 
-This directory has one file per command: how the CLI calls it, the workflows and steps it runs in order, and how it fails. This file covers what every command shares. Behavior lives in `docs/spec/commands.md`. The inventory of steps and workflows lives in `docs/bay.md`. When these files and the code disagree, the code wins: fix the file in the same PR.
+One file per command with recorded output against the `orbit` sandbox. Behavior lives in `docs/spec/commands.md`; step and workflow inventories live in `docs/bay.md` and `docs/pipelines.html`.
 
-| Command          | File            | Workflow                                              | Engine commands                                                                                                                                                                                                                                                                                                                                                                              |
-| ---------------- | --------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bay dock`       | `dock.md`       | `workflow.DockCreate`                                 | `docker compose config`, `docker network create`, `docker network connect`. A volume in mode `copy`: `docker volume ls`, then `docker stop` and `docker start` of its users in main around `docker volume create` and `docker run busybox:1.36 cp -a`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main. No container of the worktree starts |
-| `bay run`        | `run.md`        | `workflow.DockRun`                                    | Those of `bay dock`, then `docker compose up -d --wait`, or `up -d` with `--no-wait`                                                                                                                                                                                                                                                                                                         |
-| `bay reset`      | `reset.md`      | `workflow.DockReset`, `workflow.DockResetKeepVolumes` | Those of `bay undock` without `--remove-worktree`, then those of `bay dock`. With `--keep-volumes`: `docker compose config`, `docker network create`, `docker network connect`, and a service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main. No container of the worktree starts                                                                    |
-| `bay start`      | `start.md`      | `workflow.DockStart`                                  | `docker network create`, `docker network connect`, `docker compose up -d --wait`, or `up -d` with `--no-wait`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main                                                                                                                                                                              |
-| `bay stop`       | `stop.md`       | `workflow.ContainerStop`                              | `docker compose stop`                                                                                                                                                                                                                                                                                                                                                                        |
-| `bay link`       | `link.md`       | `workflow.DockLink`                                   | `docker network create`, `docker network connect`. A service of main in mode `share` that is down: `docker compose up -d --wait <services>` in main                                                                                                                                                                                                                                          |
-| `bay undock`     | `undock.md`     | `workflow.DockRemove`, `workflow.DockRemoveReleased`  | `docker compose down --remove-orphans`, or with `--force` on a broken project `docker rm -f -v` by label. `docker volume ls` and `docker volume rm`, `docker network disconnect`, `docker network rm`                                                                                                                                                                                        |
-| `bay prune`      | `prune.md`      | `workflow.DockPrune`                                  | Those of `bay undock --remove-worktree`, for each worktree it removes                                                                                                                                                                                                                                                                                                                        |
-| `bay ls`         | `ls.md`         | `workflow.DockList`                                   | `docker ps -a`. With `--volumes`, `docker system df -v`                                                                                                                                                                                                                                                                                                                                      |
-| `bay switch`     | `switch.md`     | none                                                  | none, it reads git and the state files                                                                                                                                                                                                                                                                                                                                                       |
-| `bay ps`         | `ps.md`         | `workflow.ContainerList`                              | `docker ps -a` by the label of the project                                                                                                                                                                                                                                                                                                                                                   |
-| `bay print-urls` | `print-urls.md` | none                                                  | `docker compose config`                                                                                                                                                                                                                                                                                                                                                                      |
-| `bay env`        | `env.md`        | none                                                  | `docker compose config`, for `BAY_PORT_*`                                                                                                                                                                                                                                                                                                                                                    |
-| `bay inspect`    | `inspect.md`    | none                                                  | none, it reads the state file                                                                                                                                                                                                                                                                                                                                                                |
-| `bay version`    | none            | none                                                  | none, the release and commit come from the build                                                                                                                                                                                                                                                                                                                                             |
-| `bay exec`       | `exec.md`       | none                                                  | `docker compose config`, for `BAY_PORT_*`                                                                                                                                                                                                                                                                                                                                                    |
-| `bay events`     | `events.md`     | none                                                  | `docker events` for the host, which bay filters by project                                                                                                                                                                                                                                                                                                                                   |
+| Command          | File            | Workflow                                              | Engine calls                                                                                                    |
+| ---------------- | --------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `bay dock`       | `dock.md`       | `workflow.DockCreate`                                 | `compose config`, `network create/connect`, `volume ls/create` + `busybox cp` (copy), `compose up` (main share) |
+| `bay run`        | `run.md`        | `workflow.DockRun`                                    | Same as `bay dock`, then `compose up -d [--wait]`                                                               |
+| `bay reset`      | `reset.md`      | `workflow.DockReset`, `workflow.DockResetKeepVolumes` | Full: `undock` (keep worktree) then `dock`. `--keep-volumes`: `compose config`, `network create/connect`        |
+| `bay start`      | `start.md`      | `workflow.DockStart`                                  | `network create/connect`, `compose up -d [--wait]` (plus down `share` services)                                 |
+| `bay stop`       | `stop.md`       | `workflow.ContainerStop`                              | `compose stop`                                                                                                  |
+| `bay link`       | `link.md`       | `workflow.DockLink`                                   | `network create/connect` (plus down `share` services)                                                           |
+| `bay undock`     | `undock.md`     | `workflow.DockRemove`, `workflow.DockRemoveReleased`  | `compose down --remove-orphans` (or `rm -f -v` on `--force`), `volume ls/rm`, `network disconnect/rm`           |
+| `bay prune`      | `prune.md`      | `workflow.DockPrune`                                  | Same as `bay undock --remove-worktree` per candidate                                                            |
+| `bay ls`         | `ls.md`         | `workflow.DockList`                                   | `docker ps -a` (plus `docker system df -v` with `--volumes`)                                                    |
+| `bay ps`         | `ps.md`         | `workflow.ContainerList`                              | `docker ps -a` by project label                                                                                 |
+| `bay switch`     | `switch.md`     | none                                                  | none (reads git and state files)                                                                                |
+| `bay print-urls` | `print-urls.md` | none                                                  | `compose config`                                                                                                |
+| `bay env`        | `env.md`        | none                                                  | `compose config` (for `BAY_PORT_*`)                                                                             |
+| `bay exec`       | `exec.md`       | none                                                  | `compose config` (for `BAY_PORT_*`)                                                                             |
+| `bay inspect`    | `inspect.md`    | none                                                  | none (reads state files)                                                                                        |
+| `bay events`     | `events.md`     | none                                                  | `docker events` filtered by project                                                                             |
+| `bay version`    | none            | none                                                  | none                                                                                                            |
 
-The engine commands are those of `engine: docker`, the only engine that works today: `engine.Podman` stops with `engine podman is not supported yet, use docker`. Each `docker compose` call passes `-p` with the project of the worktree it acts on and runs in that worktree, main included. The exception is the plain `docker compose config` of `dock.CheckOverride`, with no `-p`, which checks what a `docker compose` typed in the worktree reads. `--dry-run` runs only the commands that read, and prints each one that would change something as a `would ...` line.
+Every `docker compose` call passes `-p <BAY_PROJECT>` from the target worktree (except plain `docker compose config` in `dock.CheckOverride`). Under `--dry-run`, only read-only calls run; mutating steps print `would ...`.
 
 ## The orbit examples
 
-Each command file has a section "Example with orbit": the commands ran in this order on 2026-12-06, with Docker 29.10.1 and Docker Compose v5.8.1, and the output is what they printed. The sandbox is `scenario/orbit` as a git repo of its own, which `just orbit-init` makes in place: branch `develop`, `origin` pointing at the repo itself, and `scenario/orbit/.bay.yaml` as the config. `scenario/orbit/README.md`, section "Run bay on orbit", has the steps. Every path starts at `~/code/bay/scenario/orbit`, the worktree of `bay` where they ran.
+Each command file's `Example with orbit` section was recorded on 2026-12-06 (Docker 29.10.1, Compose v5.8.1) against `scenario/orbit` (`just orbit-reset`, branch `develop`, `docker compose -p orbit up -d`). Re-record with `just orbit-docs` (`tests/orbit/README.md`).
 
-Before the first command, `just orbit-reset` made the repo from scratch, with `apps/*/.env` in main, and `docker compose -p orbit up -d` started main: 29 containers running, and `probe`, a job, exited 0. `just migrate` did not run in main. `just orbit-docs` runs them again and rewrites these sections: `tests/orbit/README.md`, section "Recorder of docs/cli".
+| Order | Commands                                                                                                             | Files                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 1     | `bay dock feat/warp-drive --yes` (after `--dry-run`)                                                                 | `dock.md`                                             |
+| 2     | `bay start`, `bay ps` (and `--share`), `bay print-urls` (worktree and `develop`)                                     | `start.md`, `ps.md`, `print-urls.md`                  |
+| 3     | `bay inspect`, `bay env`, `bay exec` on `feat/warp-drive`                                                            | `inspect.md`, `env.md`, `exec.md`                     |
+| 4     | `bay link`, `bay ls` (`--modes --volumes`, `--path`, `--containers`), `bay switch` (`feat/warp-drive`, `0`)          | `link.md`, `ls.md`, `switch.md`                       |
+| 5     | `bay stop`, `bay events --since 30s --until 0s`, `bay ls`, `bay switch feat/sketch`, `bay ps`                        | `stop.md`, `events.md`, `ls.md`, `ps.md`, `switch.md` |
+| 6     | `bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes`                                                    | `run.md`                                              |
+| 7     | `bay dock feat/star-map --yes` (adopted worktree), `bay ps feat/star-map`                                            | `dock.md`, `ps.md`                                    |
+| 8     | `bay stop develop`, `bay start develop`                                                                              | `stop.md`, `start.md`                                 |
+| 9     | `bay undock feat/star-map`, `bay undock feat/warp-drive --remove-worktree`                                           | `undock.md`                                           |
+| 10    | `bay prune` (after pushing and merging `feat/colony-ship` into `develop`)                                            | `prune.md`                                            |
 
-| Order | Command                                                                                                                                             | File                                                  |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 1     | `bay dock feat/warp-drive --yes`, after its `--dry-run`                                                                                             | `dock.md`                                             |
-| 2     | `bay start feat/warp-drive`, `bay ps feat/warp-drive`, `bay ps feat/warp-drive --share`, `bay print-urls feat/warp-drive`, `bay print-urls develop` | `start.md`, `ps.md`, `print-urls.md`                  |
-| 3     | `bay inspect feat/warp-drive`, `bay env feat/warp-drive`, `bay exec feat/warp-drive`                                                                | `inspect.md`, `env.md`, `exec.md`                     |
-| 4     | `bay link feat/warp-drive`, `bay ls --modes --volumes`, `bay ls --path`, `bay switch feat/warp-drive`, `bay switch 0`, `bay ls --containers`        | `link.md`, `ls.md`, `switch.md`                       |
-| 5     | `bay stop feat/warp-drive`, `bay events feat/warp-drive --since 30s --until 0s`, `bay ls`, `bay switch feat/sketch`, `bay ps feat/warp-drive`       | `stop.md`, `events.md`, `ls.md`, `ps.md`, `switch.md` |
-| 6     | `bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes`                                                                                   | `run.md`                                              |
-| 7     | `bay dock feat/star-map --yes` on a worktree git made, `bay ps feat/star-map`                                                                       | `dock.md`, `ps.md`                                    |
-| 8     | `bay stop develop`, `bay start develop`                                                                                                             | `stop.md`, `start.md`                                 |
-| 9     | `bay undock feat/star-map`, `bay undock feat/warp-drive --remove-worktree`                                                                          | `undock.md`                                           |
-| 10    | `bay prune`, after an empty commit on `feat/colony-ship`, its `git push -u` and a `git merge --no-ff` into `develop`                                | `prune.md`                                            |
-
-Run them yourself after `just orbit-reset`: each path then starts at your checkout of `bay`.
-
-## The life of a worktree
-
-Which command moves a worktree from one state to the next. `bay prune` removes like `bay undock --remove-worktree`, `bay reset` takes a worktree through `bay undock` and `bay dock` back to its containers down, and `bay reset --keep-volumes` keeps the state it finds.
+## Worktree lifecycle
 
 ```mermaid
 stateDiagram-v2
   direction LR
   state "no worktree" as none
-  state "worktree, containers down" as built
-  state "containers up" as up
-  state "containers stopped" as stopped
-  state "worktree kept, out of bay ls" as released
+  state "docked (down)" as built
+  state "running" as up
+  state "stopped" as stopped
+  state "released (undocked)" as released
   [*] --> none
   none --> built: bay dock
   none --> up: bay run
   built --> up: bay start
   up --> stopped: bay stop
   stopped --> up: bay start
-  built --> released: bay undock of an adopted worktree, or --keep-worktree
-  up --> released: bay undock of an adopted worktree, or --keep-worktree
-  stopped --> released: bay undock of an adopted worktree, or --keep-worktree
-  built --> none: bay undock of a worktree bay dock created, or --remove-worktree
-  up --> none: bay undock of a worktree bay dock created, or --remove-worktree
-  stopped --> none: bay undock of a worktree bay dock created, or --remove-worktree
-  released --> built: bay dock adopts it
+  built --> released: bay undock (adopted / --keep-worktree)
+  up --> released: bay undock (adopted / --keep-worktree)
+  stopped --> released: bay undock (adopted / --keep-worktree)
+  built --> none: bay undock (owned / --remove-worktree)
+  up --> none: bay undock (owned / --remove-worktree)
+  stopped --> none: bay undock (owned / --remove-worktree)
+  released --> built: bay dock (adopts)
   built --> built: bay reset
   up --> built: bay reset
   stopped --> built: bay reset
   released --> none: bay undock --remove-worktree
 ```
-
-
-## How every command starts
-
-1. `cmd/bay/main.go` builds the `cli.Deps` (`Cwd`, `Home`, `Env`, `In`, `Out`, `Err`, `Width`, `Release`, `Revision`, `Groups`) and calls `cli.Run` with the arguments. `cli.Run` builds the `cli.Log`, turns `bay <command> --help` into `bay help <command>`, and for `exec` splits the command off at `--`. `bay help` with no command prints `cli.Usage`, a few commands to try, after the commands and options. `bay` with no argument prints the same help on stderr and exits 2.
-2. Cobra runs the command of `internal/cli` that matches the name.
-3. The command function (`runDock`, `runPs`, and so on, in `internal/cli/*.go`) asks the runner for the hangar: the `openHangar` method of `internal/cli/target.go` builds it once per run. It finds the repo with `bay.FindRepo` from `Cwd` and loads the config with `config.For`, from `bay.Repo.MainPath` and `Home`, which runs `config.Locate`, then `config.Load`.
-4. `config.Load` parses the file with `config.parse`, checks it with the validator rules below, and builds the `config.Config` with `config.build`. It runs no workflow.
-5. `openHangar` then sets the log level with `cli.logLevel` (`--verbose`, `--debug` or `--quiet`, else `verbosity` of the config), picks the engine with `engine.For` from `engine` of the config unless the tests pass one in the dependencies, and builds the `bay.Hangar`.
-6. A command on one dock runs the `cargo` method of `internal/cli/target.go`, which takes the branch from the arguments and calls `bay.Hangar.Dock` with the branch and `Cwd`: `bay.Repo.Find` reads the state file of the worktree into a `bay.Dock`, and `bay.Hangar.Load` gives its `bay.Cargo`. The steps that need the stack of another dock call `Load` too: `dock.Build`, `dock.PickSlot`, `dock.RemovePrunable`, `container.ReadStates`. With no branch, it takes the dock of `cwd`. This uses `bay.Repo`, `bay.Dock`, `git.Worktree` and `bay.StateFile`, which the command files do not list again.
-7. The command function builds a `*run.State` with `newState` (`internal/cli/target.go`), which takes it from `run.NewState`, keeps it for the `.bay.env` of `--debug`, sets the options of its command on it, and calls `Run` on its workflow. `dock` and `run` go through the `create` method of `internal/cli/lifecycle.go`, which builds the `cli.Answers` first. `reset` builds the `cli.Answers` and `Confirm` in `runReset` of `internal/cli/maintenance.go`. `prune` returns an error once its workflow ran when a removal failed, so it exits 1. `env` and `exec` run no workflow.
-
-Exit codes, from `cli.exitCodeOf` once `cli.Run` gets the error: 0 for success, 2 for a `config.Error`, a `bay.AmbiguousError` or wrong usage, 130 for Ctrl-C, 1 for any other error, such as a `bay.Error`. Each error prints `bay: <message>` on stderr.
-
-## From the CLI to the steps
-
-Each layer holds what lives as long as it does: what no dock changes in `bay.Hangar`, what runs in one dock in `bay.Cargo`, and what one workflow receives or decides in its state `run.State`.
-
-| Layer          | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Lives for             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Cobra          | `argv` and the options                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | one call              |
-| `internal/cli` | picks the workflow and builds the two below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | one command           |
-| `bay.Hangar`   | `Repo`, `Config`, `Engine`, `Env`, `MainCompose`, the Compose config of main read on the first call, and `Dock` and `Load`, which find a dock and give its cargo                                                                                                                                                                                                                                                                                                                                                                                                                            | one command           |
-| `bay.Cargo`    | `Hangar`, `Dock`, the preview of `bay dock --dry-run`, and what follows: `Project`, `Network`, `Compose`, `Vars`, `SourcePath`                                                                                                                                                                                                                                                                                                                                                                                                                                                              | one dock              |
-| `run.State`    | `Hangar`, `Cargo`, `Console`, `Hooks` (`Answers`, `Free`, `Traced`), `DryRun`, `Confirm` and `Done` of `pipeline.Shared`, `Force`, `Worktree` (`Branch`, `Adopt`, `Path`, `Reset`, `Released`, `Ref`, `Add`, `Preview`, `Remove`, `Keep`, `Merged`, `Pruning`, `Owned`, `KeepBranch`), `Items` (`Modes`, `Sources`, `Stopped`, `StartedInMain`, `DropVolumes`, `KeepVolumes`, `SkipHooks`), `Ports` (`Slot`, `Offset`), `Containers` (`NoWait`, `Share`, `Rows`), `Prune` (`Yes`, `Candidates`, `Failed`) and `Listing` (`Volumes`, `Docks`, `Undocked`, `Broken`, `ContainersOf`, `Sizes`) | one run of a workflow |
-
-### What makes two hangars differ
-
-Each command is a new process with one `bay.Hangar`. The tests are the exception: each `cli.Run` they call builds its own. The branch never goes in the `bay.Hangar`: it goes in the state as `Worktree.Branch`, then in the `bay.Cargo` as `Dock`. So `bay dock feat-a` and `bay dock feat-b` get the same repo, config and engine.
-
-| Field    | Comes from                                                          | Differs when                                                                                                                                                                                                                                              |
-| -------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Repo`   | `bay.FindRepo` from `Cwd`, through `git rev-parse --git-common-dir` | bay runs in another repo. A worktree gives the same repo as main, since its common dir is the `.git` of main. In a submodule or with a separate git dir, git gives main as the top of the worktree, but for a worktree of a separate git dir, which fails |
-| `Config` | `.bay.yaml` or `.bay.json` in main, or `~/.config/bay/<repo>.yaml`  | the config changes between two commands                                                                                                                                                                                                                   |
-| `Engine` | `engine` of the config                                              | the config changes                                                                                                                                                                                                                                        |
-| `Env`    | the environment of the process                                      | bay runs with other variables, such as after `eval "$(bay env --export)"`                                                                                                                                                                                 |
-
-When the worktree is known decides the order:
-
-| Command                           | Order                                                                                                                                               |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start`, `stop`, `link`, `undock` | Cobra, `cli`, `bay.Hangar`, `bay.Dock`, `bay.Cargo`, workflow                                                                                       |
-| `env`, `exec`                     | Cobra, `cli`, `bay.Hangar`, `bay.Dock`, `bay.Cargo`, no workflow                                                                                    |
-| `dock`, `run`                     | Cobra, `cli`, `bay.Hangar`, `workflow.DockCreate`, `workflow.WorktreePrepare` decides the dock, `dock.Build`, `bay.Dock` and `bay.Cargo`, the steps |
-| `ls`, `prune`                     | Cobra, `cli`, `bay.Hangar`, workflow, no `bay.Cargo`. `prune` loads one `bay.Cargo` per candidate dock for `workflow.DockRemove`                    |
-| `switch`                          | Cobra, `cli`, `bay.Repo`, no config, no `bay.Hangar`, no workflow                                                                                   |
-
-## Validator rules of the config
-
-Every command that opens the hangar loads the config, so all but `bay init`, `bay switch`, `bay shell-init`, `bay version` and `bay help` run these. `config.Load` runs `config.validateFile`, which runs `validate` from the root, and reports every error at once, one per line, each with the path of the file. The rules live in `internal/bay/config/validate.go` (the root) and `validate_cargo.go` (the cargo), on the machinery of `schema.go`.
-
-| Function                        | Checks                                                                                                                                                                                                                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validate`                      | The top-level keys: unknown keys, `version` (1), `project`, `base`, `engine` (`docker` or `podman`), `verbosity` (`info`, `error` or `debug`), the old `files`, `volumes`, `services`, `env_files` and `hooks`, which moved under `cargo`, and runs the functions below on what each key holds |
-| `validatePorts`                 | `ports`: `offset`, `hash` or `step`, and `step`, a positive integer                                                                                                                                                                                                                            |
-| `validateContainers`            | `containers`: `wait`, a boolean                                                                                                                                                                                                                                                                |
-| `validateCargoManifest`         | `cargo`: each of `files`, `volumes` and `services` is a map of id to entry, runs `validateEntry` on each entry, then across them: a name in one cargo only, once cleaned, one `BAY_INHERIT_*` per id                                                                                           |
-| `validateEntry`, `validateItem` | Each entry: the id, `name` or `names`, `mode`, `ask`, `before`, `after`, and `dotenv`, `host` and `vars` for a file                                                                                                                                                                            |
-
-## Steps and --dry-run
-
-Every step is a `pipeline.StepConfig[T]`. The `Dry run` column of each command file says what it runs under `--dry-run`.
-
-| Dry run | Step                                   | Under `--dry-run`                                               |
-| ------- | -------------------------------------- | --------------------------------------------------------------- |
-| `Plan`  | Has a side effect and defines `Plan`   | Runs `Plan` in place of `Run`, which prints what `Run` would do |
-| `Run`   | Has no side effect and sets `ReadOnly` | Runs `Run`, which reads or checks and creates nothing           |
-
-- A step with nothing to do prints `[<step>] skip: <reason>` in both modes, such as `[network create] skip: isolated`.
-- When a step fails, `pipeline.WorkflowConfig[T]` appends `Done:` with the steps with a side effect that already finished, so the error names what changed.

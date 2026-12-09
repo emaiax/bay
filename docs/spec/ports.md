@@ -4,9 +4,11 @@ This file defines how `bay` shifts host ports, writes and verifies the Compose o
 
 ## Ports
 
-`bay` reads published ports via `docker compose config` and shifts every worktree host port by one offset so the distance between ports stays constant. Main always has offset 0.
-
-If a worktree port already equals main's shifted port, `bay` treats it as main's base port rather than shifting it a second time. That happens when Compose interpolates a variable from the worktree `.env` that `bay` already rewrote (such as `PORT` in `${PORT:-4000}:4000`). A port that the branch changed to a different value is shifted as it is.
+- `bay` reads published ports via `docker compose config` and shifts every worktree host port by one offset, so the distance between ports stays constant.
+- Main always has offset 0.
+- A worktree port that already equals main's shifted port counts as main's base port and is not shifted again. This happens when Compose interpolates a variable `bay` already rewrote in the worktree `.env` (such as `PORT` in `${PORT:-4000}:4000`).
+- A port the branch changed to a different value is shifted as it is.
+- For each published port, `bay` exports `BAY_PORT_<SERVICE>_<CONTAINER_PORT>` (for example `BAY_PORT_SOL_3000=21524`).
 
 `ports.offset` chooses how a new worktree picks its offset:
 
@@ -15,7 +17,7 @@ If a worktree port already equals main's shifted port, `bay` treats it as main's
 | `hash`, default | `1000 + crc32("<project>/<BAY_NAME>") % room` where `room` keeps the highest port at or below 32767 (below the Linux/macOS ephemeral ranges) |
 | `step`          | `dock * ports.step` (10 by default). Example: with `step: 100`, 8080 becomes 8180 on dock 1                                                  |
 
-Example override for `feat/warp-drive` in `orbit` (hashed offset 8524):
+Override for `feat/warp-drive` in `orbit` (hashed offset 8524):
 
 ```yaml
 name: "orbit-feat-warp-drive"
@@ -29,8 +31,6 @@ services:
       - "25624:7100"
 ```
 
-For each published port, `bay` exports `BAY_PORT_<SERVICE>_<CONTAINER_PORT>` (for example `BAY_PORT_SOL_3000=21524`).
-
 ### Port rules
 
 1. Collision checks cover every published port against main, other worktrees and the host.
@@ -39,15 +39,15 @@ For each published port, `bay` exports `BAY_PORT_<SERVICE>_<CONTAINER_PORT>` (fo
 4. Ports without a host number (for example `127.0.0.1::5432`) stay unchanged.
 5. Services in mode `share` or `skip` do not start in the worktree, so their ports are skipped.
 6. `bay` reads the worktree's base Compose file without its override, so ports are always base + offset.
-7. The offset is saved in the state file so config changes do not move existing worktrees. To reassign an offset, run `bay undock <branch>` then `bay dock <branch>`.
+7. The offset is saved in the state file, so config changes do not move existing worktrees. To reassign an offset, run `bay undock <branch>` then `bay dock <branch>`.
 
 ## Compose override
 
 ### Where the override lives
 
-`bay` writes the override beside the first Compose file found among `compose.yaml`, `compose.yml`, `docker-compose.yaml` and `docker-compose.yml`, inserting `.override` before the extension (for example `docker-compose.override.yml`).
+`bay` writes the override beside the first Compose file found among `compose.yaml`, `compose.yml`, `docker-compose.yaml` and `docker-compose.yml`, with `.override` before the extension (for example `docker-compose.override.yml`).
 
-1. On worktree creation, `bay` appends `/<override path>` to `$(git rev-parse --git-common-dir)/info/exclude` once (creating `info/` if missing). `bay undock` keeps the line for other worktrees.
+1. On worktree creation, `bay` appends `/<override path>` to `$(git rev-parse --git-common-dir)/info/exclude` once, creating `info/` if missing. `bay undock` keeps the line for other worktrees.
 2. If the target ref commits the override file, `bay dock` exits 1 before creating anything and names the file.
 3. A `files` entry or glob matching a Compose override is invalid config and exits 2.
 
@@ -66,29 +66,40 @@ If any check fails, `bay dock` exits 1 and names the cause: Compose ignoring `!o
 
 ### How a service in mode `share` works
 
-The override sets `scale: 0` on each `share` service so `depends_on` stays valid without starting it in the worktree. `bay` creates `<BAY_PROJECT>_bay`, attaches it as an external network to every non-`share` worktree service, and connects the source's `share` containers to it using the service name as alias. Other services of the source never join, so DNS names resolve cleanly to the source for `share` services and to the worktree for everything else.
+- The override sets `scale: 0` on each `share` service, so `depends_on` stays valid without starting it in the worktree.
+- `bay` creates `<BAY_PROJECT>_bay` and attaches it as an external network to every non-`share` worktree service.
+- `bay` connects the source's `share` containers to that network with the service name as alias. Other services of the source never join, so DNS names resolve to the source for `share` services and to the worktree for everything else.
 
 Rules and network lifecycle:
 
-1. Every `share` service must run in its source (see "Services of main in mode share" below). A refusal exits 1 before `bay dock` creates anything.
-2. Recreating a container in main or in a source dock drops its network attachment, while restarting keeps it. After each `docker compose up` it runs, `bay` reconnects the running shared containers of that project to every dock that shares them and logs `[network reconnect docks] dock <network> to <source>` (`main` or the dock the services come from), with a `docker network connect <network> <service>` line per service. A recreate made outside `bay` (such as plain `docker compose up` in main) requires running `bay link` or `bay start` on each affected dock.
-3. `bay undock` disconnects the source's containers (running or stopped) and removes the network after removing worktree containers. Missing connections or networks are ignored.
-4. A container still attached to a removed `_bay` network fails to start with `network <id> not found`. Before each `docker compose up`, `bay` disconnects such containers from any missing `*_bay` network (a recreated network with the same name still counts as missing because the container holds the old ID) and logs `<n> containers from <network>, which no longer exists` under `[network disconnect missing]` before the up of the worktree, or `disconnect <n> containers from <network>, which no longer exists` under `[cargo start services]` before the up of a shared service, with a `docker network disconnect <network> <container>` line per container. Under `--dry-run`, it prints `would disconnect <container> from <network>, which no longer exists` for each. Networks not ending in `_bay` are left untouched.
-5. Do not use `profiles` (breaks `depends_on`) or join main's network directly (causes duplicate DNS aliases).
-6. Services using `network_mode` cannot join the bay network or reach shared services.
-7. Compose still creates empty volumes for `scale: 0` services; `bay undock` removes them with the project's volumes.
+1. Every `share` service must run in its source (see "Services of main in mode share"). A refusal exits 1 before `bay dock` creates anything.
+2. Recreating a container in main or in a source dock drops its network attachment; restarting keeps it. After each `docker compose up` it runs, `bay` reconnects the running shared containers of that project to every dock that shares them and logs `[network reconnect docks] dock <network> to <source>` (`<source>` is `main` or the source dock), with a `docker network connect <network> <service>` line per service.
+3. A recreate made outside `bay` (such as plain `docker compose up` in main) requires `bay link` or `bay start` on each affected dock.
+4. `bay undock` disconnects the source's containers (running or stopped) and removes the network after removing worktree containers. Missing connections or networks are ignored.
+5. A container still attached to a removed `_bay` network fails to start with `network <id> not found`. Before each `docker compose up`, `bay` disconnects such containers from any missing `*_bay` network. A recreated network with the same name still counts as missing, because the container holds the old ID.
+6. That disconnect logs, with a `docker network disconnect <network> <container>` line per container:
+   - before the up of the worktree: `<n> containers from <network>, which no longer exists` under `[network disconnect missing]`
+   - before the up of a shared service: `disconnect <n> containers from <network>, which no longer exists` under `[cargo start services]`
+   - under `--dry-run`: `would disconnect <container> from <network>, which no longer exists` for each container
+7. Networks not ending in `_bay` are left untouched.
+8. Do not use `profiles` (breaks `depends_on`) or join main's network directly (duplicate DNS aliases).
+9. Services using `network_mode` cannot join the bay network or reach shared services.
+10. Compose still creates empty volumes for `scale: 0` services; `bay undock` removes them with the project's volumes.
 
 ### Services of main in mode share
 
-When a `share` service is down in main, `bay dock`, `bay run`, `bay reset`, `bay start` and `bay link` start it automatically:
+When a `share` service is down in main, `bay dock`, `bay run`, `bay reset`, `bay start` and `bay link` start it:
 
 - Command: `docker compose -p <project> up -d --wait <services>` in main, without asking and regardless of `--yes`.
-- Wait behavior: `--wait` always stays on, even under `--no-wait` or `containers.wait: false`, because the worktree reaches those services over its network as soon as its own containers start.
-- Dry-run: prints `would start <services> in main` and starts nothing.
+- `--wait` always stays on, even under `--no-wait` or `containers.wait: false`: the worktree reaches those services as soon as its own containers start.
+- Dry-run prints `would start <services> in main` and starts nothing.
 
 ### Services shared from a dock
 
-A service item in mode `share` defaults to main, or can name a source dock via `--inherit <id>=share@<branch>` or `<id>=share@<dock>` in `bay dock`, `bay run` and `bay reset`. Target resolution matches every other command (branch, `BAY_NAME` or dock number; exit 2 if a number matches both). Only service items accept a source: volumes and files always share from main.
+- A service item in mode `share` shares from main by default.
+- `--inherit <id>=share@<branch>` or `<id>=share@<dock>` in `bay dock`, `bay run` and `bay reset` names a source dock instead.
+- The target resolves as in every other command: branch, `BAY_NAME` or dock number; exit 2 if a number matches both.
+- Only service items accept a source: volumes and files always share from main.
 
 ```sh
 bay run feat/api --inherit db=fresh
@@ -97,9 +108,8 @@ bay run feat/frontend --inherit db=share@feat/api
 
 #### Chain resolution
 
-The source is the dock that actually runs the item `fresh`. If the named dock shares the item itself, `bay` follows its state file until it reaches the dock running it `fresh`, or main if the chain ends in a plain `share`.
-
-Chain resolution runs once at dock time. The state file records both the final source and the intermediate docks, so a dock can share through another dock in one command:
+- The source is the dock that runs the item `fresh`. If the named dock shares the item itself, `bay` follows its state file to the dock running it `fresh`, or to main if the chain ends in a plain `share`.
+- The chain resolves once, at dock time. The state file records the final source and the intermediate docks, so a dock can share through another dock in one command:
 
 ```sh
 bay run feat/megazord --inherits db=share@feat/api,archive=share@feat/files
@@ -121,11 +131,12 @@ bay run feat/admin --inherit db=share@feat/megazord   # db comes from feat/api, 
 
 #### Network and state
 
-- The source dock's containers join `<BAY_PROJECT>_bay` under their service names while keeping their own networks, so they still reach services in their own dock.
-- The consumer's state file stores `sources` keyed by item id: `from` holds the source dock's branch (omitted when the chain ends in main) and `via` holds the intermediate branches (omitted when none).
+- The source dock's containers join `<BAY_PROJECT>_bay` under their service names and keep their own networks, so they still reach services in their own dock.
+- The consumer's state file stores `sources` keyed by item id: `from` holds the source dock's branch (omitted when the chain ends in main), `via` the intermediate branches (omitted when none).
 - A missing `sources` map, or an item absent from it, means the item shares from main.
-- `bay reset` keeps the recorded source for an item that stays in `share` after checking that the source still runs it; `--inherit <id>=share` resets it back to main.
-- Commands after `bay dock` use the recorded source and never re-walk the chain. Intermediate docks are not sources, so changes to them only affect downstream docks on their next `bay reset`.
+- `bay reset` keeps the recorded source of an item that stays in `share`, after checking that the source still runs it. `--inherit <id>=share` resets it to main.
+- Commands after `bay dock` use the recorded source and never re-walk the chain.
+- Intermediate docks are not sources: changes to them reach downstream docks only on their next `bay reset`.
 
 ```json
 {
@@ -146,8 +157,8 @@ bay run feat/admin --inherit db=share@feat/megazord   # db comes from feat/api, 
 
 #### Ports and URLs for dock-shared services
 
-- Dotenv files, `BAY_PORT_*` and `bay print-urls` use the host ports published by the source dock (computed from its Compose files and offset), so browsers and host tools reach the containers the dock actually uses.
-- `bay print-urls` prints those ports on the source dock's host, and a dotenv file with `host: true` uses that host too (`docs/spec/config.md`, "Move the host of each URL").
-- Internal Compose hosts (such as `terra:5432`) stay unchanged because the network alias already points to the source.
+- Dotenv files, `BAY_PORT_*` and `bay print-urls` use the host ports the source dock publishes (from its Compose files and offset), so browsers and host tools reach the containers the dock uses.
+- `bay print-urls` prints those ports on the source dock's host. A dotenv file with `host: true` uses that host too (`docs/spec/config.md`, "Move the host of each URL").
+- Internal Compose hosts (such as `terra:5432`) stay unchanged: the network alias already points to the source.
 - Services shared from main keep main's ports.
-- If the source is no longer docked or no longer runs the item `fresh`, main's ports remain in place since `bay start` and `bay link` refuse to start against a missing source.
+- If the source is no longer docked or no longer runs the item `fresh`, main's ports stay in place, since `bay start` and `bay link` refuse to start against a missing source.

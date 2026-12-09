@@ -83,35 +83,3 @@ orbit-feat-star-map has no container
 ```
 
 Exit code: 0.
-
-## Entry
-
-The Cobra command `ps` in `internal/cli` loads the `bay.Cargo` with the `cargo` method of `internal/cli/target.go` and calls `Run` on `workflow.ContainerList` with a `*run.State` that holds `Hangar`, `Cargo` and `Containers.Share` from `--share`. It prints `Containers.Rows` with `cli.containerTable`: `SERVICE PROJECT STATE STATUS`, with `, out of memory` after the status of a container the kernel killed. With no container it prints no table.
-
-## Which containers are listed
-
-```mermaid
-flowchart LR
-  cli(["bay ps feat/warp-drive --share"]) --> own["the containers of project orbit-feat-warp-drive"]
-  own --> share{"--share, and the worktree<br/>shares services?"}
-  share -->|"yes"| mainc["then the containers of project orbit<br/>of the services shared from main"]
-  mainc --> docks["then, for an item shared from a dock,<br/>the containers of that dock's project"]
-  share -->|"no"| read["container.ReadStates<br/>Containers.Rows"]
-  docks --> read
-  read --> table["cli.containerTable<br/>SERVICE PROJECT STATE STATUS"]
-```
-
-
-## Steps in order
-
-| #   | Step                   | Dry run | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Writes            |
-| --- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| 1   | `container.ReadStates` | `Run`   | Service, project, state, status and out of memory for each container of `<BAY_PROJECT>`, through `engine.Engine.ContainerStates`. With `Share`, then the containers of main whose service the worktree shares from main, then for each item shared from a dock, the containers of that dock, under its project. One `docker ps` per project. A source no longer docked, or no longer running the item `fresh`, gets a warning that names `bay reset` and no row. `<BAY_PROJECT> has no container` when there is none | `Containers.Rows` |
-
-## Types
-
-| Type                                  | Used for                                                                      |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `engine.Engine`                       | `ContainerStates`: service, state, status and out of memory                   |
-| `bay.Dock`                            | `Modes` and `Sources`, the items in mode `share` and the dock each comes from |
-| `cli.containerTable`, `cli.alignRows` | The table, once the workflow returns                                          |
