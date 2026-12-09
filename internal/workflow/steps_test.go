@@ -116,3 +116,16 @@ func TestWorkflowNamesMatchTheirVariables(t *testing.T) {
 		}
 	}
 }
+
+// flows are the workflows of the package by Go name
+func flows() map[string]run.Workflow {
+	return map[string]run.Workflow{
+		"DockCreate": DockCreate, "DockRun": DockRun, "DockStart": DockStart, "ContainerStop": ContainerStop, "ContainerUp": ContainerUp,
+		"DockLink": DockLink, "DockReset": DockReset, "DockResetKeepVolumes": DockResetKeepVolumes,
+		"DockRemove": DockRemove, "DockRemoveReleased": DockRemoveReleased, "DockPrune": DockPrune,
+		"DockList": DockList, "ContainerList": ContainerList, "WorktreePrepare": WorktreePrepare,
+		"WorktreeBuild": WorktreeBuild, "NetworkUp": NetworkUp, "CargoCopy": CargoCopy,
+		"ContainerRemove": ContainerRemove, "CargoDrop": CargoDrop, "NetworkDown": NetworkDown,
+		"WorktreeRemove": WorktreeRemove,
+	}
+}

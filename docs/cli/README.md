@@ -1,6 +1,6 @@
 # Commands of bay
 
-One file per command with recorded output against the `orbit` sandbox. Behavior lives in `docs/spec/commands.md`; step and workflow inventories live in `docs/bay.md` and `docs/pipelines.html`.
+One file per command with recorded output against the `orbit` sandbox. Behavior lives in `docs/spec/commands.md`; step and workflow inventories live in `docs/bay.md`.
 
 | Command          | File            | Workflow                                              | Engine calls                                                                                                    |
 | ---------------- | --------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |

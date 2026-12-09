@@ -2,7 +2,6 @@
 
 Inventory of every step in `internal/workflow/step/` and every workflow in `internal/workflow/workflows.go`. When this file and the code disagree, code wins: fix this file in the same PR.
 
-- Visual interactive map: `docs/pipelines.html` (verified against code by `internal/workflow/pipelines_test.go`).
 - Pipeline and `--dry-run` contract: `docs/go.md`.
 - Command behavior: `docs/spec/commands.md`. Recorded outputs: `docs/cli/`.
 

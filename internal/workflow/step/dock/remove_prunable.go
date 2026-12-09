@@ -12,7 +12,7 @@ import (
 // RemovePrunable, with --yes, removes each candidate through remove, as merged. A failure goes to stderr and
 // the rest still run. state.Prune.Failed makes the CLI exit 1
 //
-// remove is workflow.DockRemove, which this package cannot import. Runs names it for the map of docs/pipelines.html
+// remove is workflow.DockRemove, which this package cannot import. Runs names it
 func RemovePrunable(remove run.Workflow) run.WorkflowStep {
 	return run.WorkflowStep{
 		Label:    "dock remove prunable",

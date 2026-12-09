@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/charmbracelet/huh"
 	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/git"
-	"github.com/charmbracelet/huh"
 )
 
 // runSwitch prints the path of a worktree for the function of shell-init to cd into: a command cannot change the

@@ -11,8 +11,8 @@ Every `just` recipe runs in a disposable dev container (`docker compose -p bay r
 | Check the host      | `just doctor`                                        | `doctor: ready. Next: just setup`                             |
 | Set up the worktree | `just setup`                                         | the image builds and the modules download, exit 0             |
 | Whole suite         | `just test`                                          | one `ok` line per package, no `FAIL`                          |
-| One package         | `just test ./internal/bay/config/...`                | `ok` and `github.com/emaiax/bay/internal/bay/config` |
-| One test            | `just test -run '^TestLoad$' ./internal/bay/config/` | `ok` and `github.com/emaiax/bay/internal/bay/config` |
+| One package         | `just test ./internal/bay/config/...`                | `ok` and `github.com/emaiax/bay/internal/bay/config`          |
+| One test            | `just test -run '^TestLoad$' ./internal/bay/config/` | `ok` and `github.com/emaiax/bay/internal/bay/config`          |
 | Lint                | `just lint`                                          | `0 issues.`                                                   |
 | Lint with fixes     | `just lint --fix`                                    | the remaining issues, or `0 issues.`                          |
 | PR gate             | `just check`                                         | `just test` then `just lint`, both pass, exit 0               |
@@ -167,7 +167,7 @@ To add a step:
 1. Read the relevant `docs/spec/` section and `docs/bay.md`.
 2. Add `internal/workflow/step/<group>/<name>.go` with `var <Name> = run.WorkflowStep{Label: "<group> <verb object>"}`, `Run`, and either `Plan` or `ReadOnly: true`.
 3. Add table-driven tests beside it using `enginetest.Fake`.
-4. Wire it into `internal/workflow/workflows.go`, `internal/workflow/steps_test.go`, `docs/bay.md`, and `docs/pipelines.html`.
+4. Wire it into `internal/workflow/workflows.go`, `internal/workflow/steps_test.go`, and `docs/bay.md`.
 5. Run `just check`.
 
 To add a command:
