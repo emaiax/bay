@@ -77,15 +77,27 @@ func (shown shown) Progress(string) (func(ComposeLine), func()) {
 // fakeDocker puts a docker that runs script first in PATH, and gives its directory.
 func fakeDocker(t *testing.T, script string) string {
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+	// The scripts use sleep, head, ls and tr, which the Nix build sandbox leaves out of /usr/bin and /bin. The engine
+	// runs docker with only the env of WithEnv, often none, so the script sets its own PATH to the test's coreutils
+	tools := "/usr/bin:/bin"
+	if sleep, err := exec.LookPath("sleep"); err == nil {
+		tools = filepath.Dir(sleep) + ":" + tools
+	}
+	header := "#!/bin/sh\nPATH=" + tools + "\nexport PATH\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(header+script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// The scripts use sleep, head, ls and tr, which the Nix build sandbox leaves out of /usr/bin and /bin: add the
-	// directory of the test's own sleep, after the fake so the fake docker still comes first
-	path := bin + ":/usr/bin:/bin"
-	if sleep, err := exec.LookPath("sleep"); err == nil {
-		path = bin + ":" + filepath.Dir(sleep) + ":/usr/bin:/bin"
-	}
-	t.Setenv("PATH", path)
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
 	return bin
+}
+
+// The engine runs docker with no env of its own unless WithEnv gives one, and the fake still finds coreutils then,
+// in the Nix build sandbox too.
+func TestFakeDockerFindsCoreutilsWithAnEmptyEnv(t *testing.T) {
+	bin := fakeDocker(t, "sleep 0 && echo slept\n")
+	cmd := exec.Command(filepath.Join(bin, "docker"))
+	cmd.Env = []string{}
+	if out, err := cmd.CombinedOutput(); string(out) != "slept\n" {
+		t.Errorf("fake docker printed %q, %v", out, err)
+	}
 }
