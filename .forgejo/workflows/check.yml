@@ -1,0 +1,24 @@
+# Runs just check, the gate of every PR, on the Mac of the operator. It needs Docker there: every recipe runs in the dev
+# container. just comes from nixpkgs, as Go does for release.yml.
+name: check
+
+on:
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner starts with a PATH that lacks /usr/local/bin, where Docker Desktop links docker.
+      - run: echo /usr/local/bin >> "$GITHUB_PATH"
+      - run: nix shell nixpkgs#just -c just setup
+      - run: nix shell nixpkgs#just -c just check
+      # The go volume of this checkout outlives the job otherwise.
+      - if: always()
+        run: nix shell nixpkgs#just -c just down
