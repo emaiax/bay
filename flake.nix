@@ -13,12 +13,12 @@
         "x86_64-linux"
       ];
       # The last release, which bay version prints: a flake does not see the tag of its commit. Bump it in the PR that
-      # cuts a release: GoReleaser fails a tag that does not match it.
+      # cuts a release, as docs/develop.md says; GoReleaser fails a tag that does not match it.
       release = "0.1.1";
       # The commit of the build, which bay version prints after a +: dirty when the tree has uncommitted changes. Empty
       # with no git metadata, and bay version prints the release alone then.
       revision = self.shortRev or self.dirtyShortRev or "";
-      # The Go sources only, so the build copies none of docs/, scenario/ or tests/.
+      # The Go sources, plus the schema, docs and configs that the contract tests of internal/config read.
       src = lib.fileset.toSource {
         root = ./.;
         fileset = lib.fileset.unions [
@@ -26,6 +26,11 @@
           ./go.sum
           ./cmd
           ./internal
+          ./schema
+          ./README.md
+          ./docs/spec/examples.md
+          ./.bay.yaml
+          ./scenario/orbit/.bay.yaml
         ];
       };
       bay =
@@ -37,8 +42,13 @@
           version = if revision == "" then release else "${release}+${revision}";
           inherit src;
           subPackages = [ "cmd/bay" ];
+          nativeCheckInputs = [ pkgs.gitMinimal ];
+          # subPackages also limits checkPhase to cmd/bay: run the internal/ tests too.
+          preCheck = ''
+            unset subPackages
+          '';
           # Update after each change to go.mod or go.sum: nix build prints the new hash.
-          vendorHash = "sha256-W4Zz7w6D2Qu7d45T+ObdpYjHSaoSusX9nZgxxwLnomE=";
+          vendorHash = "sha256-ZnDtPWBBXc8QVfm+zKC+iccuYbzW3/xTeBVLfJlzkxk=";
           env.CGO_ENABLED = 0;
           nativeBuildInputs = [ pkgs.installShellFiles ];
           # bay completion prints the script of each shell, which home-manager finds in share/ with no config.
@@ -48,6 +58,9 @@
               --fish <($out/bin/bay completion fish) \
               --zsh <($out/bin/bay completion zsh)
           '';
+          nativeInstallCheckInputs = [ pkgs.versionCheckHook ];
+          doInstallCheck = true;
+          versionCheckProgramArg = "version";
           ldflags = [
             "-s"
             "-w"
@@ -57,7 +70,6 @@
           meta = {
             description = "Composable stacks for worktrees";
             homepage = "https://github.com/emaiax/bay";
-            license = lib.licenses.mit;
             mainProgram = "bay";
             platforms = systems;
           };
