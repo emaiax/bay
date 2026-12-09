@@ -114,6 +114,18 @@ func TestRunWritesTheDebugFile(t *testing.T) {
 	}
 }
 
+// --debug that cannot write .bay.env, as a link out of the worktree, fails a command that passed
+func TestRunFailsWhenTheDebugFileIsALinkOut(t *testing.T) {
+	cliDeps, _, errOut := deps(t)
+	if err := os.Symlink("../elsewhere", filepath.Join(cliDeps.Cwd, ".bay.env")); err != nil {
+		t.Fatal(err)
+	}
+	code := Run(t.Context(), []string{"version", "--debug"}, cliDeps)
+	if code != 1 || !strings.Contains(errOut.String(), "cannot write "+filepath.Join(cliDeps.Cwd, ".bay.env")+": ") {
+		t.Errorf("code %d, err %q", code, errOut)
+	}
+}
+
 func TestRunReadsUnderscoresAsDashes(t *testing.T) {
 	cliDeps, _, errOut := deps(t)
 	if code := Run(t.Context(), []string{"undock", "--dry_run", "--no-force"}, cliDeps); code != 1 || !strings.Contains(errOut.String(), "is not inside a git repo") {

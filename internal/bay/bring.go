@@ -2,13 +2,14 @@ package bay
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/emaiax/bay/internal/bay/cargo"
+	"syscall"
 )
 
 // Each file of the cargo, linked or copied into the dock, and the hash of a copy
@@ -16,26 +17,34 @@ import (
 // Bring links (share) or copies (copy) file into the dock, and gives the hash of a copy, or "" for a link: bay
 // undock reads the target of a link
 func (loaded Cargo) Bring(file File) (string, error) {
-	target := filepath.Join(loaded.Dock.Path, file.Name)
-	if err := os.MkdirAll(filepath.Dir(target), 0o777); err != nil {
-		return "", err
-	}
+	var hash string
+	var hashErr error
+	err := inWorktree(loaded.Dock.Path, file.Name, func(root *os.Root) error {
+		if err := root.MkdirAll(filepath.Dir(file.Name), 0o777); err != nil {
+			return err
+		}
 
-	if file.Verb == "share" {
-		return "", os.Symlink(file.From, target)
-	}
+		if file.Verb == "share" {
+			return root.Symlink(file.From, file.Name)
+		}
 
-	if err := copyFile(file.From, target); err != nil {
-		return "", err
-	}
+		if err := copyFile(root, file.From, file.Name); err != nil {
+			return err
+		}
 
-	if file.Verb != "copy" {
-		return "", nil
-	}
+		// Through the same root: the hash reads the copy, never a file a link swapped in out of the worktree
+		if file.Verb == "copy" {
+			hash, hashErr = hashIn(root, file.Name)
+		}
 
-	hash, err := cargo.Hash(target)
+		return nil
+	})
 	if err != nil {
-		return "", Errorf("hash of the copy %s: %v. Run bay reset once it reads", file.Name, err)
+		return "", err
+	}
+
+	if hashErr != nil {
+		return "", Errorf("hash of the copy %s: %v. Run bay reset once it reads", file.Name, hashErr)
 	}
 
 	return hash, nil
@@ -66,8 +75,20 @@ func (loaded Cargo) RecordBrought(ctx context.Context, copied map[string]string,
 
 	brought := map[string]string{}
 	for name, hash := range before {
-		if info, err := os.Lstat(filepath.Join(loaded.Dock.Path, name)); err == nil && info.Mode().IsRegular() {
-			brought[name] = hash
+		err := inWorktree(loaded.Dock.Path, name, func(root *os.Root) error {
+			info, err := root.Lstat(name)
+			// A copy that is gone, or whose directory became a file, has no hash to keep. A path that escapes fails
+			if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+				return nil
+			}
+			if err == nil && info.Mode().IsRegular() {
+				brought[name] = hash
+			}
+
+			return err
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	maps.Copy(brought, copied)
@@ -81,8 +102,9 @@ func (loaded Cargo) RecordBrought(ctx context.Context, copied map[string]string,
 	return brought, nil
 }
 
-// copyFile copies a file with its mode and times, as FileUtils.cp with preserve does
-func copyFile(from, into string) error {
+// copyFile copies a file into root with its mode and times, as FileUtils.cp with preserve does. It makes a new file:
+// cargo.Placement keeps a file the worktree has
+func copyFile(root *os.Root, from, into string) error {
 	source, err := os.Open(from)
 	if err != nil {
 		return err
@@ -94,7 +116,7 @@ func copyFile(from, into string) error {
 		return err
 	}
 
-	copied, err := os.OpenFile(into, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, info.Mode().Perm())
+	copied, err := root.OpenFile(into, os.O_WRONLY|os.O_CREATE|os.O_EXCL, info.Mode().Perm())
 	if err != nil {
 		return err
 	}
@@ -105,9 +127,9 @@ func copyFile(from, into string) error {
 	if err := copied.Close(); err != nil {
 		return err
 	}
-	if err := os.Chmod(into, info.Mode().Perm()); err != nil {
+	if err := root.Chmod(into, info.Mode().Perm()); err != nil {
 		return err
 	}
 
-	return os.Chtimes(into, info.ModTime(), info.ModTime())
+	return root.Chtimes(into, info.ModTime(), info.ModTime())
 }

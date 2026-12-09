@@ -12,12 +12,14 @@ import (
 
 // Each dotenv file of the cargo, with the ports of main moved and the vars set
 
-// Dotenv is one dotenv file of the cargo: its name in the dock, its item, its new text and the swaps of its ports
+// Dotenv is one dotenv file of the cargo: its name in the dock, its item, its new text, the swaps of its ports, and
+// the mode of the file it was read from
 type Dotenv struct {
 	Name  string
 	Item  Item
 	Text  string
 	Swaps []string
+	Mode  fs.FileMode
 }
 
 // EachDotenv gives yield each dotenv file of the cargo, one at a time. A file git does not ignore stops it, and the
@@ -86,7 +88,7 @@ func (loaded Cargo) dotenv(ctx context.Context, inputs dotenvInputs, item Item, 
 		from = item.Sources[index]
 	}
 
-	text, err := loaded.dotenvSource(from)
+	text, mode, err := loaded.dotenvSource(from)
 	if err != nil {
 		return Dotenv{}, err
 	}
@@ -96,24 +98,31 @@ func (loaded Cargo) dotenv(ctx context.Context, inputs dotenvInputs, item Item, 
 		return Dotenv{}, err
 	}
 
-	return Dotenv{Name: file, Item: item, Text: text, Swaps: swaps}, nil
+	return Dotenv{Name: file, Item: item, Text: text, Swaps: swaps, Mode: mode}, nil
 }
 
-// WriteDotenv writes dotenv into the dock. A file that was in mode share is a link to the one of main: bay replaces
-// the link, never writes through it
+// WriteDotenv writes dotenv into the dock with its mode. A file that was in mode share is a link to the one of main:
+// bay replaces the link, never writes through it
 func (loaded Cargo) WriteDotenv(dotenv Dotenv) error {
-	file := filepath.Join(loaded.Dock.Path, dotenv.Name)
-	if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil {
-		return err
-	}
-
-	if info, err := os.Lstat(file); err == nil && info.Mode()&fs.ModeSymlink != 0 {
-		if err := os.Remove(file); err != nil {
+	name := dotenv.Name
+	return inWorktree(loaded.Dock.Path, name, func(root *os.Root) error {
+		if err := root.MkdirAll(filepath.Dir(name), 0o777); err != nil {
 			return err
 		}
-	}
 
-	return os.WriteFile(file, []byte(dotenv.Text), 0o666)
+		if info, err := root.Lstat(name); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			if err := root.Remove(name); err != nil {
+				return err
+			}
+		}
+
+		if err := root.WriteFile(name, []byte(dotenv.Text), dotenv.Mode); err != nil {
+			return err
+		}
+
+		// The umask, and a file the worktree had already, would change the mode
+		return root.Chmod(name, dotenv.Mode)
+	})
 }
 
 // dotenvInputs is what each dotenv file takes: the moved ports, the shell that expands the vars, and the bay block
@@ -176,14 +185,20 @@ func hosted(ports []cargo.Port, host bool) []cargo.Port {
 	return plain
 }
 
-// dotenvSource gives the file the dock has, the one of main, or nothing, and stops on a directory
-func (loaded Cargo) dotenvSource(name string) (string, error) {
+// dotenvSource gives the file the dock has, the one of main, or nothing, with its mode, and stops on a directory. With
+// no file the mode is 0600: a dotenv holds secrets
+func (loaded Cargo) dotenvSource(name string) (string, fs.FileMode, error) {
 	path, err := cargo.Source(name, loaded.SourcePath(), loaded.Hangar.Repo.MainPath)
 	if err != nil || path == "" {
-		return "", err
+		return "", 0o600, err
+	}
+
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", 0, err
 	}
 
 	data, err := os.ReadFile(path)
 
-	return string(data), err
+	return string(data), info.Mode().Perm(), err
 }

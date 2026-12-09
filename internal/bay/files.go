@@ -3,6 +3,8 @@ package bay
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -240,7 +242,15 @@ func (loaded Cargo) Unsaved(ctx context.Context, merged bool) (kind, list string
 
 		override := loaded.Hangar.Repo.ComposeFiles().Override()
 		for _, name := range untracked {
-			if name != override && !brought(filepath.Join(dock.Path, name), from[name], dock.Brought[name]) {
+			if name == override {
+				continue
+			}
+
+			asBrought, err := brought(dock.Path, name, from[name], dock.Brought[name])
+			if err != nil {
+				return "", "", err
+			}
+			if !asBrought {
 				changed = append(changed, name)
 			}
 		}
@@ -268,31 +278,46 @@ func (loaded Cargo) Unsaved(ctx context.Context, merged bool) (kind, list string
 	return "commits on no remote", unpushed, nil
 }
 
-// brought says whether the file at path is as the cargo brought it: a link to source, a copy with the hash bay dock
-// recorded, or the same bytes as source, which main may hold now. A file with none of them is the user's
-func brought(path, source, hash string) bool {
-	if link, err := os.Readlink(path); err == nil {
-		return source != "" && link == source
-	}
-
-	if hash != "" {
-		if got, err := cargo.Hash(path); err == nil && got == hash {
-			return true
+// brought says whether the file name of the worktree is as the cargo brought it: a link to source, a copy with the
+// hash bay dock recorded, or the same bytes as source, which main may hold now. A file with none of them is the user's
+func brought(worktree, name, source, hash string) (bool, error) {
+	var asBrought bool
+	err := inWorktree(worktree, name, func(root *os.Root) error {
+		info, err := root.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
 		}
-	}
+		if err != nil {
+			return err
+		}
 
-	if source == "" {
-		return false
-	}
+		if info.Mode()&fs.ModeSymlink != 0 {
+			link, err := root.Readlink(name)
+			asBrought = err == nil && source != "" && link == source
+			return nil
+		}
 
-	got, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
+		if hash != "" {
+			if got, err := hashIn(root, name); err == nil && got == hash {
+				asBrought = true
+				return nil
+			}
+		}
 
-	want, err := os.ReadFile(source)
+		if source == "" {
+			return nil
+		}
 
-	return err == nil && bytes.Equal(got, want)
+		// A file that does not read is the user's, as one with other bytes
+		if got, err := root.ReadFile(name); err == nil {
+			want, err := os.ReadFile(source)
+			asBrought = err == nil && bytes.Equal(got, want)
+		}
+
+		return nil
+	})
+
+	return asBrought, err
 }
 
 func lexists(path string) bool {
@@ -302,5 +327,5 @@ func lexists(path string) bool {
 
 // DropFile removes the file of change from the dock, so Bring brings it again in its new mode
 func (loaded Cargo) DropFile(change ModeChange) error {
-	return os.Remove(filepath.Join(loaded.Dock.Path, change.Name))
+	return inWorktree(loaded.Dock.Path, change.Name, func(root *os.Root) error { return root.Remove(change.Name) })
 }

@@ -180,6 +180,65 @@ func TestDockCreateRefusesAPairTargetThatGitTracks(t *testing.T) {
 	}
 }
 
+// origin/main versions config as a link out of the worktree, and main has a real config/master.key: bay refuses to
+// copy the key through the link
+func TestDockCreateRefusesAFilesEntryUnderALinkOut(t *testing.T) {
+	cfgText := strings.Replace(shopConfig, "  services:", "    key: {name: config/master.key, mode: copy}\n  services:", 1)
+	state, _, _ := shopWith(t, cfgText, map[string]string{".gitignore": ".env\n*.local\n*.key\n"}, nil)
+	main := state.Hangar.Repo.MainPath
+	leak := filepath.Join(filepath.Dir(main), "leak")
+	if err := os.Mkdir(leak, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	runGit := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", main, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	if err := os.Symlink(leak, filepath.Join(main, "config")); err != nil {
+		t.Fatal(err)
+	}
+	runGit("add", "config")
+	runGit("commit", "-q", "-m", "link")
+	runGit("push", "-q", "origin", "main")
+	if err := os.Remove(filepath.Join(main, "config")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(main, "config"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(main, "config", "master.key"), []byte("secret\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := DockCreate.Run(t.Context(), state)
+	if err == nil || !strings.Contains(err.Error(), "files: cannot write config/master.key in the worktree") {
+		t.Errorf("err = %v, want one that names config/master.key", err)
+	}
+	if _, err := os.Lstat(filepath.Join(leak, "master.key")); err == nil {
+		t.Error("bay wrote master.key out of the worktree")
+	}
+}
+
+// The dotenv of the worktree keeps the mode of the file it comes from, so a 0600 .env with a password stays 0600
+func TestDockCreateKeepsTheModeOfADotenv(t *testing.T) {
+	state, _, _ := shop(t)
+	if err := os.Chmod(filepath.Join(state.Hangar.Repo.MainPath, ".env"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := DockCreate.Run(t.Context(), state); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(filepath.Join(state.Cargo.Dock.Path, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf(".env of the worktree is %v, want 0600", info.Mode().Perm())
+	}
+}
+
 func TestDockCreateKeepsAFailedWorktreeWithTheHint(t *testing.T) {
 	state, fake, _ := shop(t)
 	fake.Configs[""] = mainCompose

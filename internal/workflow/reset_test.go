@@ -218,3 +218,33 @@ func TestDockResetReplacesAFileThatChangesMode(t *testing.T) {
 		t.Errorf("log:\n%s", strings.Join(lines.lines, "\n"))
 	}
 }
+
+// The branch makes conf a link out of the worktree: bay reset refuses to remove users.local through it
+func TestDockResetRefusesToDropAFileUnderALinkOut(t *testing.T) {
+	cfg := strings.Replace(shopConfig, "  services:", "    users: {name: conf/users.local, ask: [share, copy], mode: share}\n  services:", 1)
+	shopSt, shopFake, _ := shopWith(t, cfg, nil, map[string]string{"conf/users.local": "alice\n"})
+	state, fake, lines := builtFrom(t, shopSt, shopFake)
+	leak := filepath.Join(filepath.Dir(state.Hangar.Repo.MainPath), "leak")
+	if err := os.MkdirAll(leak, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(leak, "users.local"), []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	conf := filepath.Join(state.Cargo.Dock.Path, "conf")
+	if err := os.RemoveAll(conf); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(leak, conf); err != nil {
+		t.Fatal(err)
+	}
+	resetting(t, state, fake, true)
+	state.Hooks.Answers = fixed{{ID: "dotenv", Mode: "copy"}, {ID: "users", Mode: "copy"}, {ID: "db", Mode: "fresh"}}
+	err := DockReset.Run(t.Context(), state)
+	if err == nil || !strings.Contains(err.Error(), "files: cannot write conf/users.local in the worktree") {
+		t.Errorf("err = %v\n%s", err, strings.Join(lines.lines, "\n"))
+	}
+	if got, err := os.ReadFile(filepath.Join(leak, "users.local")); err != nil || string(got) != "mine\n" {
+		t.Errorf("the file out of the worktree = %q, %v, want it kept", got, err)
+	}
+}

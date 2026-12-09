@@ -22,12 +22,12 @@ func TestWriteDotenvReplacesALink(t *testing.T) {
 	loaded := hangar.Load(Dock{Worktree: git.Worktree{Path: path}, Slot: 1})
 
 	for _, name := range []string{".env", "apps/web/.env"} {
-		if err := loaded.WriteDotenv(Dotenv{Name: name, Text: "PORT=8090\n"}); err != nil {
+		if err := loaded.WriteDotenv(Dotenv{Name: name, Text: "PORT=8090\n", Mode: 0o640}); err != nil {
 			t.Fatal(err)
 		}
 		info, err := os.Lstat(filepath.Join(path, name))
-		if err != nil || !info.Mode().IsRegular() {
-			t.Errorf("%s = %v, %v, want a regular file", name, info, err)
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm() != 0o640 {
+			t.Errorf("%s = %v, %v, want a regular file with mode 0640", name, info, err)
 		}
 		if data, err := os.ReadFile(filepath.Join(path, name)); err != nil || string(data) != "PORT=8090\n" {
 			t.Errorf("%s holds %q, %v", name, data, err)

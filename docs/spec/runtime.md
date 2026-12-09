@@ -175,6 +175,7 @@ Everywhere:
 - A trailing or `=` value of `true`, `TRUE`, `t`, `T`, `false`, `FALSE`, `f` or `F` decides it, even after `--no-debug`.
 - Log lines prefix their level in place of `bay: ` (`[debug]`, `[info]`, `[error]`). `--dry-run` and primary command output keep no prefix.
 - On exit, success or failure, `bay` overwrites `.bay.env` in the current worktree root and adds `/.bay.env` to `.git/info/exclude`.
+- A `.bay.env` that is a symlink out of the worktree is refused: `bay` prints `cannot write <path>`, and a command that passed exits 1. A command that failed keeps its exit code.
 
 ### Contents of `.bay.env`
 

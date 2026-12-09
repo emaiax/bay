@@ -4,10 +4,33 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/emaiax/bay/internal/bay/dock"
 	"github.com/emaiax/bay/internal/git"
 )
+
+// The branch versions the override as a link out of the worktree: bay refuses to write through it
+func TestWriteOverrideRefusesALinkOut(t *testing.T) {
+	hangar, main := targetRepo(t)
+	path := filepath.Join(main, ".worktrees", "docked")
+	outside := filepath.Join(filepath.Dir(main), "override.yaml")
+	if err := os.WriteFile(outside, []byte("mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../../../override.yaml", filepath.Join(path, "compose.override.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	loaded := hangar.Load(Dock{Worktree: git.Worktree{Path: path, Branch: "docked"}, Slot: 2})
+	_, err := loaded.WriteOverride(dock.Override{})
+	if err == nil || !strings.HasPrefix(err.Error(), "files: cannot write compose.override.yaml in the worktree: ") {
+		t.Errorf("WriteOverride err = %v, want one that names compose.override.yaml", err)
+	}
+	if got, err := os.ReadFile(outside); err != nil || string(got) != "mine\n" {
+		t.Errorf("the file out of the worktree = %q, %v, want it kept", got, err)
+	}
+}
 
 func TestReleaseAndWriteState(t *testing.T) {
 	hangar, main := targetRepo(t)
