@@ -151,9 +151,14 @@ func TestRepoRunsGitWithItsEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// an alias of the repo prints the variables git sees
+	// an alias of the repo prints the variables git sees. git runs it with the env of the repo, which has no PATH, so
+	// the alias names env by the path the test finds: the Nix build sandbox has no env in /usr/bin
+	env, err := exec.LookPath("env")
+	if err != nil {
+		t.Fatal(err)
+	}
 	worktree := repo.In(main)
-	if _, err := worktree.Run(t.Context(), "config", "alias.env", "!env"); err != nil {
+	if _, err := worktree.Run(t.Context(), "config", "alias.env", "!"+env); err != nil {
 		t.Fatal(err)
 	}
 	out, err := worktree.Run(t.Context(), "env")
