@@ -159,8 +159,13 @@ func TestShellInitFunctionLeavesARemovedWorktree(t *testing.T) {
 		t.Fatal(err)
 	}
 	gone := filepath.Join(home, "wt")
+	// The shells run with a PATH of /usr/bin:/bin, which the Nix build sandbox leaves without rmdir
+	rmdir, err := exec.LookPath("rmdir")
+	if err != nil {
+		t.Fatal(err)
+	}
 	fake := "#!/bin/sh\ncase \"$1 $2\" in\n  'switch 0') echo " + home + " ;;\n" +
-		"  *) echo \"init=$BAY_SHELL_INIT\"; rmdir " + gone + "; exit 3 ;;\nesac\n"
+		"  *) echo \"init=$BAY_SHELL_INIT\"; " + rmdir + " " + gone + " || exit 9; exit 3 ;;\nesac\n"
 	if err := os.WriteFile(filepath.Join(dir, "bay"), []byte(fake), 0o755); err != nil {
 		t.Fatal(err)
 	}

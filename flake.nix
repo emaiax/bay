@@ -42,7 +42,11 @@
           version = if revision == "" then release else "${release}+${revision}";
           inherit src;
           subPackages = [ "cmd/bay" ];
-          nativeCheckInputs = [ pkgs.gitMinimal ];
+          # perl plays the Compose plugin in the engine tests, and the build sandbox has none of its own
+          nativeCheckInputs = [
+            pkgs.gitMinimal
+            pkgs.perl
+          ];
           # subPackages also limits checkPhase to cmd/bay: run the internal/ tests too.
           preCheck = ''
             unset subPackages

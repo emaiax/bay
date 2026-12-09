@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -248,7 +249,12 @@ func TestComposeIsInterruptedAsAGroup(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			log := filepath.Join(t.TempDir(), "log")
 			// The plugin in perl: a background job of sh starts with SIGINT ignored, and a trap of sh cannot take it back.
-			bin := fakeDocker(t, `perl -e 'my $n = 0; $SIG{INT} = sub { open(my $f, ">>", $ENV{INT_LOG}); print $f "plugin\n";
+			// fakeDocker sets PATH to /usr/bin:/bin, which the Nix build sandbox leaves without perl
+			perl, err := exec.LookPath("perl")
+			if err != nil {
+				t.Skip("perl is not installed here")
+			}
+			bin := fakeDocker(t, perl+` -e 'my $n = 0; $SIG{INT} = sub { open(my $f, ">>", $ENV{INT_LOG}); print $f "plugin\n";
 close $f; exit 0 if ++$n >= 2 }; open(my $r, ">", "$ENV{INT_LOG}.ready"); close $r; sleep 1 while 1' &
 plugin=$!
 trap 'echo cli >> "$INT_LOG"' INT
