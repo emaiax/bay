@@ -35,7 +35,7 @@ func runInit(r *runner, ctx context.Context, opts *options, _ []string) error {
 	}
 	eng := r.deps.Engine
 	if eng == nil {
-		if eng, err = engine.For("docker", r.log, r.deps.Cwd); err != nil {
+		if eng, err = engine.For("docker", r.log, r.deps.Cwd, r.deps.Groups); err != nil {
 			return err
 		}
 	}

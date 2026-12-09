@@ -62,20 +62,25 @@ feat/colony-ship
   0.1s  compose    terra              Removed
   0.1s  compose    network default    Removed
   0.1s  docker     compose down       orbit-feat-colony-ship  50ms
-  0.1s  docker     volume rm          orbit-feat-colony-ship_archive_data, orbit-feat-colony-ship_barnard_data, orbit-feat-colony-ship_gliese_data +8  50ms
-  0.1s  cargo      drop volumes       11 volumes
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_archive_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_barnard_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_gliese_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_hangar_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_launchpad_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_proxima_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_sirius_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_survey_north_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_survey_south_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_terra_data
-  0.1s  cargo      drop volumes       orbit-feat-colony-ship_trappist_data
-  0.1s  docker     network disconnect orbit-feat-colony-ship_bay ×7  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_archive_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_barnard_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_gliese_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_hangar_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_launchpad_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_proxima_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_sirius_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_survey_north_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_survey_south_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_terra_data  50ms
+  0.1s  docker     volume rm          orbit-feat-colony-ship_trappist_data  50ms
+  0.1s  cargo      drop volumes       drop 11 volumes of the dock
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-archive-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-cartographer-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-comms-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-customs-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-hangar-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-survey-north-1  50ms
+  0.1s  docker     network disconnect orbit-feat-colony-ship_bay orbit-survey-south-1  50ms
   0.1s  docker     network rm         orbit-feat-colony-ship_bay  50ms
   0.1s  network    remove             orbit-feat-colony-ship_bay
   0.1s  cargo      run after undock   skip: no after command

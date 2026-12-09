@@ -8,8 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/engine"
 	"github.com/emaiax/bay/internal/engine/enginetest"
+	"github.com/emaiax/bay/internal/worktree"
 )
 
 const shopConfig = `{"name": "shop", "services": {
@@ -462,5 +464,50 @@ func writeState(t *testing.T, main, body string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(main, ".git", "worktrees", "feat-x", "bay"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// On a terminal print-urls paints the branch bold, the dock, the host and each :port gray, and each URL cyan. Off one,
+// TestPrintURLs reads the same bytes as before.
+func TestURLLines(t *testing.T) {
+	ink := func(color, text string) string { return color + text + reset }
+	links := []bay.Link{{Service: "web", Target: 3000, URL: "http://feat-x.shop.localhost:13100"},
+		{Service: "web", Target: 3001, URL: "http://feat-x.shop.localhost:13101"}}
+	cases := []struct {
+		name, branch string
+		main         bool
+		ink          paint
+		want         []string
+	}{
+		{"color", "feat/x", false, ink, []string{
+			bold + "feat/x" + reset + gray + ", dock 1, feat-x.shop.localhost" + reset,
+			"",
+			"  web  " + gray + ":3000" + reset + "   " + cyan + "http://feat-x.shop.localhost:13100" + reset,
+			"       " + gray + ":3001" + reset + "   " + cyan + "http://feat-x.shop.localhost:13101" + reset,
+		}},
+		{"main in color", "develop", true, ink, []string{
+			bold + "develop" + reset + gray + " (main), dock 1, feat-x.shop.localhost" + reset,
+			"",
+			"  web  " + gray + ":3000" + reset + "   " + cyan + "http://feat-x.shop.localhost:13100" + reset,
+			"       " + gray + ":3001" + reset + "   " + cyan + "http://feat-x.shop.localhost:13101" + reset,
+		}},
+		{"plain", "develop", true, plain, []string{"develop (main), dock 1, feat-x.shop.localhost", "",
+			"  web  :3000   http://feat-x.shop.localhost:13100", "       :3001   http://feat-x.shop.localhost:13101"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := urlLines(tc.branch, tc.main, "dock 1", "feat-x.shop.localhost", links, tc.ink)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got\n%q\nwant\n%q", got, tc.want)
+			}
+		})
+	}
+}
+
+// On a terminal bay env paints each KEY cyan.
+func TestEnvLinesInColor(t *testing.T) {
+	ink := func(color, text string) string { return color + text + reset }
+	if got := EnvLines(worktree.Vars{{Name: "BAY_DOCK", Value: "1"}}, ink); got != cyan+"BAY_DOCK"+reset+"=1\n" {
+		t.Errorf("env %q", got)
 	}
 }

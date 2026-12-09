@@ -29,14 +29,11 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 		if err := ws.Engine.ComposeUpNoWait(ctx, project, st.Stack.Path(), st.Stack.DotenvNames()); err != nil {
 			return err
 		}
-		took := time.Since(started)
+		// The summary follows the output of Compose, and the reconnect of each dock follows it with its own lines.
+		st.Say(s, noWaitSummary(time.Since(started)))
 		reconnectDocks(ctx, st, s, project)
 		// Ctrl-C during the reconnect still exits 130.
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		st.Say(s, noWaitSummary(took))
-		return nil
+		return ctx.Err()
 	}
 	st.Say(s, "docker compose up -d --wait, this can take minutes")
 	started := time.Now()
@@ -44,13 +41,14 @@ func (s ContainersStart) Run(ctx context.Context, st *bay.State) error {
 		return err
 	}
 	took := time.Since(started)
-	reconnectDocks(ctx, st, s, project)
 	states, err := ws.Engine.ContainerStates(ctx, project)
 	if err != nil {
 		return err
 	}
 	st.Say(s, summary(states, took))
-	return nil
+	reconnectDocks(ctx, st, s, project)
+	// Ctrl-C during the reconnect still exits 130.
+	return ctx.Err()
 }
 
 func (s ContainersStart) DryRun(ctx context.Context, st *bay.State) error {

@@ -185,6 +185,7 @@ func (o Override) PortMap() []Move {
 			continue
 		}
 		for _, m := range Moves([]string{p.Published}, to[0]-from[0]) {
+			m.Host = p.host
 			if !slices.ContainsFunc(moves, func(n Move) bool { return n.From == m.From }) {
 				moves = append(moves, m)
 			}

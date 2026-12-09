@@ -11,8 +11,12 @@ import (
 	"github.com/emaiax/bay/internal/engine"
 )
 
-// gutter starts each line a tool printed inside a step, so it reads as part of the step.
-const gutter = "    │ "
+// gutter starts each line a tool printed inside a step, so it reads as part of the step. deep is the gutter of the
+// output of a Compose call, under the line of the call.
+const (
+	gutter = "    │ "
+	deep   = "      │ "
+)
 
 // exitedZero is the error of up --wait for a job that ended well.
 var exitedZero = regexp.MustCompile(`^container \S+ exited \(0\)$`)
@@ -24,14 +28,16 @@ var spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "
 type composeRun struct {
 	log     *Log
 	project string
-	mu      sync.Mutex
-	items   []*resource
-	start   time.Time
-	frame   int
-	// shown says the live line is on the screen, for the next line to take its place.
-	shown bool
-	stop  chan struct{}
-	ended chan struct{}
+	// call is the engine call that runs Compose, as docker compose up orbit, which heads its output once it ends.
+	call *call
+	mu   sync.Mutex
+	// messages are the lines of Compose that name no resource, kept for the tree to print under the call.
+	messages []engine.ComposeLine
+	items    []*resource
+	start    time.Time
+	frame    int
+	stop     chan struct{}
+	ended    chan struct{}
 }
 
 // resource is a container, volume, network or image of a Compose call, with its last state.
@@ -55,7 +61,9 @@ func (l *Log) Progress(project string) (func(engine.ComposeLine), func()) {
 		// The engine calls of the step so far came before Compose.
 		l.flush()
 	}
-	c := &composeRun{log: l, project: project, start: l.now()}
+	c := &composeRun{log: l, project: project, start: l.now(), call: l.calling}
+	// The line of the step waits: this call draws its own.
+	l.Pause()
 	if l.live {
 		c.stop, c.ended = make(chan struct{}), make(chan struct{})
 		go c.tick()
@@ -86,9 +94,17 @@ func (c *composeRun) event(e engine.ComposeLine) {
 	defer c.mu.Unlock()
 	l := c.log
 	if e.ID == "" {
-		c.clear()
+		if l.tree {
+			// A job that exited 0 ends its resource: up --wait left it waiting.
+			if name, ok := c.job(e.Message); ok {
+				r := c.items[slices.IndexFunc(c.items, func(r *resource) bool { return r.id == "Container "+name })]
+				r.status, r.text = "Done", "Exited"
+				return
+			}
+			c.messages = append(c.messages, e)
+			return
+		}
 		c.message(e)
-		c.draw()
 		return
 	}
 	now := l.now()
@@ -123,6 +139,7 @@ func (c *composeRun) message(e engine.ComposeLine) {
 		l.Info(l.columns("compose", "", e.Message))
 		return
 	}
+	g := c.gutter()
 	text := e.Message
 	switch e.Level {
 	case "warning", "warn":
@@ -136,7 +153,24 @@ func (c *composeRun) message(e engine.ComposeLine) {
 		}
 		text = l.paint(l.out, red, "! ", text)
 	}
-	l.tell(l.paint(l.out, gray, gutter, "") + text)
+	l.tell(l.paint(l.out, gray, g, "") + text)
+}
+
+// job gives the container of a message of a job that exited 0, when Compose named it before.
+func (c *composeRun) job(message string) (string, bool) {
+	if !exitedZero.MatchString(message) {
+		return "", false
+	}
+	name := strings.Fields(message)[1]
+	return name, slices.ContainsFunc(c.items, func(r *resource) bool { return r.id == "Container "+name })
+}
+
+// gutter is the gutter of the output of the call: deeper when the line of the call heads it.
+func (c *composeRun) gutter() string {
+	if c.call != nil {
+		return deep
+	}
+	return gutter
 }
 
 // done ends the call: the live line goes, and in the tree each resource prints with its last state and its time.
@@ -149,11 +183,22 @@ func (c *composeRun) done() {
 	defer c.mu.Unlock()
 	c.clear()
 	l := c.log
+	defer l.Resume()
 	if !l.tree {
 		return
 	}
-	if len(c.items) > 0 {
-		l.composed = l.open
+	g := c.gutter()
+	if c.call != nil {
+		// The line of the call heads its output, with its time: the engine reports the same call next, which it drops.
+		l.tell(l.paint(l.out, gray, "    ↳ "+c.call.tool+" "+c.call.kind+" "+c.call.subject+"  ", "") +
+			l.paint(l.out, timeColor(l.now().Sub(c.start)), duration(l.now().Sub(c.start)), ""))
+		l.headed = c.call
+	}
+	for _, e := range c.messages {
+		c.message(e)
+	}
+	if len(c.items) > 0 || len(c.messages) > 0 {
+		l.composed, l.composedGutter = l.open, g
 	}
 	width := 0
 	for _, r := range c.items {
@@ -169,12 +214,12 @@ func (c *composeRun) done() {
 		case "Working":
 			mark, color = "·", yellow
 		}
-		took := ""
+		spent := ""
 		if d := r.last.Sub(r.first); d >= 100*time.Millisecond {
-			took = "  " + duration(d)
+			spent = "  " + duration(d)
 		}
-		line := fmt.Sprintf("%-*s  ", width, r.name) + l.paint(l.out, color, r.state(), "") + l.paint(l.out, gray, took, "")
-		l.tell(l.paint(l.out, gray, gutter, "") + l.paint(l.out, color, mark, " ") + line)
+		line := fmt.Sprintf("%-*s  ", width, r.name) + l.paint(l.out, color, r.state(), "") + l.paint(l.out, gray, spent, "")
+		l.tell(l.paint(l.out, gray, g, "") + l.paint(l.out, color, mark, " ") + line)
 	}
 }
 
@@ -190,7 +235,7 @@ func (r *resource) state() string {
 // time since the call started.
 func (c *composeRun) draw() {
 	l := c.log
-	if !l.live || len(c.items) == 0 {
+	if !l.live || len(c.items) == 0 && len(c.messages) == 0 {
 		return
 	}
 	var running []string
@@ -202,28 +247,45 @@ func (c *composeRun) draw() {
 			done++
 		}
 	}
-	text := fmt.Sprintf("%d of %d done", done, len(c.items))
+	var parts []string
+	// The tree prints warnings and errors once the call ends: the last one shows now.
+	for _, e := range slices.Backward(c.messages) {
+		if (e.Level == "warning" || e.Level == "warn" || e.Level == "error") && !exitedZero.MatchString(e.Message) {
+			parts = append(parts, "! "+e.Message)
+			break
+		}
+	}
+	if len(c.items) > 0 {
+		parts = append(parts, fmt.Sprintf("%d of %d done", done, len(c.items)))
+	}
+	text := strings.Join(parts, ", ")
 	if len(running) > 0 {
 		text += ", " + strings.ToLower(c.items[slices.IndexFunc(c.items, func(r *resource) bool {
 			return r.status == "Working"
 		})].text) + ": " + fold(running)
 	}
 	text += "  " + duration(l.now().Sub(c.start))
-	_, width := l.size()
-	if runes := []rune(gutter + "⠋ " + text); len(runes) > width {
-		text = string([]rune(text)[:max(0, width-len([]rune(gutter))-3)]) + "…"
+	// The call that runs leads the line, as its line leads the output once it ends.
+	lead := gutter
+	if c.call != nil {
+		lead = "    "
+		text = "↳ " + c.call.tool + " " + c.call.kind + " " + c.call.subject + ": " + text
 	}
-	fmt.Fprint(l.out, "\r\x1b[K"+l.paint(l.out, gray, gutter, "")+ //nolint:errcheck // as println
+	_, width := l.size()
+	if runes := []rune(lead + "⠋ " + text); len(runes) > width {
+		text = string([]rune(text)[:max(0, width-len([]rune(lead))-3)]) + "…"
+	}
+	// The line of the step is paused: this one takes its place on the screen, which every line of the log clears.
+	l.lv.mu.Lock()
+	defer l.lv.mu.Unlock()
+	fmt.Fprint(l.out, "\r\x1b[K"+l.paint(l.out, gray, lead, "")+ //nolint:errcheck // as println
 		l.paint(l.out, yellow, spinner[c.frame%len(spinner)], " ")+l.paint(l.out, gray, text, ""))
-	c.shown = true
+	l.lv.shown = true
 }
 
 // clear takes the live line off the screen, for a line to print in its place.
 func (c *composeRun) clear() {
-	if c.shown {
-		fmt.Fprint(c.log.out, "\r\x1b[K") //nolint:errcheck // as println
-		c.shown = false
-	}
+	c.log.living(func(*liveLine) { c.log.clearLive() })
 }
 
 // name is a resource as a person reads it: the service of a container, without the project and the first replica,
@@ -238,4 +300,19 @@ func (c *composeRun) name(id string) string {
 		return name
 	}
 	return strings.ToLower(kind) + " " + strings.TrimPrefix(name, c.project+"_")
+}
+
+// fold is the resources the live line names: one, the one and ×N when they are all the same, or the first three and
+// how many more.
+func fold(subjects []string) string {
+	uniq := slices.Compact(slices.Clone(subjects))
+	switch {
+	case len(subjects) == 1:
+		return subjects[0]
+	case len(uniq) == 1:
+		return fmt.Sprintf("%s ×%d", uniq[0], len(subjects))
+	case len(subjects) <= 3:
+		return strings.Join(subjects, ", ")
+	}
+	return fmt.Sprintf("%s +%d", strings.Join(subjects[:3], ", "), len(subjects)-3)
 }

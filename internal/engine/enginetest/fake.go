@@ -146,7 +146,7 @@ func (f *Fake) ProjectContainers(_ context.Context, project string) ([]string, e
 
 func (f *Fake) Volumes(context.Context) ([]string, error) {
 	f.record("Volumes")
-	return f.VolumeList, nil
+	return f.VolumeList, f.Fail["Volumes"]
 }
 
 func (f *Fake) VolumeSizes(context.Context) (map[string]int64, error) {

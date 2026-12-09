@@ -22,32 +22,36 @@ $ bay reset feat/warp-drive --keep-volumes --yes
   0.1s  cargo      bring files        kept idp-users.yaml in the worktree
   0.1s  cargo      bring files        kept .tool-versions in the worktree
   0.1s  cargo      bring files        kept apps/sol/.tool-versions in the worktree
-  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/portal/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:21524)
+  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  worktree   write state        modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=skip archive_data=skip bundle=share db=share infra=share archive=share survey=share dashboards=skip
   0.1s  network    create             orbit-feat-warp-drive_bay already exists
-  0.1s  cargo      connect services   18 services already on orbit-feat-warp-drive_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay cartographer  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
+  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
 
 feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
 
@@ -111,20 +115,36 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  compose    launchpad          Removed
   0.1s  compose    network default    Removed
   0.1s  docker     compose down       orbit-feat-warp-drive  50ms
-  0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data, orbit-feat-warp-drive_barnard_data, orbit-feat-warp-drive_gliese_data +8  50ms
-  0.1s  cargo      drop volumes       11 volumes
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_archive_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_barnard_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_gliese_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_hangar_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_launchpad_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_proxima_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_sirius_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_north_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_south_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_terra_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_trappist_data
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay ×18  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_barnard_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_gliese_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_hangar_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_launchpad_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_proxima_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_sirius_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_survey_north_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_survey_south_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_terra_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_trappist_data  50ms
+  0.1s  cargo      drop volumes       drop 11 volumes of the dock
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-archive-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-cartographer-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-comms-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-customs-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-hangar-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-north-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-south-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-terra-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -135,41 +155,58 @@ $ bay reset feat/warp-drive --inherit bundle=copy --yes
   0.1s  cargo      bring files        kept idp-users.yaml in the worktree
   0.1s  cargo      bring files        kept .tool-versions in the worktree
   0.1s  cargo      bring files        kept apps/sol/.tool-versions in the worktree
-  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/portal/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604)
-  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:21524)
+  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×18  50ms
-  0.1s  cargo      connect services   connected 18 services to orbit-feat-warp-drive_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay cartographer  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  50ms
+  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
+  0.1s  cargo      copy volumes       2 copied from main, 11 fresh that compose up creates
   0.1s  docker     stop               4 containers  50ms
+  0.1s  cargo      copy volumes       stop 4 containers of main during the copy
   0.1s  docker     volume create      orbit-feat-warp-drive_sol_bundle  50ms
   0.1s  docker     volume copy        orbit_sol_bundle to orbit-feat-warp-drive_sol_bundle  50ms
-  0.1s  cargo      copy volumes       orbit_sol_bundle to orbit-feat-warp-drive_sol_bundle
+  0.1s  cargo      copy volumes       sol_bundle from main
   0.1s  docker     volume create      orbit-feat-warp-drive_relay_bundle  50ms
   0.1s  docker     volume copy        orbit_relay_bundle to orbit-feat-warp-drive_relay_bundle  50ms
-  0.1s  cargo      copy volumes       orbit_relay_bundle to orbit-feat-warp-drive_relay_bundle
+  0.1s  cargo      copy volumes       relay_bundle from main
   0.1s  docker     start              4 containers  50ms
+  0.1s  cargo      copy volumes       start 4 containers of main again
+  0.1s  cargo      copy volumes       archive_data, fresh
+  0.1s  cargo      copy volumes       barnard_data, fresh
+  0.1s  cargo      copy volumes       gliese_data, fresh
+  0.1s  cargo      copy volumes       hangar_data, fresh
+  0.1s  cargo      copy volumes       launchpad_data, fresh
+  0.1s  cargo      copy volumes       proxima_data, fresh
+  0.1s  cargo      copy volumes       sirius_data, fresh
+  0.1s  cargo      copy volumes       survey_north_data, fresh
+  0.1s  cargo      copy volumes       survey_south_data, fresh
+  0.1s  cargo      copy volumes       terra_data, fresh
+  0.1s  cargo      copy volumes       trappist_data, fresh
   0.1s  cargo      run after          skip: no after command
 
 feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
@@ -246,7 +283,7 @@ With `--keep-volumes`, `workflow.BaysResetKeepVolumes`:
 | 4  | `step.CargoCheckSharedVolumes`  | `Run`                          | Main has each volume in mode `share`, as `bay dock`                                                                                                                                                                                                                                                    | nothing                       |
 | 5  | `step.CargoCheckSharedServices` | `Run`                          | Each service in mode `share` runs in main or in the dock it comes from, or starts there. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it. | nothing                       |
 | 6  | `step.CargoBringFiles`          | `DryRun`                       | Brings a new item of `files`. A file the worktree has stays                                                                                                                                                                                                                                            | files of the worktree         |
-| 7  | `step.CargoRewriteFiles`        | `DryRun`                       | Each dotenv file again, with the ports of the services the worktree now runs                                                                                                                                                                                                                           | env files                     |
+| 7  | `step.CargoRewriteFiles`        | `DryRun`                       | Each dotenv file again, with the ports (and with `host: true`, the hosts) of the services the worktree now runs                                                                                                                                                                                        | env files                     |
 | 8  | `step.WorktreeWriteOverride`    | `DryRun`                       | The override for the new modes. Fails first on a port moved outside 1 to 65535                                                                                                                                                                                                                         | `docker-compose.override.yml` |
 | 9  | `step.WorktreeCheckOverride`    | `DryRun`, which checks nothing | A plain `docker compose config` reads the override                                                                                                                                                                                                                                                     | nothing                       |
 | 10 | `step.WorktreeWriteState`       | `DryRun`                       | The new modes into the state file. The branch, dock, offset and base stay                                                                                                                                                                                                                              | state file                    |

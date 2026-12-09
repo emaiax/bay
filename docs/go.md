@@ -159,7 +159,7 @@ func (s CargoDropVolumes) Run(ctx context.Context, st *bay.State) error {
 			return err
 		}
 	}
-	st.List(s, "volumes", st.DropVolumes, bay.Itself)
+	st.Say(s, "drop "+bay.Counted(len(st.DropVolumes), "volume")+" of the dock")
 	return nil
 }
 
@@ -171,7 +171,7 @@ func (CargoDropVolumes) DryRun(_ context.Context, st *bay.State) error {
 }
 ```
 
-- `Say` logs what the step did under its label, `[network create] <network>`. A step that acted on several items passes them to `List` as a slice, never joined into one string, with a func that builds its line: `List(s, "services", names, func(what string) string { return "connected " + what + " to " + network })` prints `connected terra to <network>` for one, and `connected 2 services to <network>` with a line per name for more, so the log decides the layout. `bay.Itself` is the func of a line that is only the items. A step with nothing to do logs `[<label>] skip: <reason>` in both modes.
+- `Say` logs what the step did under its label, `[network create] <network>`. A step whose engine calls name each item, as `network connect` names each service, logs only a summary with `Say`: the tree prints a line per call. Any other step that acted on several items passes them to `List` as a slice, never joined into one string, with a func that builds its line: `List(s, "services", names, func(what string) string { return "connected " + what + " to " + network })` prints `connected terra to <network>` for one, and `connected 2 services to <network>` with a line per name for more, so the log decides the layout. A step with nothing to do logs `[<label>] skip: <reason>` in both modes. A step with nothing to do because the config has none of it, such as a hook, calls `Idle` instead, which the tree shows only under `--verbose`. Wrap a count in `bay.Count` and the name of a resource in `bay.Name`: the tree paints them bold and cyan, and every other output prints them bare.
 - What both modes compute or check goes in an unexported function that `Run` and `DryRun` both call, such as the name check of `step.CargoCopyVolumes`. A check that runs only in `Run` lets `--dry-run` pass where the real run fails.
 - A check that reads what an earlier step wrote, like `step.WorktreeCheckOverride`, implements `DryRun` that returns nil: under `--dry-run` there is nothing to read.
 - The `DryRun` line names the same change `Run` makes. A plan line the real run does not match is a bug.

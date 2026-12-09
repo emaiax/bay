@@ -34,9 +34,8 @@ func disconnectMissing(ctx context.Context, st *bay.State, step interface{ Label
 				return err
 			}
 		}
-		st.List(step, "containers", containers, func(what string) string {
-			return "disconnected " + what + " from " + network + ", which no longer exists"
-		})
+		// Each container shows as its own line of network disconnect.
+		st.Say(step, "disconnect "+bay.Counted(len(containers), "container")+" from "+bay.Name(network)+", which no longer exists")
 	}
 	return nil
 }

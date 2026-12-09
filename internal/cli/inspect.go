@@ -23,6 +23,9 @@ func (r *runner) print(lines ...string) error {
 	return err
 }
 
+// ink paints what bay prints to out, on a terminal and without NO_COLOR, as the log does.
+func (r *runner) ink(color, text string) string { return r.log.paint(r.deps.Out, color, text, "") }
+
 func runEnv(r *runner, ctx context.Context, opts *options, args []string) error {
 	stack, err := r.stack(ctx, opts, args)
 	if err != nil {
@@ -33,9 +36,12 @@ func runEnv(r *runner, ctx context.Context, opts *options, args []string) error 
 		return err
 	}
 	shown := vars.Shown()
-	text := EnvLines(shown)
+	var text string
 	if opts.bools["export"] {
+		// The line of --export is for eval: never in color.
 		text = EnvExport(shown, worktree.Stale(shown, r.deps.Env)) + "\n"
+	} else {
+		text = EnvLines(shown, r.ink)
 	}
 	_, err = fmt.Fprint(r.deps.Out, text)
 	return err
@@ -51,7 +57,7 @@ func runPrintURLs(r *runner, ctx context.Context, opts *options, args []string) 
 
 // urls prints the URLs of stack as bay print-urls does, or a line that it publishes none.
 func (r *runner) urls(ctx context.Context, stack bay.Stack) error {
-	lines, err := URLs(ctx, stack)
+	lines, err := URLs(ctx, stack, r.ink)
 	if err != nil {
 		return err
 	}

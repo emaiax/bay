@@ -15,7 +15,24 @@ $ bay undock feat/star-map
   0.1s  compose                       Warning: No resource found to remove for project "orbit-feat-star-map".
   0.1s  docker     compose down       orbit-feat-star-map  50ms
   0.1s  cargo      drop volumes       skip: no volume
-  0.1s  docker     network disconnect orbit-feat-star-map_bay ×18  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-archive-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-barnard-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-barnard-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-cartographer-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-comms-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-customs-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-gliese-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-gliese-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-hangar-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-proxima-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-proxima-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-sirius-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-sirius-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-survey-north-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-survey-south-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-terra-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-trappist-1  50ms
+  0.1s  docker     network disconnect orbit-feat-star-map_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-star-map_bay  50ms
   0.1s  network    remove             orbit-feat-star-map_bay
   0.1s  cargo      run after undock   skip: no after command
@@ -81,20 +98,36 @@ $ bay undock feat/warp-drive --worktree
   0.1s  compose    launchpad          Removed
   0.1s  compose    network default    Removed
   0.1s  docker     compose down       orbit-feat-warp-drive  50ms
-  0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data, orbit-feat-warp-drive_barnard_data, orbit-feat-warp-drive_gliese_data +8  50ms
-  0.1s  cargo      drop volumes       11 volumes
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_archive_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_barnard_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_gliese_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_hangar_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_launchpad_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_proxima_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_sirius_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_north_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_survey_south_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_terra_data
-  0.1s  cargo      drop volumes       orbit-feat-warp-drive_trappist_data
-  0.1s  docker     network disconnect orbit-feat-warp-drive_bay ×18  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_archive_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_barnard_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_gliese_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_hangar_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_launchpad_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_proxima_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_sirius_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_survey_north_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_survey_south_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_terra_data  50ms
+  0.1s  docker     volume rm          orbit-feat-warp-drive_trappist_data  50ms
+  0.1s  cargo      drop volumes       drop 11 volumes of the dock
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-archive-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-barnard-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-cartographer-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-comms-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-customs-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-gliese-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-hangar-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-proxima-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-sirius-outpost-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-north-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-survey-south-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-terra-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-1  50ms
+  0.1s  docker     network disconnect orbit-feat-warp-drive_bay orbit-trappist-outpost-1  50ms
   0.1s  docker     network rm         orbit-feat-warp-drive_bay  50ms
   0.1s  network    remove             orbit-feat-warp-drive_bay
   0.1s  cargo      run after undock   skip: no after command

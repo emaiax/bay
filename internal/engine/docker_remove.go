@@ -17,7 +17,7 @@ var removed = regexp.MustCompile(`(?i)no such (object|container)`)
 
 func (d Docker) ComposeDown(ctx context.Context, project, dir string, unset []string) (err error) {
 	defer d.did("compose down", project)(&err)
-	return d.show(ctx, project, dir, unset, "down", "--remove-orphans")
+	return d.watched(ctx, project, dir, unset, "down", "--remove-orphans")
 }
 
 func (d Docker) RemoveProject(ctx context.Context, project string) error {
@@ -128,7 +128,8 @@ func (d Docker) MissingNetworks(ctx context.Context, project string) (map[string
 }
 
 func (d Docker) Disconnect(ctx context.Context, network, container string) error {
-	done := d.did("network disconnect", network)
+	done := d.did("network disconnect", network+" "+container)
+	defer d.ended()
 	_, stderr, err := d.capture(ctx, "", nil, "network", "disconnect", network, container)
 	switch {
 	case err != nil:
@@ -144,6 +145,7 @@ func (d Docker) Disconnect(ctx context.Context, network, container string) error
 
 func (d Docker) RemoveNetwork(ctx context.Context, network string) (bool, error) {
 	done := d.did("network rm", network)
+	defer d.ended()
 	_, stderr, err := d.capture(ctx, "", nil, "network", "rm", network)
 	switch {
 	case err != nil:

@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
@@ -20,37 +21,71 @@ type CargoRewriteFiles struct{}
 func (CargoRewriteFiles) Label() string { return "cargo rewrite files" }
 
 func (s CargoRewriteFiles) Run(ctx context.Context, st *bay.State) error {
-	return eachDotenv(ctx, st, func(name string, _ bay.Item, text string, mode fs.FileMode, swaps []string) error {
-		err := inWorktree(st, name, func(root *os.Root) error {
-			if err := root.MkdirAll(filepath.Dir(name), 0o777); err != nil {
-				return err
-			}
-			// A file that was in mode share is a link to the one of main: bay replaces the link, never writes through it.
-			if info, err := root.Lstat(name); err == nil && info.Mode()&fs.ModeSymlink != 0 {
-				if err := root.Remove(name); err != nil {
-					return err
-				}
-			}
-			if err := root.WriteFile(name, []byte(text), mode); err != nil {
-				return err
-			}
-			// The umask and a file the worktree had already would change the mode.
-			return root.Chmod(name, mode)
-		})
-		if err != nil {
+	return eachDotenv(ctx, st, func(name string, item bay.Item, text string, swaps []string) error {
+		file := filepath.Join(st.Stack.Path(), name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil {
 			return err
 		}
-		if len(swaps) > 0 {
-			name += " (" + strings.Join(swaps, ", ") + ")"
+		// A file that was in mode share is a link to the one of main: bay replaces the link, never writes through it.
+		if info, err := os.Lstat(file); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			if err := os.Remove(file); err != nil {
+				return err
+			}
 		}
-		st.Say(s, name)
+		if err := os.WriteFile(file, []byte(text), 0o666); err != nil {
+			return err
+		}
+		st.Say(s, rewritten(name, swaps, setVars(item))...)
 		return nil
 	})
 }
 
+// rewritten gives the lines of a file the step wrote: what it got, then each swap on a line of its own, under the file.
+func rewritten(name string, swaps []string, vars int) []string {
+	lines := []string{name + ": " + got(swaps, vars)}
+	for _, swap := range swaps {
+		lines = append(lines, "  "+swap)
+	}
+	return lines
+}
+
+// setVars counts the vars an item sets in its file: a name listed twice sets one var, with its last value.
+func setVars(item bay.Item) int {
+	var names []string
+	for _, v := range item.Vars {
+		if !slices.Contains(names, v.Name) {
+			names = append(names, v.Name)
+		}
+	}
+	return len(names)
+}
+
+// got says what a dotenv file gets: the bay block, the ports it moves and the vars it sets. One port is one port, even
+// when it shows as localhost:8080 and as 127.0.0.1:8080, or moves its host in a URL only.
+func got(swaps []string, vars int) string {
+	var ports []string
+	for _, swap := range swaps {
+		from, _, _ := strings.Cut(swap, " -> ")
+		if port := from[strings.LastIndexByte(from, ':')+1:]; !slices.Contains(ports, port) {
+			ports = append(ports, port)
+		}
+	}
+	parts := []string{"bay block"}
+	if len(ports) > 0 {
+		parts = append(parts, bay.Counted(len(ports), "port")+" moved")
+	}
+	if vars > 0 {
+		parts = append(parts, bay.Counted(vars, "var")+" set")
+	}
+	if len(parts) == 1 {
+		return "bay block only"
+	}
+	return strings.Join(parts, ", ")
+}
+
 func (CargoRewriteFiles) DryRun(ctx context.Context, st *bay.State) error {
-	return eachDotenv(ctx, st, func(name string, item bay.Item, _ string, _ fs.FileMode, swaps []string) error {
-		lines := []string{"would write " + name + ": the bay block"}
+	return eachDotenv(ctx, st, func(name string, item bay.Item, _ string, swaps []string) error {
+		lines := []string{"would write " + name + ": " + bay.Plain(got(swaps, setVars(item)))}
 		for _, swap := range swaps {
 			lines = append(lines, "  "+swap)
 		}
@@ -66,9 +101,9 @@ func (CargoRewriteFiles) DryRun(ctx context.Context, st *bay.State) error {
 	})
 }
 
-// eachDotenv gives each dotenv file with its item, its new text, the mode of the file it comes from and its port swaps.
-// A file git does not ignore stops bay, and the vars expand under --dry-run too, so the plan fails where the run would.
-func eachDotenv(ctx context.Context, st *bay.State, yield func(string, bay.Item, string, fs.FileMode, []string) error) error {
+// eachDotenv gives each dotenv file with its item, its new text and its port swaps. A file git does not ignore stops
+// bay, and the vars expand under --dry-run too, so the plan fails where the run would.
+func eachDotenv(ctx context.Context, st *bay.State, yield func(string, bay.Item, string, []string) error) error {
 	ws, stack := st.Workspace, st.Stack
 	var ports []cargo.Port
 	var shell cargo.Shell
@@ -114,15 +149,15 @@ func eachDotenv(ctx context.Context, st *bay.State, yield func(string, bay.Item,
 				if item.Paired(n) {
 					from = item.Sources[n]
 				}
-				text, mode, err := source(st, from)
+				text, err := source(st, from)
 				if err != nil {
 					return err
 				}
-				text, swaps, err := cargo.Render(text, from, ports, vars, block)
+				text, swaps, err := cargo.Render(text, from, hosted(ports, item.Host), vars, block)
 				if err != nil {
 					return err
 				}
-				if err := yield(file, item, text, mode, swaps); err != nil {
+				if err := yield(file, item, text, swaps); err != nil {
 					return err
 				}
 			}
@@ -145,7 +180,12 @@ func dotenvInputs(ctx context.Context, st *bay.State) ([]cargo.Port, cargo.Shell
 	}
 	var ports []cargo.Port
 	for _, m := range main.Moved(stack.Offset(), stack.OffServices(), sources).PortMap() {
-		ports = append(ports, cargo.Port{From: m.From, To: m.To})
+		// The host bay print-urls gives the port: the one of the worktree, or of the dock that shares the service.
+		host := m.Host
+		if host == "" {
+			host = stack.Host()
+		}
+		ports = append(ports, cargo.Port{From: m.From, To: m.To, Host: host})
 	}
 	// Compose reads the tree only once it exists, as for Vars.
 	info, err := os.Stat(stack.Tree)
@@ -159,6 +199,18 @@ func dotenvInputs(ctx context.Context, st *bay.State) ([]cargo.Port, cargo.Shell
 		block = append(block, cargo.Var{Name: v.Name, Value: v.Value})
 	}
 	return ports, cargo.Shell{Env: stack.VarsEnviron(vars), Dir: stack.Tree}, block, nil
+}
+
+// hosted gives ports that move the host of a URL only for an item with host: true.
+func hosted(ports []cargo.Port, host bool) []cargo.Port {
+	if host {
+		return ports
+	}
+	out := make([]cargo.Port, len(ports))
+	for i, p := range ports {
+		out[i] = cargo.Port{From: p.From, To: p.To}
+	}
+	return out
 }
 
 // ignored stops bay on a file that git could commit: bay never writes one.
@@ -180,19 +232,14 @@ func ignored(ctx context.Context, st *bay.State, name string) error {
 	return nil
 }
 
-// source gives the file the worktree has, the one of main, or nothing, with its mode, and stops on a directory. With
-// no file, the mode is 0600: a dotenv holds secrets.
-func source(st *bay.State, name string) (string, fs.FileMode, error) {
+// source gives the file the worktree has, the one of main, or nothing, and stops on a directory.
+func source(st *bay.State, name string) (string, error) {
 	path, err := cargo.Source(name, st.Stack.Tree, st.Workspace.Repo.Main)
 	if err != nil || path == "" {
-		return "", 0o600, err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", 0, err
+		return "", err
 	}
 	data, err := os.ReadFile(path)
-	return string(data), info.Mode().Perm(), err
+	return string(data), err
 }
 
 // pairTarget stops bay on a target it cannot write: a directory of the worktree, or a file that git could commit,

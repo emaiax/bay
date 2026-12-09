@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/emaiax/bay/internal/cli"
+	"github.com/emaiax/bay/internal/engine"
 	"golang.org/x/sys/unix"
 	"golang.org/x/term"
 )
@@ -28,12 +29,11 @@ var pseudo = regexp.MustCompile(`[0-9]{14}-[0-9a-f]{12}$`)
 func main() {
 	// Without this, Go kills bay on a write to a closed stdout before cli.Run picks the exit code.
 	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	// After the first Ctrl-C a second one kills bay, for a step that does not return on the cancel.
-	go func() {
-		<-ctx.Done()
-		stop()
-	}()
+	ctx, stop := context.WithCancel(context.Background())
+	groups := engine.NewGroups()
+	signals := make(chan os.Signal, 3)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	go escalate(signals, stop, groups, os.Exit)
 	// The real path, with symlinks resolved: os.Getwd gives $PWD, which may go through a symlink.
 	cwd, err := unix.Getwd()
 	if err != nil {
@@ -49,7 +49,8 @@ func main() {
 		env[k] = v
 	}
 	code := cli.Run(ctx, os.Args[1:], cli.Deps{
-		Cwd: cwd, Home: home, Env: env, In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
+		Groups: groups,
+		Cwd:    cwd, Home: home, Env: env, In: os.Stdin, Out: os.Stdout, Err: os.Stderr,
 		Width:    func() int { return width(env) },
 		Release:  release(),
 		Revision: commit(),
@@ -116,4 +117,27 @@ func termWidth(f *os.File) int {
 		return 0
 	}
 	return w
+}
+
+// escalate takes the signals of bay. The first Ctrl-C or SIGTERM cancels the steps, which interrupts the docker call that
+// runs: Compose stops gracefully. The second interrupts it again, which Compose reads as force, or ends bay when none
+// runs. The third kills the groups and ends bay. A closed terminal hangs up the groups and ends bay, as it would them.
+func escalate(signals <-chan os.Signal, stop func(), groups *engine.Groups, exit func(int)) {
+	n := 0
+	for sig := range signals {
+		n++
+		switch {
+		case sig == syscall.SIGHUP:
+			groups.Signal(syscall.SIGHUP)
+			exit(129)
+			return
+		case n == 1:
+			stop()
+		case n == 2 && groups.Signal(syscall.SIGINT):
+		default:
+			groups.Signal(syscall.SIGKILL)
+			exit(130)
+			return
+		}
+	}
 }

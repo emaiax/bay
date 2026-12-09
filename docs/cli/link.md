@@ -11,28 +11,28 @@ After `bay start feat/warp-drive`, with every service of main still on the netwo
 ```console
 $ bay link feat/warp-drive
   0.1s  network    create             orbit-feat-warp-drive_bay already exists
-  0.1s  cargo      connect services   18 services already on orbit-feat-warp-drive_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay cartographer  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
+  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
 ```
 
-Exit code: 0. Run it after a `docker compose up` in main, or in the dock an item shares from, recreates a service in mode `share`, such as `terra`: the line then reads `connected terra to orbit-feat-warp-drive_bay`.
+Exit code: 0. Run it after a `docker compose up` in main, or in the dock an item shares from, recreates a service in mode `share`, such as `terra`: the line `docker network connect orbit-feat-warp-drive_bay terra` then ends with its time in place of `already connected`.
 
 ## Entry
 
@@ -57,12 +57,12 @@ flowchart LR
 
 ## Steps in order
 
-| # | Step                            | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Writes             |
-| - | ------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| 1 | `step.NetworkCheckLinkable`     | `Run`    | Refuses main: `main has no service in mode share`, exit 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | nothing            |
-| 2 | `step.CargoCheckSharedServices` | `Run`    | Checks, before anything is made, that every service in mode `share` runs in main or in the dock the state file names as its source, or starts it. A source no longer docked, or no longer running the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it.                                                                  | nothing            |
-| 3 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay` if it is gone. With no service in mode `share`: `[network create] skip: isolated`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Docker network     |
-| 4 | `step.CargoConnectServices`     | `DryRun` | Checks every service runs in main, or in the dock the state file names as its source, before it connects any, through `providers` and `runningIn` of `internal/bay/step/main_services.go`, which offers to start those that are down. Then connects each container with the service name as alias. One line for the services it connected and one for those already on the network: `[cargo connect services] terra, proxima already on <network>`. With no service in mode `share`: `[cargo connect services] skip: isolated`. A service it starts first leaves each `_bay` network that no longer exists. | network membership |
+| # | Step                            | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Writes             |
+| - | ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| 1 | `step.NetworkCheckLinkable`     | `Run`    | Refuses main: `main has no service in mode share`, exit 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | nothing            |
+| 2 | `step.CargoCheckSharedServices` | `Run`    | Checks, before anything is made, that every service in mode `share` runs in main or in the dock the state file names as its source, or starts it. A source no longer docked, or no longer running the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it.                                                                                                                                                               | nothing            |
+| 3 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay` if it is gone. With no service in mode `share`: `[network create] skip: isolated`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Docker network     |
+| 4 | `step.CargoConnectServices`     | `DryRun` | Checks every service runs in main, or in the dock the state file names as its source, before it connects any, through `providers` and `runningIn` of `internal/bay/step/main_services.go`, which offers to start those that are down. Then connects each container with the service name as alias. A `docker network connect <network> <service>` line per service, ending with `already connected` for one on the network already, then one line per source of the services, such as `[cargo connect services] connect dock <network> to main`. With no service in mode `share`: `[cargo connect services] skip: isolated`. A service it starts first leaves each `_bay` network that no longer exists. | network membership |
 
 ## Types
 

@@ -73,13 +73,14 @@ A file that does not parse, or is not a map, stops at that one error.
 | `before`    | map of key to command | `{}`     | Command that runs when the item gets that mode, or on the event `dock` or `undock`. See `before` and `after` below                                                                                                             |
 | `after`     | map of key to command | `{}`     | Command that runs when the item gets that mode, or on the event `dock` or `undock`. See `before` and `after` below                                                                                                             |
 | `dotenv`    | boolean               | `false`  | Only in `files`, with `mode: copy` and no `ask`. See Dotenv files below                                                                                                                                                        |
+| `host`      | boolean               | `false`  | Only in `files`, with `dotenv: true`. Moves `localhost` to the host `bay print-urls` gives the port of each http or websocket URL, see Dotenv files below                                                                      |
 | `vars`      | map                   | `{}`     | Only in `files`, with `dotenv: true`. Variables `bay` adds or replaces, see Dotenv files below                                                                                                                                 |
 
 Rules:
 
 1. Never use `share` on a database volume: two servers on one data directory corrupt the database. Put the service in `services` with `mode: share` instead.
 2. A volume used only by `share` or `skip` services is skipped: `bay` does not ask or copy, and sets its mode to `skip` (discovered via `docker compose config`).
-3. For a volume in mode `copy`, `bay` stops main's containers that use it, copies it with `cp -a` in a `busybox:1.36` container, and restarts those containers even on failure. The new volume gets `com.docker.compose.project` and `com.docker.compose.volume` labels. A volume with a fixed `name:` shared by main and the worktree exits 1 before main stops. A volume main does not have is not copied: its line says `<main volume> not in main, <worktree volume> starts empty`, since `docker run` would create it empty in main.
+3. For a volume in mode `copy`, `bay` stops main's containers that use it, copies it with `cp -a` in a `busybox:1.36` container, and restarts those containers even on failure. The new volume gets `com.docker.compose.project` and `com.docker.compose.volume` labels. A volume with a fixed `name:` shared by main and the worktree exits 1 before main stops. A volume main does not have is not copied, since `docker run` would create it empty in main: it counts as fresh, with the line `<volume>, fresh: not in main`. The line of `cargo copy volumes` counts the volumes it copied and the fresh ones that `docker compose up` creates, as `6 copied from main, 5 fresh that compose up creates`, then names each one: `terra_data from main`, `hangar_data, fresh`. A fresh volume is one of the Compose config of the worktree that is not external, not in mode `share`, not copied and not in Docker already; a volume in mode `skip` counts, since Compose creates it even when every service that mounts it has scale 0. With neither kind, the step skips with `no volume`. `--dry-run` plans only the copies: the worktree it would read the config of does not exist yet.
 4. A file in mode `share` or `copy` that already exists in the worktree stays. A dotenv file is rewritten by `bay dock` and `bay reset`. A glob resolves in main, matches dotfiles, and excludes directories, `.git` and `.worktrees/`. A name or glob matching nothing in main is skipped with a log line.
 5. A `share` volume belongs to main; `bay undock` never removes it. `bay dock`, `bay run`, `bay reset` and `bay start` exit 1 before they change anything when main does not have it yet, with `volume <name> of main does not exist, so <id> cannot share it. Start main once (docker compose up in main), or give <id> the mode fresh`: the override marks it `external`, so Compose would fail only at the up, after `bay` made the worktree. A volume that a service in mode `share` mounts in main counts as there, since `bay` starts that service and its up makes the volume. The check runs before `bay` starts any `share` service in main.
 6. A service in mode `skip` gets `scale: 0` in the override like `share`, but creates no network to main and starts nothing in main. Worktree services that `depends_on` it still start. Use `ask: [skip, fresh]` or `--inherit <id>=fresh` to run it in one worktree.
@@ -160,6 +161,35 @@ For each file, `bay`:
 7. Replaces a symlink instead of writing through it to main.
 
 A var cannot start with `BAY_` or be `COMPOSE_PROJECT_NAME`. Plain `copy` files without `dotenv: true` keep main's ports unchanged.
+
+### Move the host of each URL
+
+Step 4 keeps `localhost`, but `bay print-urls` gives the worktree a host of its own. An app that compares where a request came from with its own URLs needs that host in them. `host: true` moves it too, in each URL whose port step 4 moves:
+
+```yaml
+cargo:
+  files:
+    dotenv:
+      name: apps/*/.env
+      mode: copy
+      dotenv: true
+      host: true
+```
+
+| In the file of main               | In the worktree                                          |
+| --------------------------------- | -------------------------------------------------------- |
+| `http://localhost:8080`           | `http://feat-smoke-host.orbit.localhost:19915`           |
+| `https://user@localhost:8080/api` | `https://user@feat-smoke-host.orbit.localhost:19915/api` |
+| `postgres://localhost:5432/db`    | `postgres://localhost:17267/db`                          |
+| `localhost:8080`                  | `localhost:19915`                                        |
+
+1. Only the literal `localhost` in a URL whose scheme is `http`, `https`, `ws` or `wss` moves: a database client outside a browser may not resolve `*.localhost`, and `localhost` reaches the same port. `127.0.0.1`, `0.0.0.0` and any other host stay, `<project>.localhost` of main included.
+2. An app server that calls one of these URLs itself, such as a server-side fetch of `API_URL`, must resolve `*.localhost` too, and not every resolver does. Put that one URL back on `localhost` in `vars`, which wins over this rewrite: `API_URL: http://localhost:$BAY_PORT_API_8080`.
+3. The host is the one `bay print-urls` prints for that port: `BAY_HOST` of the worktree, or of the dock a service is shared from. A port of a service shared from main does not move, so its URL keeps `localhost`.
+4. Main keeps its files: `bay` writes only the worktree.
+5. `bay reset` reads the dotenv file the worktree already has, whose ports moved at the dock, so turning `host` on or off later changes nothing there. Delete the file in the worktree, then run `bay reset`.
+6. The lines of the step and the `--dry-run` plan show the new host in each swap: `localhost:8080 -> feat-smoke-host.orbit.localhost:19915`. The step and the plan give each file a line of what it got, `<file>: bay block only` or `<file>: bay block, 2 ports moved, 5 vars set`, then each swap on a line under it; the plan adds a line that names the vars, `set LOG_LEVEL, ORBIT_URL`. A port counts once, even when it shows as `localhost:8080` and as `127.0.0.1:8080`. A swap the file makes several times shows once, in the order it first comes, as `localhost:3000 -> localhost:15913 ×5`.
+7. Off by default, so a config that does not set it gets the files it got before.
 
 ## `before` and `after`
 

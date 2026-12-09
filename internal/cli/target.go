@@ -26,7 +26,7 @@ func (r *runner) workspace(ctx context.Context, opts *options) (*bay.Workspace, 
 	r.log.Level = LogLevel(opts.bools["verbose"], opts.bools["debug"], opts.bools["quiet"], cfg.Verbosity)
 	eng := r.deps.Engine
 	if eng == nil {
-		if eng, err = engine.For(cfg.Engine, r.log, r.deps.Cwd); err != nil {
+		if eng, err = engine.For(cfg.Engine, r.log, r.deps.Cwd, r.deps.Groups); err != nil {
 			return nil, err
 		}
 	}

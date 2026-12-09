@@ -16,19 +16,41 @@ type Docker struct {
 	log Logger
 	// cwd is where a call that names no directory runs, the current directory of bay.
 	cwd string
+	// groups are the process groups of the calls that run, nil in a test that needs none.
+	groups *Groups
 }
 
 // NewDocker gives the Docker engine, which logs each command to log and runs in cwd when a call names no directory.
 func NewDocker(log Logger, cwd string) Docker { return Docker{log: log, cwd: cwd} }
 
+// Grouped gives d with each docker call in a process group of groups.
+func (d Docker) Grouped(groups *Groups) Docker {
+	d.groups = groups
+	return d
+}
+
 // did starts the clock of a call. Deferred with the error of the call, it tells the log, at info, what the call did
 // once it worked: its kind, its subject and its time.
 func (d Docker) did(kind, subject string) func(err *error) {
+	if d.log != nil {
+		d.log.Calling("docker", kind, subject)
+	}
 	started := time.Now()
 	return func(err *error) {
-		if *err == nil && d.log != nil {
+		switch {
+		case d.log == nil:
+		case *err == nil:
 			d.log.Engine("docker", kind, subject, time.Since(started))
+		default:
+			d.log.Ended()
 		}
+	}
+}
+
+// ended tells the log that a call ended without done, as one that found nothing to change. After done it does nothing.
+func (d Docker) ended() {
+	if d.log != nil {
+		d.log.Ended()
 	}
 }
 
@@ -78,7 +100,11 @@ func (d Docker) capture(ctx context.Context, dir string, vars []env, args ...str
 	}
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
-	err := cmd.Run()
+	forget, err := d.groups.start(ctx, cmd)
+	if err == nil {
+		err = cmd.Wait()
+	}
+	forget()
 	var exit *exec.ExitError
 	switch {
 	case err == nil:

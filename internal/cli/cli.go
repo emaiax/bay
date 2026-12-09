@@ -35,6 +35,8 @@ type Deps struct {
 	Revision string
 	// Engine replaces the engine the config names, for a test.
 	Engine engine.Engine
+	// Groups are the process groups of the docker calls, which main signals. Nil runs each call as any other.
+	Groups *engine.Groups
 	// Exec replaces bay with a command, for bay exec: syscall.Exec in dir unless a test sets it.
 	Exec func(path string, argv, env []string, dir string) error
 }
@@ -142,6 +144,10 @@ func (r *runner) execute(ctx context.Context, argv []string) (int, string) {
 	case errors.Is(err, syscall.EPIPE):
 		// The reader closed stdout, as head does: the output is cut short, so it fails, with nothing to say.
 		return 1, err.Error()
+	}
+	if r.log.held {
+		// The URLs failed after the steps ended: the time still ends the tree, before the error.
+		r.log.Close()
 	}
 	r.log.Error(err.Error())
 	code := ExitCode(err)

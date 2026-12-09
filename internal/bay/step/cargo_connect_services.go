@@ -2,7 +2,6 @@ package step
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
@@ -34,36 +33,29 @@ func (s CargoConnectServices) Run(ctx context.Context, st *bay.State) error {
 	if err != nil {
 		return err
 	}
-	var found []running
-	for _, p := range list {
+	found := make([][]running, len(list))
+	for i, p := range list {
 		r, err := runningIn(ctx, st, s, p)
 		if err != nil {
 			return err
 		}
-		found = append(found, r...)
+		found[i] = r
 	}
 	network := st.Stack.Network()
-	var news, already []string
-	for _, r := range found {
-		for _, container := range r.containers {
-			connected, err := st.Workspace.Engine.Connect(ctx, network, container, []string{r.service})
-			if err != nil {
-				return err
-			}
-			list := &already
-			if connected {
-				list = &news
-			}
-			if !slices.Contains(*list, r.service) {
-				*list = append(*list, r.service)
+	for i, p := range list {
+		connected := false
+		for _, r := range found[i] {
+			for _, container := range r.containers {
+				if _, err := st.Workspace.Engine.Connect(ctx, network, container, []string{r.service}); err != nil {
+					return err
+				}
+				connected = true
 			}
 		}
-	}
-	if len(news) > 0 {
-		st.List(s, "services", news, func(what string) string { return "connected " + what + " to " + network })
-	}
-	if len(already) > 0 {
-		st.List(s, "services", already, func(what string) string { return what + " already on " + network })
+		// A line per source, after its connects: each service has its own line of network connect, under this one.
+		if connected {
+			st.Say(s, "connect dock "+bay.Name(network)+" to "+p.name)
+		}
 	}
 	return nil
 }

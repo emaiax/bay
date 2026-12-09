@@ -22,7 +22,7 @@ To try it in an editor with the YAML language server, put this line at the top o
 | `cargo.volumes`  | Items with modes `share`, `copy` and `fresh`                                                                                 |
 | `cargo.services` | Items with modes `share`, `fresh` and `skip`                                                                                 |
 
-An item of `cargo.files`, `cargo.volumes` or `cargo.services` has `mode`, and optionally `name`, one string, or `names`, a list of items that change together, plus `ask`, `before` and `after`. With neither name nor names, the id is the name. `before` and `after` map each mode the item can get to its commands. A file may also have `dotenv: true`, with mode `copy` and no `ask`, and then `vars`. `mode` is what `--yes` takes, and must be in `ask` when `ask` is set. A `name` in `cargo.files` is a file or a glob, never a directory: `priv/localize/**/*`, not `priv/localize`.
+An item of `cargo.files`, `cargo.volumes` or `cargo.services` has `mode`, and optionally `name`, one string, or `names`, a list of items that change together, plus `ask`, `before` and `after`. With neither name nor names, the id is the name. `before` and `after` map each mode the item can get to its commands. A file may also have `dotenv: true`, with mode `copy` and no `ask`, and then `vars` and `host`. `mode` is what `--yes` takes, and must be in `ask` when `ask` is set. A `name` in `cargo.files` is a file or a glob, never a directory: `priv/localize/**/*`, not `priv/localize`.
 
 ## What only bay checks
 

@@ -37,7 +37,7 @@ func (l *lines) Error(m string)                        { *l = append(*l, "error:
 func (l *lines) Warn(m string)                         { *l = append(*l, "warn: "+m) }
 func (l *lines) Info(m string)                         { *l = append(*l, "info: "+m) }
 func (l *lines) Debug(string)                          {}
-func (l *lines) Step(label, m string)                  { *l = append(*l, "["+label+"] "+m) }
+func (l *lines) Step(label, m string)                  { *l = append(*l, "["+label+"] "+bay.Plain(m)) }
 func (l *lines) List(string, string, string, []string) {}
 func (l *lines) Close()                                {}
 func (l *lines) Plan(plan ...string)                   { *l = append(*l, plan...) }
@@ -104,13 +104,15 @@ func TestContainersStartWaitsUnlessNoWait(t *testing.T) {
 
 // Ctrl-C after the up stops the step with the error of the context, which exits 130, instead of a summary.
 func TestContainersStartNoWaitStopsOnCtrlC(t *testing.T) {
-	ctx, cancel := context.WithCancel(t.Context())
-	fake := &enginetest.Fake{}
-	ws := &bay.Workspace{Repo: gitRepo(t), Config: config.Config{Project: "shop"}, Engine: fake, Log: &lines{}}
-	st := &bay.State{Workspace: ws, Stack: bay.Stack{Workspace: ws, Checkout: worktree.Checkout{Branch: "feat/x", Dock: 1,
-		Path: t.TempDir()}}, NoWait: true}
-	cancel()
-	if err := (ContainersStart{}).Run(ctx, st); !errors.Is(err, context.Canceled) {
-		t.Errorf("err = %v", err)
+	for _, noWait := range []bool{true, false} {
+		ctx, cancel := context.WithCancel(t.Context())
+		fake := &enginetest.Fake{}
+		ws := &bay.Workspace{Repo: gitRepo(t), Config: config.Config{Project: "shop"}, Engine: fake, Log: &lines{}}
+		st := &bay.State{Workspace: ws, Stack: bay.Stack{Workspace: ws, Checkout: worktree.Checkout{Branch: "feat/x", Dock: 1,
+			Path: t.TempDir()}}, NoWait: noWait}
+		cancel()
+		if err := (ContainersStart{}).Run(ctx, st); !errors.Is(err, context.Canceled) {
+			t.Errorf("no wait %v: err = %v", noWait, err)
+		}
 	}
 }

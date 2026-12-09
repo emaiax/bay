@@ -45,7 +45,7 @@ func (r *runner) report(ctx context.Context, st *bay.State) error {
 	if st.DryRun {
 		return nil
 	}
-	r.log.Close()
+	r.log.Hold()
 	if err := r.urls(ctx, st.Stack); err != nil {
 		return err
 	}

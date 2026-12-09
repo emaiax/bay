@@ -27,7 +27,7 @@ func TestRenderMatchesTheGoldens(t *testing.T) {
 	if err := json.Unmarshal(data, &g); err != nil {
 		t.Fatal(err)
 	}
-	ports := []Port{{"13000", "13030"}, {"5432", "5462"}, {"8000", "8030"}}
+	ports := []Port{{"13000", "13030", ""}, {"5432", "5462", ""}, {"8000", "8030", ""}}
 	vars := []Var{{"LOG_LEVEL", "debug"}, {"NEW_ONE", "x y"}}
 	block := []Var{{"COMPOSE_PROJECT_NAME", "shop-x"}, {"BAY_HOST", "x.shop.localhost"}, {"BAY_PORT_WEB_3000", "13030"}}
 	for name, source := range g.Cases {
@@ -184,5 +184,43 @@ func TestShellStatusOfASignal(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	if err := s.Run(t.Context(), "x", []string{"true"}); err == nil || err.Error() != "bash not found in PATH" {
 		t.Errorf("Run without bash = %v", err)
+	}
+}
+
+// A port with a host moves localhost to that host in an http or websocket URL only: any other URL, a bare host:port
+// and any other host keep theirs.
+func TestRenderMovesTheHostOfAWebURL(t *testing.T) {
+	ports := []Port{{"8080", "19915", "x.orbit.localhost"}, {"5432", "15462", "x.orbit.localhost"}, {"9000", "19000", ""}}
+	cases := []struct{ in, out, swap string }{
+		{"A=http://localhost:8080/login", "A=http://x.orbit.localhost:19915/login", "localhost:8080 -> x.orbit.localhost:19915"},
+		{"A=HTTPS://u:p@localhost:8080", "A=HTTPS://u:p@x.orbit.localhost:19915", "localhost:8080 -> x.orbit.localhost:19915"},
+		{"A=ws://localhost:8080", "A=ws://x.orbit.localhost:19915", "localhost:8080 -> x.orbit.localhost:19915"},
+		{"A=postgres://localhost:5432/db", "A=postgres://localhost:15462/db", "localhost:5432 -> localhost:15462"},
+		{"A=localhost:8080", "A=localhost:19915", "localhost:8080 -> localhost:19915"},
+		{"A=http://127.0.0.1:8080", "A=http://127.0.0.1:19915", "127.0.0.1:8080 -> 127.0.0.1:19915"},
+		{"A=http://localhost:9000", "A=http://localhost:19000", "localhost:9000 -> localhost:19000"},
+		{"A=http://localhost:7000", "A=http://localhost:7000", ""},
+		{"A=http://a.example?n=me@localhost:8080", "A=http://a.example?n=me@localhost:19915", "localhost:8080 -> localhost:19915"},
+	}
+	for _, tc := range cases {
+		text, swaps, err := Render(tc.in+"\n", ".env", ports, nil, nil)
+		var want []string
+		if tc.swap != "" {
+			want = []string{tc.swap}
+		}
+		if err != nil || text != tc.out+"\n# bay:begin\n# bay:end\n" || !slices.Equal(swaps, want) {
+			t.Errorf("Render(%q) = %q, %q, %v", tc.in, text, swaps, err)
+		}
+	}
+}
+
+// A swap a file makes several times is listed once, in the order it first came, with how many times it came.
+func TestRenderListsEachSwapOnce(t *testing.T) {
+	ports := []Port{{"3000", "15913", ""}, {"4000", "15914", ""}}
+	in := "A=localhost:3000\nB=localhost:4000\nC=localhost:3000/x\nD=localhost:3000\n"
+	_, swaps, err := Render(in, ".env", ports, nil, nil)
+	want := []string{"localhost:3000 -> localhost:15913 ×3", "localhost:4000 -> localhost:15914"}
+	if err != nil || !slices.Equal(swaps, want) {
+		t.Errorf("swaps = %q, %v, want %q", swaps, err, want)
 	}
 }

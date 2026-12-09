@@ -3,6 +3,7 @@ package cargo
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -19,10 +20,13 @@ var (
 	// hostPort is a host port of main, written as a host:port that the host reaches: localhost, a loopback, or a
 	// *.localhost.
 	hostPort = regexp.MustCompile(`\b(localhost|127\.0\.0\.1|0\.0\.0\.0|[a-z0-9.-]+\.localhost):(\d+)\b`)
+	// webURL is the start of an http or websocket URL up to its host, with any user, at the end of a line.
+	webURL = regexp.MustCompile(`(?i)\b(?:https?|wss?)://(?:[^\s/?#@]*@)?$`)
 )
 
-// Port is a port of main and the port of the worktree that replaces it.
-type Port struct{ From, To string }
+// Port is a port of main and the port of the worktree that replaces it. A Host other than "" also replaces localhost
+// in an http or websocket URL on that port.
+type Port struct{ From, To, Host string }
 
 // LineError is a line of a dotenv file that is not KEY=value: bay would edit a file it cannot read.
 type LineError struct{ Message string }
@@ -126,20 +130,37 @@ func withoutBlock(text string) string {
 	return strings.Join(all[:first], "") + strings.Join(all[last+1:], "")
 }
 
+// rewrite moves each host:port of ports in text, and gives each swap once, in the order it first came, with ×N when it
+// came N times.
 func rewrite(text string, ports []Port) (string, []string) {
 	var swaps []string
-	out := hostPort.ReplaceAllStringFunc(text, func(match string) string {
-		m := hostPort.FindStringSubmatch(match)
-		host, port := m[1], m[2]
-		for _, p := range ports {
-			if p.From == port {
-				swaps = append(swaps, fmt.Sprintf("%s:%s -> %s:%s", host, port, host, p.To))
-				return host + ":" + p.To
-			}
+	times := map[string]int{}
+	var out strings.Builder
+	last := 0
+	for _, m := range hostPort.FindAllStringSubmatchIndex(text, -1) {
+		host, port := text[m[2]:m[3]], text[m[4]:m[5]]
+		i := slices.IndexFunc(ports, func(p Port) bool { return p.From == port })
+		if i < 0 {
+			continue
 		}
-		return match
-	})
-	return out, swaps
+		to := host
+		line := text[strings.LastIndexByte(text[:m[0]], '\n')+1 : m[0]]
+		if p := ports[i]; p.Host != "" && host == "localhost" && webURL.MatchString(line) {
+			to = p.Host
+		}
+		swap := fmt.Sprintf("%s:%s -> %s:%s", host, port, to, ports[i].To)
+		if times[swap]++; times[swap] == 1 {
+			swaps = append(swaps, swap)
+		}
+		out.WriteString(text[last:m[0]] + to + ":" + ports[i].To)
+		last = m[1]
+	}
+	for i, swap := range swaps {
+		if n := times[swap]; n > 1 {
+			swaps[i] = fmt.Sprintf("%s ×%d", swap, n)
+		}
+	}
+	return out.String() + text[last:], swaps
 }
 
 // set replaces the first line that sets name, or appends one.

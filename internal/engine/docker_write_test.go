@@ -8,7 +8,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -29,6 +31,9 @@ type shown struct{ w io.Writer }
 
 func (shown) Debug(string)                                 {}
 func (shown) Engine(string, string, string, time.Duration) {}
+func (shown) Unchanged(string, string, string, string)     {}
+func (shown) Calling(string, string, string)               {}
+func (shown) Ended()                                       {}
 func (s shown) Progress(string) (func(ComposeLine), func()) {
 	if s.w == nil {
 		return nil, func() {}
@@ -170,7 +175,7 @@ func TestComposeShownIsInterrupted(t *testing.T) {
 	bin := fakeDocker(t, "trap 'echo interrupted; exit 130' INT\necho ready\nwhile :; do sleep 0.1; done\n")
 	ctx, cancel := context.WithCancel(t.Context())
 	out := &cancelOn{line: "ready", cancel: cancel}
-	err := NewDocker(shown{w: out}, bin).ComposeStop(ctx, "p", bin, nil)
+	err := NewDocker(shown{w: out}, bin).Grouped(NewGroups()).ComposeStop(ctx, "p", bin, nil)
 	if !errors.Is(err, context.Canceled) || out.String() != "ready\ninterrupted\n" {
 		t.Errorf("err = %v, output %q", err, out.String())
 	}
@@ -222,6 +227,91 @@ func TestComposeUpWaitsOrNot(t *testing.T) {
 			var out bytes.Buffer
 			if err := tc.call(NewDocker(shown{w: &out}, bin), bin); err != nil || out.String() != tc.want {
 				t.Errorf("err = %v, docker got %q, want %q", err, out.String(), tc.want)
+			}
+		})
+	}
+}
+
+// counted is a log that counts the blocks of Compose output it opens, and keeps each event.
+type counted struct {
+	shown
+	blocks int
+	events []string
+}
+
+func (c *counted) Progress(string) (func(ComposeLine), func()) {
+	c.blocks++
+	return func(e ComposeLine) { c.events = append(c.events, e.String()) }, func() {}
+}
+
+// An up that goes on past a job that exited 0 runs Compose twice, in one block of output: a resource the first up left
+// waiting and the second one made healthy is one resource.
+func TestComposeUpPastAJobIsOneBlock(t *testing.T) {
+	bin := fakeDocker(t, `case "$*" in
+*"--no-deps"*) echo '{"id":"Container p-bridge-1","status":"Done","text":"Healthy"}' >&2 ;;
+*"up -d --wait"*) echo '{"id":"Container p-bridge-1","status":"Working","text":"Waiting"}' >&2
+  echo '{"error":true,"message":"container p-probe-1 exited (0)"}' >&2; exit 1 ;;
+"ps -a "*) printf 'bridge\trunning\tUp 1s\tb1\nprobe\texited\tExited (0) 1s ago\tp1\n' ;;
+"inspect "*) echo false ;;
+esac`)
+	log := &counted{}
+	if err := NewDocker(log, bin).ComposeUp(t.Context(), "p", bin, nil); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Container p-bridge-1 Waiting", "container p-probe-1 exited (0)", "Container p-bridge-1 Healthy"}
+	if log.blocks != 1 || !slices.Equal(log.events, want) {
+		t.Errorf("blocks = %d, events = %q, want 1 and %q", log.blocks, log.events, want)
+	}
+}
+
+// A cancel interrupts the whole group of a Compose call once, the docker CLI and the plugin it runs, with its output
+// shown or under --quiet. A second signal of the groups, the second Ctrl-C, interrupts it once more: Compose reads it as
+// force. Once the call ended, the groups have nothing left to signal.
+func TestComposeIsInterruptedAsAGroup(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		log  shown
+	}{{"shown", shown{w: io.Discard}}, {"quiet", shown{}}} {
+		t.Run(tc.name, func(t *testing.T) {
+			log := filepath.Join(t.TempDir(), "log")
+			t.Setenv("INT_LOG", log)
+			// The plugin in perl: a background job of sh starts with SIGINT ignored, and a trap of sh cannot take it back.
+			bin := fakeDocker(t, `perl -e 'my $n = 0; $SIG{INT} = sub { open(my $f, ">>", $ENV{INT_LOG}); print $f "plugin\n";
+close $f; exit 0 if ++$n >= 2 }; open(my $r, ">", "$ENV{INT_LOG}.ready"); close $r; sleep 1 while 1' &
+plugin=$!
+trap 'echo cli >> "$INT_LOG"' INT
+while kill -0 $plugin 2>/dev/null; do wait $plugin; done
+exit 130
+`)
+			groups := NewGroups()
+			ctx, cancel := context.WithCancel(t.Context())
+			ended := make(chan error, 1)
+			go func() { ended <- NewDocker(tc.log, bin).Grouped(groups).ComposeStop(ctx, "p", bin, nil) }()
+			lines := func() []string {
+				data, _ := os.ReadFile(log)
+				return strings.Fields(string(data))
+			}
+			waitFor := func(done func() bool) {
+				for deadline := time.Now().Add(5 * time.Second); !done() && time.Now().Before(deadline); {
+					time.Sleep(20 * time.Millisecond)
+				}
+			}
+			waitFor(func() bool { _, err := os.Stat(log + ".ready"); return err == nil })
+			cancel()
+			waitFor(func() bool { return len(lines()) >= 2 })
+			if !groups.Signal(syscall.SIGINT) {
+				t.Error("the groups saw no call that runs")
+			}
+			if err := <-ended; !errors.Is(err, context.Canceled) {
+				t.Errorf("err = %v", err)
+			}
+			got := lines()
+			slices.Sort(got)
+			if want := []string{"cli", "cli", "plugin", "plugin"}; !slices.Equal(got, want) {
+				t.Errorf("interrupts = %q, want %q", got, want)
+			}
+			if groups.Signal(syscall.SIGINT) {
+				t.Error("the groups still see the call once it ended")
 			}
 		})
 	}

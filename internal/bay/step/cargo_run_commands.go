@@ -114,7 +114,7 @@ func skipped(st *bay.State, step interface{ Label() string }, found []hook, afte
 	case st.SkipHooks:
 		st.Skip(step, "--skip-hooks")
 	case len(found) == 0:
-		st.Skip(step, "no "+kind(after)+" command")
+		st.Idle(step, "no "+kind(after)+" command")
 	default:
 		return false
 	}

@@ -107,7 +107,7 @@ func TestMoved(t *testing.T) {
 	if got := o.TCPPorts(); !slices.Equal(got, tcp) {
 		t.Errorf("tcp ports = %v", got)
 	}
-	moves := []Move{{"13000", "13030"}, {"5353", "5383"}, {"8000", "8030"}, {"8001", "8031"}, {"8002", "8032"}}
+	moves := []Move{{"13000", "13030", ""}, {"5353", "5383", ""}, {"8000", "8030", ""}, {"8001", "8031", ""}, {"8002", "8032", ""}}
 	if got := o.PortMap(); !slices.Equal(got, moves) {
 		t.Errorf("port map = %v", got)
 	}
@@ -134,7 +134,7 @@ func TestMovedReachesASourceDock(t *testing.T) {
 	if got := o.TCPPorts(); !slices.Equal(got, tcp) {
 		t.Errorf("tcp ports = %v, want %v", got, tcp)
 	}
-	if got, want := o.PortMap(), []Move{{"13000", "13030"}, {"15432", "15452"}}; !slices.Equal(got, want) {
+	if got, want := o.PortMap(), []Move{{"13000", "13030", ""}, {"15432", "15452", "feat-api.shop.localhost"}}; !slices.Equal(got, want) {
 		t.Errorf("port map = %v, want %v", got, want)
 	}
 }
@@ -148,7 +148,7 @@ func TestMovedMatchesTheSourcePortsInOrder(t *testing.T) {
 		"db":  {Ports: []Port{{Target: 5432, Published: "15452", Protocol: "tcp"}, {Target: 5432, Published: "15453", Protocol: "tcp"}}},
 		"web": {Ports: []Port{{Target: 80, Published: "9000", Protocol: "tcp"}}},
 	})
-	if got, want := o.PortMap(), []Move{{"5432", "15452"}, {"5433", "15453"}}; !slices.Equal(got, want) {
+	if got, want := o.PortMap(), []Move{{"5432", "15452", ""}, {"5433", "15453", ""}}; !slices.Equal(got, want) {
 		t.Errorf("port map = %v, want %v", got, want)
 	}
 }
@@ -204,7 +204,7 @@ func TestPorts(t *testing.T) {
 	if got := Numbers("8000-8002"); !slices.Equal(got, []int{8000, 8001, 8002}) {
 		t.Errorf("Numbers = %v", got)
 	}
-	if got := Moves([]string{"x", "80", "80"}, 1); !slices.Equal(got, []Move{{"80", "81"}}) {
+	if got := Moves([]string{"x", "80", "80"}, 1); !slices.Equal(got, []Move{{"80", "81", ""}}) {
 		t.Errorf("Moves = %v", got)
 	}
 }

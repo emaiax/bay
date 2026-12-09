@@ -1,0 +1,2 @@
+error
+<path>: cargo.volumes[db]: host is only for files with dotenv: true
