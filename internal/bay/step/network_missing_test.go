@@ -28,7 +28,8 @@ func TestDisconnectMissing(t *testing.T) {
 		{"none", nil, false, nil, []string{"MissingNetworks shop"}, nil, ""},
 		{"gone", gone, false, nil, []string{"MissingNetworks shop", "Disconnect shop-feat-x_bay shop-db-1",
 			"Disconnect shop-feat-y_bay shop-db-1", "Disconnect shop-feat-y_bay shop-s3-1"},
-			[]string{"[containers start] disconnected shop-db-1 from shop-feat-x_bay, which no longer exists"}, ""},
+			[]string{"[containers start] disconnect 1 container from shop-feat-x_bay, which no longer exists",
+				"[containers start] disconnect 2 containers from shop-feat-y_bay, which no longer exists"}, ""},
 		{"dry run", gone, true, nil, []string{"MissingNetworks shop"}, []string{
 			"would disconnect shop-db-1 from shop-feat-x_bay, which no longer exists",
 			"would disconnect shop-db-1 from shop-feat-y_bay, which no longer exists",

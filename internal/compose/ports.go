@@ -41,8 +41,9 @@ func Numbers(published string) []int {
 
 var portOrRange = regexp.MustCompile(`^\d+(-\d+)?$`)
 
-// Move is one port of main and the port offset away, as strings.
-type Move struct{ From, To string }
+// Move is one port of main and the port offset away, as strings. Host is the host of a source dock that publishes To,
+// and "" for the worktree.
+type Move struct{ From, To, Host string }
 
 // Moves gives each port of each published value and the port offset away, in order, each once. A range gives each of
 // its ports. A value that is not a number or a range has no move.
@@ -56,7 +57,7 @@ func Moves(published []string, offset int) []Move {
 		for _, n := range Numbers(p) {
 			if !seen[n] {
 				seen[n] = true
-				moves = append(moves, Move{strconv.Itoa(n), strconv.Itoa(n + offset)})
+				moves = append(moves, Move{From: strconv.Itoa(n), To: strconv.Itoa(n + offset)})
 			}
 		}
 	}

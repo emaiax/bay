@@ -1,0 +1,2 @@
+error
+<path>: cargo.files[.env]: host is only for files with dotenv: true

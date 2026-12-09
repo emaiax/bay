@@ -1,12 +1,14 @@
 package engine
 
 import (
+	"context"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // docker network inspect leaves out stopped containers, so the list comes from docker ps -a, which keeps them.
@@ -82,5 +84,39 @@ exit 0`)
 	calls, err := os.ReadFile(log)
 	if err != nil || !strings.Contains(string(calls), "network disconnect shop-feat-x_bay shop-db-1") {
 		t.Errorf("calls = %s, %v", calls, err)
+	}
+}
+
+// calls records what the engine logs of each call that changes state, or that found nothing to change.
+type calls struct {
+	shown
+	lines []string
+}
+
+func (c *calls) Engine(_, kind, subject string, _ time.Duration) {
+	c.lines = append(c.lines, kind+" "+subject)
+}
+func (c *calls) Unchanged(_, kind, subject, why string) {
+	c.lines = append(c.lines, kind+" "+subject+": "+why)
+}
+
+// network connect names the service it connects, and a container on the network already logs why it changed
+// nothing, unless the ctx is quiet.
+func TestConnectLogsTheService(t *testing.T) {
+	fakeDocker(t, `[ "$4" = web ] && exit 0
+echo 'endpoint with name shop-db-1 already exists in network shop-feat-x_bay' >&2; exit 1`)
+	log := &calls{}
+	d := NewDocker(log, t.TempDir())
+	for _, ctx := range []context.Context{t.Context(), Quietly(t.Context())} {
+		for _, service := range []string{"web", "db"} {
+			if _, err := d.Connect(ctx, "shop-feat-x_bay", "shop-"+service+"-1", []string{service}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	want := []string{"network connect shop-feat-x_bay web", "network connect shop-feat-x_bay db: already connected",
+		"network connect shop-feat-x_bay web"}
+	if !slices.Equal(log.lines, want) {
+		t.Errorf("logged %q, want %q", log.lines, want)
 	}
 }

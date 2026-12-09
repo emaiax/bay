@@ -17,42 +17,55 @@ $ bay run feat/colony-ship --inherits db=fresh,db_data=copy --yes
   0.1s  cargo      bring files        kept idp-users.yaml in the worktree
   0.1s  cargo      bring files        linked .tool-versions from develop
   0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:18406)
-  0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:17406)
-  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:22486, localhost:18081 -> localhost:22487, localhost:15432 -> localhost:19838)
-  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:17406)
+  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:14000 -> localhost:18406
+  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:17406
+  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 3 ports moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:22486
+  0.1s  cargo      rewrite files        localhost:18081 -> localhost:22487
+  0.1s  cargo      rewrite files        localhost:15432 -> localhost:19838
+  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:17406
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-colony-ship_bay  50ms
   0.1s  network    create             orbit-feat-colony-ship_bay
-  0.1s  docker     network connect    orbit-feat-colony-ship_bay ×7  50ms
-  0.1s  cargo      connect services   connected 7 services to orbit-feat-colony-ship_bay
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay customs  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay comms  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay hangar  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay cartographer  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay archive  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay survey-north  50ms
+  0.1s  docker     network connect    orbit-feat-colony-ship_bay survey-south  50ms
+  0.1s  cargo      connect services   connect dock orbit-feat-colony-ship_bay to main
+  0.1s  cargo      copy volumes       6 copied from main, 5 fresh that compose up creates
   0.1s  docker     stop               6 containers  50ms
+  0.1s  cargo      copy volumes       stop 6 containers of main during the copy
   0.1s  docker     volume create      orbit-feat-colony-ship_terra_data  50ms
   0.1s  docker     volume copy        orbit_terra_data to orbit-feat-colony-ship_terra_data  50ms
-  0.1s  cargo      copy volumes       orbit_terra_data to orbit-feat-colony-ship_terra_data
+  0.1s  cargo      copy volumes       terra_data from main
   0.1s  docker     volume create      orbit-feat-colony-ship_proxima_data  50ms
   0.1s  docker     volume copy        orbit_proxima_data to orbit-feat-colony-ship_proxima_data  50ms
-  0.1s  cargo      copy volumes       orbit_proxima_data to orbit-feat-colony-ship_proxima_data
+  0.1s  cargo      copy volumes       proxima_data from main
   0.1s  docker     volume create      orbit-feat-colony-ship_barnard_data  50ms
   0.1s  docker     volume copy        orbit_barnard_data to orbit-feat-colony-ship_barnard_data  50ms
-  0.1s  cargo      copy volumes       orbit_barnard_data to orbit-feat-colony-ship_barnard_data
+  0.1s  cargo      copy volumes       barnard_data from main
   0.1s  docker     volume create      orbit-feat-colony-ship_sirius_data  50ms
   0.1s  docker     volume copy        orbit_sirius_data to orbit-feat-colony-ship_sirius_data  50ms
-  0.1s  cargo      copy volumes       orbit_sirius_data to orbit-feat-colony-ship_sirius_data
+  0.1s  cargo      copy volumes       sirius_data from main
   0.1s  docker     volume create      orbit-feat-colony-ship_gliese_data  50ms
   0.1s  docker     volume copy        orbit_gliese_data to orbit-feat-colony-ship_gliese_data  50ms
-  0.1s  cargo      copy volumes       orbit_gliese_data to orbit-feat-colony-ship_gliese_data
+  0.1s  cargo      copy volumes       gliese_data from main
   0.1s  docker     volume create      orbit-feat-colony-ship_trappist_data  50ms
   0.1s  docker     volume copy        orbit_trappist_data to orbit-feat-colony-ship_trappist_data  50ms
-  0.1s  cargo      copy volumes       orbit_trappist_data to orbit-feat-colony-ship_trappist_data
+  0.1s  cargo      copy volumes       trappist_data from main
   0.1s  docker     start              6 containers  50ms
+  0.1s  cargo      copy volumes       start 6 containers of main again
+  0.1s  cargo      copy volumes       archive_data, fresh
+  0.1s  cargo      copy volumes       hangar_data, fresh
+  0.1s  cargo      copy volumes       launchpad_data, fresh
+  0.1s  cargo      copy volumes       survey_north_data, fresh
+  0.1s  cargo      copy volumes       survey_south_data, fresh
   0.1s  cargo      run after          db_data.after:copy
   0.1s  cargo      run after          $ sh db/uplink.sh
   0.1s  cargo      run after           Network orbit-feat-colony-ship_default Creating
@@ -303,9 +316,9 @@ flowchart LR
 
 Steps 1 to 20 are those of `bay dock`, in `dock.md`. Then:
 
-| #  | Step                   | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                       | Writes     |
-| -- | ---------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 21 | `step.ContainersStart` | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`. First takes its containers off each `_bay` network that no longer exists. After the up, puts its running containers back on the network of each other dock that shares them, with `reconnected <service> to <network>`. | containers |
+| #  | Step                   | Dry run  | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Writes     |
+| -- | ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 21 | `step.ContainersStart` | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`. First takes its containers off each `_bay` network that no longer exists. After the up, puts its running containers back on the network of each other dock that shares them, with `reconnect dock <network> to <source>` and a `docker network connect <network> <service>` line per service. | containers |
 
 `workflow.BaysDock` already docked the stack, so `workflow.NetworkUp` does not run again.
 

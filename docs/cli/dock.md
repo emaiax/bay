@@ -17,34 +17,49 @@ $ bay dock feat/warp-drive --yes
   0.1s  cargo      bring files        kept idp-users.yaml in the worktree
   0.1s  cargo      bring files        linked .tool-versions from develop
   0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:22524)
-  0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:21524)
-  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:26604, localhost:18081 -> localhost:26605)
-  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:21524)
+  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:14000 -> localhost:22524
+  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
+  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 2 ports moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:26604
+  0.1s  cargo      rewrite files        localhost:18081 -> localhost:26605
+  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:21524
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-warp-drive_bay  50ms
   0.1s  network    create             orbit-feat-warp-drive_bay
-  0.1s  docker     network connect    orbit-feat-warp-drive_bay ×18  50ms
-  0.1s  cargo      connect services   connected 18 services to orbit-feat-warp-drive_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
-  0.1s  cargo      copy volumes       skip: no volume in mode copy
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay cartographer  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  50ms
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  50ms
+  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
+  0.1s  cargo      copy volumes       11 fresh that compose up creates
+  0.1s  cargo      copy volumes       archive_data, fresh
+  0.1s  cargo      copy volumes       barnard_data, fresh
+  0.1s  cargo      copy volumes       gliese_data, fresh
+  0.1s  cargo      copy volumes       hangar_data, fresh
+  0.1s  cargo      copy volumes       launchpad_data, fresh
+  0.1s  cargo      copy volumes       proxima_data, fresh
+  0.1s  cargo      copy volumes       sirius_data, fresh
+  0.1s  cargo      copy volumes       survey_north_data, fresh
+  0.1s  cargo      copy volumes       survey_south_data, fresh
+  0.1s  cargo      copy volumes       terra_data, fresh
+  0.1s  cargo      copy volumes       trappist_data, fresh
   0.1s  cargo      run after          skip: no after command
 
 feat/warp-drive, dock 1, feat-warp-drive.orbit.localhost
@@ -73,17 +88,17 @@ modes idp-users=copy tool-versions=share dotenv=copy portal-local=copy db_data=s
 would keep idp-users.yaml: already in the worktree
 would share .tool-versions
 would share apps/sol/.tool-versions
-would write apps/bridge/.env: the bay block
+would write apps/bridge/.env: bay block, 1 port moved, 5 vars set
   localhost:14000 -> localhost:22524
   set LOG_LEVEL, ORBIT_WORKTREE, ORBIT_URL, METRICS_PORT, CALLBACK_URL
-would write apps/portal/.env: the bay block
+would write apps/portal/.env: bay block, 1 port moved, 5 vars set
   localhost:13000 -> localhost:21524
   set LOG_LEVEL, ORBIT_WORKTREE, ORBIT_URL, METRICS_PORT, CALLBACK_URL
-would write apps/sol/.env: the bay block
+would write apps/sol/.env: bay block, 2 ports moved, 5 vars set
   localhost:18080 -> localhost:26604
   localhost:18081 -> localhost:26605
   set LOG_LEVEL, ORBIT_WORKTREE, ORBIT_URL, METRICS_PORT, CALLBACK_URL
-would write apps/portal/.env.local: the bay block
+would write apps/portal/.env.local: bay block, 1 port moved
   localhost:13000 -> localhost:21524
 would write docker-compose.override.yml:
 name: "orbit-feat-warp-drive"
@@ -204,34 +219,49 @@ $ bay dock feat/star-map --yes
   0.1s  cargo      bring files        kept idp-users.yaml in the worktree
   0.1s  cargo      bring files        linked .tool-versions from develop
   0.1s  cargo      bring files        linked apps/sol/.tool-versions from develop
-  0.1s  cargo      rewrite files      apps/bridge/.env (localhost:14000 -> localhost:26867)
-  0.1s  cargo      rewrite files      apps/portal/.env (localhost:13000 -> localhost:25867)
-  0.1s  cargo      rewrite files      apps/sol/.env (localhost:18080 -> localhost:30947, localhost:18081 -> localhost:30948)
-  0.1s  cargo      rewrite files      apps/portal/.env.local (localhost:13000 -> localhost:25867)
+  0.1s  cargo      rewrite files      apps/bridge/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:14000 -> localhost:26867
+  0.1s  cargo      rewrite files      apps/portal/.env: bay block, 1 port moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:25867
+  0.1s  cargo      rewrite files      apps/sol/.env: bay block, 2 ports moved, 5 vars set
+  0.1s  cargo      rewrite files        localhost:18080 -> localhost:30947
+  0.1s  cargo      rewrite files        localhost:18081 -> localhost:30948
+  0.1s  cargo      rewrite files      apps/portal/.env.local: bay block, 1 port moved
+  0.1s  cargo      rewrite files        localhost:13000 -> localhost:25867
   0.1s  worktree   write override     docker-compose.override.yml
   0.1s  docker     network create     orbit-feat-star-map_bay  50ms
   0.1s  network    create             orbit-feat-star-map_bay
-  0.1s  docker     network connect    orbit-feat-star-map_bay ×18  50ms
-  0.1s  cargo      connect services   connected 18 services to orbit-feat-star-map_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
-  0.1s  cargo      copy volumes       skip: no volume in mode copy
+  0.1s  docker     network connect    orbit-feat-star-map_bay terra  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay proxima  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay barnard  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay sirius  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay gliese  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay trappist  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay proxima-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay barnard-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay sirius-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay gliese-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay trappist-outpost  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay customs  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay comms  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay hangar  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay cartographer  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay archive  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay survey-north  50ms
+  0.1s  docker     network connect    orbit-feat-star-map_bay survey-south  50ms
+  0.1s  cargo      connect services   connect dock orbit-feat-star-map_bay to main
+  0.1s  cargo      copy volumes       11 fresh that compose up creates
+  0.1s  cargo      copy volumes       archive_data, fresh
+  0.1s  cargo      copy volumes       barnard_data, fresh
+  0.1s  cargo      copy volumes       gliese_data, fresh
+  0.1s  cargo      copy volumes       hangar_data, fresh
+  0.1s  cargo      copy volumes       launchpad_data, fresh
+  0.1s  cargo      copy volumes       proxima_data, fresh
+  0.1s  cargo      copy volumes       sirius_data, fresh
+  0.1s  cargo      copy volumes       survey_north_data, fresh
+  0.1s  cargo      copy volumes       survey_south_data, fresh
+  0.1s  cargo      copy volumes       terra_data, fresh
+  0.1s  cargo      copy volumes       trappist_data, fresh
   0.1s  cargo      run after          skip: no after command
 
 feat/star-map, dock 3, feat-star-map.orbit.localhost
@@ -330,11 +360,11 @@ The example above shows the first two refusals, `bay dock develop` and the secon
 
 The Cobra command `dock` in `internal/cli` runs `runDock`, which calls the `create` method of `internal/cli/lifecycle.go` with `workflow.BaysDock` and the branch. `create` builds a `cli.Answers` with `cli.NewAnswers`, sets `Branch`, `Answers` and `DryRun` on a `*bay.State` over the workspace, and calls `Run` on the workflow. Once the workflow returns, the `report` method of `internal/cli/lifecycle.go` prints the URLs as `bay print-urls` prints them, through `cli.URLs`, then `Variables: bay env <branch>`, except with `--dry-run`.
 
-| Option                                                        | State                                                                                                | Read by                                                      |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `--inherit ID=MODE`, repeatable, and `--inherits ID=MODE,...` | the `inherit` and `inherits` arguments of `cli.NewAnswers`                                           | `step.CargoResolveModes`                                     |
-| `--yes`                                                       | the `pick` of `cli.NewAnswers`: the mode of the config, or a `cli.Question` on a terminal without it | `step.CargoResolveModes`                                     |
-| `--dry-run`                                                   | `DryRun`                                                                                             | `workflow.BaysDock`, every step                              |
+| Option                                                        | State                                                                                                | Read by                         |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `--inherit ID=MODE`, repeatable, and `--inherits ID=MODE,...` | the `inherit` and `inherits` arguments of `cli.NewAnswers`                                           | `step.CargoResolveModes`        |
+| `--yes`                                                       | the `pick` of `cli.NewAnswers`: the mode of the config, or a `cli.Question` on a terminal without it | `step.CargoResolveModes`        |
+| `--dry-run`                                                   | `DryRun`                                                                                             | `workflow.BaysDock`, every step |
 
 ## Workflows
 
@@ -390,12 +420,12 @@ flowchart LR
 | 12 | `step.WorktreeCreate`           | `DryRun` | `git worktree add`, unless adopted, the state file, the exclude line of the override                                                                                                                                                                                                                                                                                                                                                                                            | worktree, `<git dir of the worktree>/bay`, `.git/info/exclude` |
 | 13 | `step.CargoRunBefore`           | `DryRun` | The `before` commands of each cargo for `dock`, then for its mode, through `cargo.Shell`. A failure stops `bay dock` before it brings a file or touches main                                                                                                                                                                                                                                                                                                                    | what the commands do                                           |
 | 14 | `step.CargoBringFiles`          | `DryRun` | Each entry of `files`: `share` links it, `copy` copies it, a file the worktree already has stays, such as one the ref tracks. `cargo.FileCargo.Placement` decides                                                                                                                                                                                                                                                                                                               | files of the worktree                                          |
-| 15 | `step.CargoRewriteFiles`        | `DryRun` | Each entry of `files` with `dotenv: true`, copied from main or created, then the ports, `vars` and the bay block                                                                                                                                                                                                                                                                                                                                                                | env files                                                      |
+| 15 | `step.CargoRewriteFiles`        | `DryRun` | Each entry of `files` with `dotenv: true`, copied from main or created, then the ports (with `host: true`, the host of each http URL too), `vars` and the bay block                                                                                                                                                                                                                                                                                                             | env files                                                      |
 | 16 | `step.WorktreeWriteOverride`    | `DryRun` | The Compose override: project, ports of the dock, `scale: 0` on `share` services, network, `share` volumes. Fails first, also under `--dry-run`, on a port moved outside 1 to 65535                                                                                                                                                                                                                                                                                             | the override                                                   |
 | 17 | `step.WorktreeCheckOverride`    | `DryRun` | A plain `docker compose` in the worktree reads the override, or fails with `Compose does not read <override>:`. Its `DryRun` is empty                                                                                                                                                                                                                                                                                                                                           | nothing                                                        |
 | 18 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay`, when a service is in mode `share`                                                                                                                                                                                                                                                                                                                                                                                                                          | Docker network                                                 |
 | 19 | `step.CargoConnectServices`     | `DryRun` | Each container in mode `share`, of main or of the dock it comes from, on the network, with the service name as alias. A service it starts first leaves each `_bay` network that no longer exists.                                                                                                                                                                                                                                                                               | network membership                                             |
-| 20 | `step.CargoCopyVolumes`         | `DryRun` | Each volume in mode `copy` that main has, with the containers of main that use it stopped. A volume main lacks is skipped and starts empty                                                                                                                                                                                                                                                                                                                                      | Docker volumes                                                 |
+| 20 | `step.CargoCopyVolumes`         | `DryRun` | Each volume in mode `copy` that main has, with the containers of main that use it stopped. A volume main lacks is skipped and starts empty. Its line counts the volumes it copied and the fresh ones that `docker compose up` creates, then names each one                                                                                                                                                                                                                      | Docker volumes                                                 |
 | 21 | `step.CargoRunAfter`            | `DryRun` | The `after` commands of each cargo for its mode, then for `dock`, through `cargo.Shell`                                                                                                                                                                                                                                                                                                                                                                                         | what the commands do                                           |
 
 ## Errors and --dry-run

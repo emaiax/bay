@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 // copyImage copies a volume: cp -a keeps owners, modes and links.
@@ -22,7 +21,10 @@ const copyImage = "busybox:1.36"
 // since without it Compose starts the job again for a service that depends on it.
 func (d Docker) ComposeUp(ctx context.Context, project, dir string, unset []string, services ...string) (err error) {
 	defer d.did("compose up", project)(&err)
-	upErr := d.up(ctx, project, dir, unset, services)
+	// One block of output for the call: the second up, past an exited job, takes the resources of the first one on.
+	event, done := d.progress(project)
+	defer done()
+	upErr := d.up(ctx, project, dir, unset, event, services)
 	if upErr == nil {
 		return nil
 	}
@@ -40,41 +42,56 @@ func (d Docker) ComposeUp(ctx context.Context, project, dir string, unset []stri
 	if err != nil || len(rest) == 0 {
 		return err
 	}
-	return d.up(ctx, project, dir, unset, rest, "--no-deps")
+	return d.up(ctx, project, dir, unset, event, rest, "--no-deps")
 }
 
 // ComposeUpNoWait runs up -d alone: Compose returns once it started the containers, so no exited job can fail it.
 func (d Docker) ComposeUpNoWait(ctx context.Context, project, dir string, unset []string) (err error) {
 	defer d.did("compose up", project)(&err)
-	return d.short(ctx, project, dir, unset, "up", "-d")
+	event, done := d.progress(project)
+	defer done()
+	return d.short(ctx, project, dir, unset, event, "up", "-d")
 }
 
-func (d Docker) up(ctx context.Context, project, dir string, unset, services []string, flags ...string) error {
-	return d.short(ctx, project, dir, unset, append(append([]string{"up", "-d", "--wait"}, flags...), services...)...)
+func (d Docker) up(ctx context.Context, project, dir string, unset []string, event func(ComposeLine), services []string,
+	flags ...string) error {
+	return d.short(ctx, project, dir, unset, event, append(append([]string{"up", "-d", "--wait"}, flags...), services...)...)
 }
 
 // short runs an up through show, and keeps only the last lines of its error.
-func (d Docker) short(ctx context.Context, project, dir string, unset []string, args ...string) error {
-	err := d.show(ctx, project, dir, unset, args...)
+func (d Docker) short(ctx context.Context, project, dir string, unset []string, event func(ComposeLine),
+	args ...string) error {
+	err := d.show(ctx, project, dir, unset, event, args...)
 	if err != nil && ctx.Err() == nil {
 		return errors.New(lastLines(err.Error()))
 	}
 	return err
 }
 
-// show runs a Compose call that changes state, which can build and wait for minutes, with its events where the log
-// shows them. Under --quiet the output goes only in the error. The variables of unset leave its environment.
-func (d Docker) show(ctx context.Context, project, dir string, unset []string, args ...string) error {
-	var event func(ComposeLine)
-	done := func() {}
-	if d.log != nil {
-		event, done = d.log.Progress(project)
+// progress gives where the events of a Compose call that changes state go, and done that ends its output. event is nil
+// under --quiet.
+func (d Docker) progress(project string) (func(ComposeLine), func()) {
+	if d.log == nil {
+		return nil, func() {}
 	}
+	return d.log.Progress(project)
+}
+
+// watched runs a Compose call that changes state through show, as one block of output.
+func (d Docker) watched(ctx context.Context, project, dir string, unset []string, args ...string) error {
+	event, done := d.progress(project)
+	defer done()
+	return d.show(ctx, project, dir, unset, event, args...)
+}
+
+// show runs a Compose call that changes state, which can build and wait for minutes, with its events through event.
+// With no event, under --quiet, the output goes only in the error. The variables of unset leave its environment.
+func (d Docker) show(ctx context.Context, project, dir string, unset []string, event func(ComposeLine),
+	args ...string) error {
 	if event == nil {
 		_, err := d.compose(ctx, project, dir, unset, args...)
 		return err
 	}
-	defer done()
 	err := d.stream(ctx, project, dir, unset, event, args...)
 	if errors.Is(err, errNoJSON) {
 		// A Compose too old for --progress json runs as under --quiet: its output goes only in the error.
@@ -104,17 +121,16 @@ func (d Docker) stream(ctx context.Context, project, dir string, unset []string,
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Dir = dir
 	cmd.Env = environ(cmd.Environ(), composeEnv(project, unset))
-	// Ctrl-C interrupts Compose, as the shell would, so it can stop what it started.
-	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	cmd.WaitDelay = 10 * time.Second
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
-	if err := cmd.Start(); err != nil {
+	forget, err := d.groups.start(ctx, cmd)
+	if err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
 			return errors.New("docker not found in PATH")
 		}
 		return err
 	}
+	defer forget()
 	var lines []string
 	refused := false
 	done := make(chan struct{})
@@ -138,7 +154,7 @@ func (d Docker) stream(ctx context.Context, project, dir string, unset []string,
 		}
 		close(done)
 	}()
-	err := cmd.Wait()
+	err = cmd.Wait()
 	w.Close() //nolint:errcheck // closing the write end of a pipe only ends the reader
 	<-done
 	if err == nil {
@@ -257,7 +273,7 @@ func lastLines(message string) string {
 
 func (d Docker) ComposeStop(ctx context.Context, project, dir string, unset []string) (err error) {
 	defer d.did("compose stop", project)(&err)
-	return d.show(ctx, project, dir, unset, "stop")
+	return d.watched(ctx, project, dir, unset, "stop")
 }
 
 func (d Docker) Stop(ctx context.Context, containers []string) (err error) {
@@ -294,6 +310,7 @@ func (d Docker) CopyVolume(ctx context.Context, from, to string) (err error) {
 
 func (d Docker) CreateNetwork(ctx context.Context, network string) (bool, error) {
 	done := d.did("network create", network)
+	defer d.ended()
 	_, stderr, err := d.capture(ctx, "", nil, "network", "create", network)
 	switch {
 	case err != nil:
@@ -312,7 +329,13 @@ func (d Docker) Connect(ctx context.Context, network, container string, aliases 
 	for _, a := range aliases {
 		args = append(args, "--alias", a)
 	}
-	done := d.did("network connect", network)
+	// The subject names what joins the network: the service, by its alias, or the container.
+	subject := network + " " + container
+	if len(aliases) > 0 {
+		subject = network + " " + aliases[0]
+	}
+	done := d.did("network connect", subject)
+	defer d.ended()
 	_, stderr, err := d.capture(ctx, "", nil, append(args, network, container)...)
 	switch {
 	case err != nil:
@@ -321,6 +344,9 @@ func (d Docker) Connect(ctx context.Context, network, container string, aliases 
 		done(&err)
 		return true, nil
 	case strings.Contains(*stderr, "already exists"):
+		if d.log != nil && !quiet(ctx) {
+			d.log.Unchanged("docker", "network connect", subject, "already connected")
+		}
 		return false, nil
 	}
 	return false, fmt.Errorf("docker network connect %s %s: %s", network, container, strings.TrimSpace(*stderr))

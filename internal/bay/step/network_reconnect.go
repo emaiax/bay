@@ -3,8 +3,10 @@ package step
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/emaiax/bay/internal/bay"
+	"github.com/emaiax/bay/internal/engine"
 )
 
 // reconnectDocks puts the running containers of project back on the network of each dock that shares them, after an
@@ -35,7 +37,7 @@ func reconnectDocks(ctx context.Context, st *bay.State, step interface{ Label() 
 			continue
 		}
 		network := dock.Network()
-		var again []string
+		var sources []string
 		for _, p := range list {
 			if p.project != project {
 				continue
@@ -47,19 +49,21 @@ func reconnectDocks(ctx context.Context, st *bay.State, step interface{ Label() 
 			}
 			for _, r := range found {
 				for _, container := range r.containers {
-					connected, err := ws.Engine.Connect(ctx, network, container, []string{r.service})
+					// A service on the network already is the common case here, not worth a line.
+					connected, err := ws.Engine.Connect(engine.Quietly(ctx), network, container, []string{r.service})
 					if err != nil {
 						ws.Log.Warn("cannot reconnect " + r.service + " to " + network + ": " + err.Error())
 						continue
 					}
-					if connected && !slices.Contains(again, r.service) {
-						again = append(again, r.service)
+					if connected && !slices.Contains(sources, p.name) {
+						sources = append(sources, p.name)
 					}
 				}
 			}
 		}
-		if len(again) > 0 {
-			st.List(step, "services", again, func(what string) string { return "reconnected " + what + " to " + network })
+		if len(sources) > 0 {
+			// Each service shows as its own line of network connect.
+			st.Say(step, "reconnect dock "+bay.Name(network)+" to "+strings.Join(sources, " and "))
 		}
 	}
 }

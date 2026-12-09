@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/engine"
 )
 
@@ -115,7 +116,10 @@ network
 
 cargo
   ✓ connect services   connected terra, sol, luna, mars to x_bay
-    ↳ docker network connect x_bay ×4  40ms
+    ↳ docker network connect x_bay  10ms
+    ↳ docker network connect x_bay  10ms
+    ↳ docker network connect x_bay  10ms
+    ↳ docker network connect x_bay  10ms
 
 done in 5.0s: worktree 1.0s, cargo 3.0s, network 1.0s
 
@@ -134,7 +138,10 @@ func TestLogLines(t *testing.T) {
   2.0s  cargo      rewrite files      b/.env (localhost:3 -> localhost:4)
   3.0s  docker     network create     x_bay  80ms
   3.0s  network    create             x_bay
-  4.0s  docker     network connect    x_bay ×4  40ms
+  4.0s  docker     network connect    x_bay  10ms
+  4.0s  docker     network connect    x_bay  10ms
+  4.0s  docker     network connect    x_bay  10ms
+  4.0s  docker     network connect    x_bay  10ms
   4.0s  cargo      connect services   connected terra, sol, luna, mars to x_bay
 
 `
@@ -280,11 +287,10 @@ func TestLogList(t *testing.T) {
 		tree        bool
 		want        string
 	}{
-		{"in the tree", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n    db\n    s3\n" +
-			"    redis\n    ↳ docker volume rm ×3  3ms\n"},
-		{"in the tree under --verbose, with the names", "debug", true, "cargo\n  ✓ drop volumes       3 volumes\n" +
-			"    db\n    s3\n    redis\n    ↳ docker volume rm x_db, x_s3, x_redis  3ms\n"},
-		{"off a terminal, one line each with the full name", "info", false, "  0.0s  docker     volume rm          x_db, x_s3, x_redis  3ms\n" +
+		{"in the tree, a line per call", "info", true, "cargo\n  ✓ drop volumes       3 volumes\n    db\n    s3\n" +
+			"    redis\n    ↳ docker volume rm x_db  1ms\n    ↳ docker volume rm x_s3  1ms\n    ↳ docker volume rm x_redis  1ms\n"},
+		{"off a terminal, one line each with the full name", "info", false, "  0.0s  docker     volume rm          x_db  1ms\n" +
+			"  0.0s  docker     volume rm          x_s3  1ms\n  0.0s  docker     volume rm          x_redis  1ms\n" +
 			"  0.0s  cargo      drop volumes       3 volumes\n  0.0s  cargo      drop volumes       x_db\n" +
 			"  0.0s  cargo      drop volumes       x_s3\n  0.0s  cargo      drop volumes       x_redis\n"},
 	}
@@ -540,5 +546,157 @@ func TestDuration(t *testing.T) {
 		if got := duration(d); got != want {
 			t.Errorf("duration(%v) = %q, want %q", d, got, want)
 		}
+	}
+}
+
+// A hook the config does not have leaves the tree, --verbose keeps it, and off a terminal it prints as a skip.
+func TestLogIdleStep(t *testing.T) {
+	cases := []struct {
+		name, level string
+		tree        bool
+		want        string
+	}{
+		{"tree", "info", true, ""},
+		{"tree under --verbose", "debug", true, "cargo\n  · run before         no before command\n"},
+		{"off a terminal", "info", false, "  0.0s  cargo      run before         skip: no before command\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			l := NewLog(&out, &bytes.Buffer{}, tc.level, false, false)
+			l.tree = tc.tree
+			l.now = func() time.Time { return l.start }
+			l.Step("cargo run before", "idle: no before command")
+			if out.String() != tc.want {
+				t.Errorf("got %q, want %q", out.String(), tc.want)
+			}
+		})
+	}
+}
+
+// The tree paints a count bold, a resource cyan and the items of a list gray. Off a terminal the marks go.
+func TestLogMarks(t *testing.T) {
+	summary := bay.Count("2") + " services reachable on " + bay.Name("x_bay")
+	var tree bytes.Buffer
+	l := NewLog(&tree, &tree, "info", false, true)
+	l.tree, l.forceColor = true, true
+	l.List("cargo connect services", summary, "", []string{"db", "s3"})
+	want := magenta + "cargo" + reset + "\n  " + green + "✓" + reset + " " + bold + pad("connect services") + reset + bold +
+		"2" + reset + " services reachable on " + cyan + "x_bay" + reset + "\n    " + gray + "db" + reset + "\n    " + gray +
+		"s3" + reset + "\n"
+	if tree.String() != want {
+		t.Errorf("tree:\ngot  %q\nwant %q", tree.String(), want)
+	}
+	var lines bytes.Buffer
+	l = NewLog(&lines, &lines, "info", false, false)
+	l.now = func() time.Time { return l.start }
+	l.List("cargo connect services", summary, "", []string{"db"})
+	if want := "  0.0s  cargo      connect services   2 services reachable on x_bay\n"; !strings.HasPrefix(lines.String(), want) {
+		t.Errorf("lines: got %q, want it to start with %q", lines.String(), want)
+	}
+}
+
+// After Hold, the output of the command comes between the steps and the line with the time, which ends it.
+func TestLogHoldPrintsTheTimeLast(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &out, "info", false, false)
+	l.tree = true
+	l.now = func() time.Time { return l.start }
+	l.Begin("network create")
+	l.Step("network create", "x_bay")
+	l.End("network create", time.Second, nil)
+	l.Hold()
+	out.WriteString("urls\n")
+	l.Close()
+	if want := "network\n  ✓ create             x_bay\n\nurls\n\ndone in 0ms: network 1.0s\n"; out.String() != want {
+		t.Errorf("got\n%q\nwant\n%q", out.String(), want)
+	}
+}
+
+// A step the tree hides adds no time to its phase, which has no heading.
+func TestLogIdleStepHasNoTime(t *testing.T) {
+	var out bytes.Buffer
+	l := NewLog(&out, &out, "info", false, false)
+	l.tree = true
+	l.now = func() time.Time { return l.start }
+	l.Begin("network create")
+	l.Step("network create", "x_bay")
+	l.End("network create", time.Second, nil)
+	l.Begin("cargo run after")
+	l.Step("cargo run after", "idle: no after command")
+	l.End("cargo run after", time.Millisecond, nil)
+	l.Close()
+	if want := "network\n  ✓ create             x_bay\n\ndone in 0ms: network 1.0s\n\n"; out.String() != want {
+		t.Errorf("got\n%q\nwant\n%q", out.String(), want)
+	}
+}
+
+// A call that changed nothing says why in place of its time, on a line of its own in the tree and off a terminal.
+func TestLogUnchanged(t *testing.T) {
+	run := func(l *Log) {
+		l.now = func() time.Time { return l.start }
+		l.Begin("cargo connect services")
+		l.Step("cargo connect services", "connect dock x_bay to main")
+		l.Unchanged("docker", "network connect", "x_bay terra", "already connected")
+		l.Unchanged("docker", "network connect", "x_bay sol", "already connected")
+		l.Engine("docker", "network connect", "x_bay luna", 41*time.Millisecond)
+		l.End("cargo connect services", time.Millisecond, nil)
+	}
+	var tree bytes.Buffer
+	l := NewLog(&tree, &tree, "info", false, false)
+	l.tree = true
+	run(l)
+	want := "cargo\n  ✓ connect services   connect dock x_bay to main\n" +
+		"    ↳ docker network connect x_bay terra  already connected\n" +
+		"    ↳ docker network connect x_bay sol  already connected\n" +
+		"    ↳ docker network connect x_bay luna  41ms\n"
+	if tree.String() != want {
+		t.Errorf("tree:\ngot  %q\nwant %q", tree.String(), want)
+	}
+	var lines bytes.Buffer
+	l = NewLog(&lines, &lines, "info", false, false)
+	run(l)
+	want = "  0.0s  cargo      connect services   connect dock x_bay to main\n" +
+		"  0.0s  docker     network connect    x_bay terra  already connected\n" +
+		"  0.0s  docker     network connect    x_bay sol  already connected\n" +
+		"  0.0s  docker     network connect    x_bay luna  41ms\n"
+	if lines.String() != want {
+		t.Errorf("lines:\ngot  %q\nwant %q", lines.String(), want)
+	}
+}
+
+// Each line of a step gets the engine calls that came before it, under it in the tree and above it off a terminal, so
+// the reconnect of two docks keeps each call with its dock.
+func TestLogCallsGoUnderTheirLine(t *testing.T) {
+	run := func(l *Log) {
+		l.now = func() time.Time { return l.start }
+		l.Begin("containers start")
+		l.Step("containers start", "7 of 8 containers up in 3s")
+		l.Engine("docker", "network connect", "a_bay terra", 10*time.Millisecond)
+		l.Step("containers start", "reconnect dock a_bay to main")
+		l.Engine("docker", "network connect", "b_bay terra", 20*time.Millisecond)
+		l.Step("containers start", "reconnect dock b_bay to main")
+		l.End("containers start", time.Second, nil)
+	}
+	var tree bytes.Buffer
+	l := NewLog(&tree, &tree, "info", false, false)
+	l.tree = true
+	run(l)
+	want := "containers\n  ✓ start              7 of 8 containers up in 3s\n    reconnect dock a_bay to main\n" +
+		"    ↳ docker network connect a_bay terra  10ms\n    reconnect dock b_bay to main\n" +
+		"    ↳ docker network connect b_bay terra  20ms\n"
+	if tree.String() != want {
+		t.Errorf("tree:\ngot  %q\nwant %q", tree.String(), want)
+	}
+	var lines bytes.Buffer
+	l = NewLog(&lines, &lines, "info", false, false)
+	run(l)
+	want = "  0.0s  containers start              7 of 8 containers up in 3s\n" +
+		"  0.0s  docker     network connect    a_bay terra  10ms\n" +
+		"  0.0s  containers start              reconnect dock a_bay to main\n" +
+		"  0.0s  docker     network connect    b_bay terra  20ms\n" +
+		"  0.0s  containers start              reconnect dock b_bay to main\n"
+	if lines.String() != want {
+		t.Errorf("lines:\ngot  %q\nwant %q", lines.String(), want)
 	}
 }

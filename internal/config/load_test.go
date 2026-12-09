@@ -48,6 +48,10 @@ func dump(c Config) any {
 		if !slices.Equal(i.Sources, i.Names) {
 			item["sources"] = i.Sources
 		}
+		// Only an item that moves hosts holds host, for the same reason.
+		if i.Host {
+			item["host"] = true
+		}
 		items = append(items, item)
 	}
 	out := map[string]any{"version": c.Version, "project": c.Project, "base": base, "engine": c.Engine,

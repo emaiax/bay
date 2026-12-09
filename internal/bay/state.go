@@ -139,11 +139,18 @@ func (s *State) List(step interface{ Label() string }, noun string, items []stri
 			prefix = p
 		}
 	}
-	s.Workspace.Log.List(step.Label(), say(fmt.Sprintf("%d %s", len(items), noun)), prefix, items)
+	s.Workspace.Log.List(step.Label(), say(Count(fmt.Sprint(len(items)))+" "+noun), prefix, items)
 }
 
-// Itself is the say of List for a step whose items are its whole line, as the volumes of cargo drop volumes.
-func Itself(what string) string { return what }
+// Idle logs a step with nothing to do that only --verbose shows in the tree, such as a hook the config does not have.
+// Off a terminal and under --dry-run it prints as Skip does.
+func (s *State) Idle(step interface{ Label() string }, reason string) {
+	if s.DryRun {
+		s.Skip(step, reason)
+		return
+	}
+	s.Workspace.Log.Step(step.Label(), "idle: "+reason)
+}
 
 // Say logs lines under the label of a step: [network create] orbit-feat-x_bay.
 func (s *State) Say(step interface{ Label() string }, lines ...string) {

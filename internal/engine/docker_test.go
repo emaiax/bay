@@ -26,10 +26,10 @@ func TestRows(t *testing.T) {
 }
 
 func TestFor(t *testing.T) {
-	if _, err := For("docker", nil, "/"); err != nil {
+	if _, err := For("docker", nil, "/", nil); err != nil {
 		t.Errorf("docker: %v", err)
 	}
-	podman, err := For("podman", nil, "/")
+	podman, err := For("podman", nil, "/", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

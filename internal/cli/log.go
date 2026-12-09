@@ -63,8 +63,6 @@ type Log struct {
 	took []phaseTime
 	// planned says --dry-run printed a plan, so there is no time to report.
 	planned bool
-	// listed are the items the open step listed, whose engine calls fold to ×N in the tree.
-	listed []string
 	// live says out is a terminal that the log can draw on in place: the line of a Compose call that runs.
 	live bool
 	// forceColor paints streams that are no terminal, for the gallery of colors of the tests.
@@ -74,19 +72,33 @@ type Log struct {
 	gap, shown bool
 	// composed is the step whose Compose resources the tree printed last, for its summary to follow them.
 	composed string
+	// held says Hold ended the steps, so Close prints the line with the time after the output that followed them.
+	held bool
+	// hidden is the step whose only line the tree hid, as a hook the config does not have.
+	hidden string
+	// calling is the engine call that runs, for the output of Compose to go under it. headed is the call whose line
+	// heads that output already, which the engine reports once it ends, and composedGutter the gutter of that output.
+	calling, headed *call
+	composedGutter  string
+	// lv is the line that shows the step that runs, on a terminal.
+	lv liveLine
 }
 
 type running struct {
 	label string
+	// since is when it began, and printed says its line is in the tree, for the live line to come back to it. buried
+	// says an action inside it printed since, so its line is no longer the last one.
+	since           time.Time
+	printed, buried bool
 	// nested says an action ran inside it, which has the time already.
 	nested bool
 }
 
-// call is one or more engine calls of one kind in a row, folded into one line.
+// call is one engine call. why says why it changed nothing, as already connected, in place of its time.
 type call struct {
-	tool, kind string
-	subjects   []string
-	took       time.Duration
+	tool, kind, subject string
+	took                time.Duration
+	why                 string
 }
 
 type phaseTime struct {
@@ -157,10 +169,33 @@ func (l *Log) Debug(message string) {
 }
 
 // Step prints one line of a step under its label, such as network create. A message that starts with "skip: " is a
-// step with nothing to do: gray, and marked · in the tree.
+// step with nothing to do: gray, and marked · in the tree. One that starts with "idle: " is a step with nothing to do
+// that the tree shows only under --verbose, as a hook the config does not have; elsewhere it prints as "skip: ".
+//
+// The engine calls of the step so far go under the line, in the tree as off a terminal, where they come before it: a
+// step logs what it did once it did it, as copy volumes logs each volume after its copy.
 func (l *Log) Step(label, message string) {
+	l.step(label, message)
+	l.under(label)
+}
+
+// under prints the engine calls so far under the last line of the step, in the tree.
+func (l *Log) under(label string) {
+	if l.tree && l.open == label {
+		l.flush()
+	}
+}
+
+func (l *Log) step(label, message string) {
 	if !l.on("info") {
 		return
+	}
+	if reason, ok := strings.CutPrefix(message, "idle: "); ok {
+		if l.tree && !l.on("debug") {
+			l.hidden = label
+			return
+		}
+		message = "skip: " + reason
 	}
 	phase, name := cutLabel(label)
 	if !l.tree {
@@ -170,15 +205,16 @@ func (l *Log) Step(label, message string) {
 		l.label = label
 		return
 	}
-	text := message
-	if after, ok := strings.CutPrefix(message, "skip: "); ok {
-		text = l.paint(l.out, gray, after, "")
+	text := l.marks(message)
+	after, skipped := strings.CutPrefix(message, "skip: ")
+	if skipped {
+		text = l.paint(l.out, gray, bay.Plain(after), "")
 	}
 	if label == l.open {
 		if l.composed == label {
 			// The summary of a step that ran Compose closes its resources.
-			l.tell(l.paint(l.out, gray, strings.TrimRight(gutter, " "), ""))
-			l.tell(l.paint(l.out, gray, gutter, "") + "=> " + text)
+			l.tell(l.paint(l.out, gray, strings.TrimRight(l.composedGutter, " "), ""))
+			l.tell(l.paint(l.out, gray, l.composedGutter, "") + "=> " + text)
 			// One summary per Compose call: what the step prints next goes under it as any other line.
 			l.composed = ""
 			return
@@ -187,11 +223,12 @@ func (l *Log) Step(label, message string) {
 		return
 	}
 	mark := l.paint(l.out, green, "✓", "")
-	if text != message {
+	if skipped {
 		mark = l.paint(l.out, gray, "·", "")
 	}
 	l.heading(phase)
-	l.label, l.open, l.rows, l.listed, l.composed = label, label, 0, nil, ""
+	l.label, l.open, l.rows, l.composed = label, label, 0, ""
+	l.printed(label)
 	if text == "" {
 		l.tell("  " + mark + " " + l.paint(l.out, bold, name, ""))
 		return
@@ -207,7 +244,7 @@ func (l *Log) List(label, summary, prefix string, items []string) {
 		return
 	}
 	if summary != "" || l.tree {
-		l.Step(label, summary)
+		l.step(label, summary)
 	} else {
 		l.flush()
 		l.label = label
@@ -218,9 +255,9 @@ func (l *Log) List(label, summary, prefix string, items []string) {
 			l.Info(l.columns(phase, name, item))
 			continue
 		}
-		l.tell(continuation(strings.TrimPrefix(item, prefix)))
+		l.tell(continuation(l.paint(l.out, gray, strings.TrimPrefix(item, prefix), "")))
 	}
-	l.listed = append(l.listed, items...)
+	l.under(label)
 }
 
 // Begin and End mark the action that runs, as pipeline.Watcher, so the engine calls go under it and its phase gets
@@ -232,8 +269,11 @@ func (l *Log) Begin(label string) {
 		l.own(l.steps[n-1].label, nil)
 	}
 	l.flush()
-	l.open, l.listed = "", nil
-	l.steps = append(l.steps, running{label: label})
+	l.open = ""
+	now := time.Now()
+	l.steps = append(l.steps, running{label: label, since: now})
+	l.living(func(lv *liveLine) { lv.label, lv.since, lv.open, lv.call = label, now, false, "" })
+	l.startLive()
 }
 
 func (l *Log) End(label string, took time.Duration, err error) {
@@ -241,8 +281,20 @@ func (l *Log) End(label string, took time.Duration, err error) {
 	if n := len(l.steps); n > 0 {
 		ended, l.steps = l.steps[n-1], l.steps[:n-1]
 	}
+	l.calling, l.headed = nil, nil
+	var outer running
+	if n := len(l.steps); n > 0 {
+		outer = l.steps[n-1]
+	}
+	l.living(func(lv *liveLine) {
+		lv.label, lv.since, lv.open, lv.call = outer.label, outer.since,
+			outer.printed && !outer.buried, ""
+	})
 	phase, name := cutLabel(label)
-	if !ended.nested {
+	// A step the tree hides, with no engine call, adds no time: its phase may have no heading.
+	hidden := l.hidden == label && len(l.calls) == 0 && err == nil
+	l.hidden = ""
+	if !ended.nested && !hidden {
 		if i := slices.IndexFunc(l.took, func(p phaseTime) bool { return p.phase == phase }); i >= 0 {
 			l.took[i].took += took
 		} else {
@@ -290,6 +342,7 @@ func (l *Log) headline(label string, err error) {
 	}
 	l.heading(phase)
 	l.label, l.open, l.rows, l.composed = label, label, 0, ""
+	l.printed(label)
 	l.tell("  " + mark + " " + l.paint(l.out, bold, name, ""))
 }
 
@@ -301,21 +354,53 @@ func (l *Log) fail(name string) {
 		l.tell("  " + l.paint(l.out, red, "✗", "") + " " + name)
 		return
 	}
+	l.lv.mu.Lock()
+	defer l.lv.mu.Unlock()
+	l.clearLive()
 	fmt.Fprintf(l.out, "\x1b[%dA\r  %s\x1b[%dB\r", l.rows, l.paint(l.out, red, "✗", ""), l.rows) //nolint:errcheck // as println
 }
 
-// Engine takes one call of the engine at info: tool docker, kind network connect, subject the network. Calls of one
-// kind in a row fold into one line, printed when the step ends, and off a terminal also before its next line.
-func (l *Log) Engine(tool, kind, subject string, took time.Duration) {
+// Calling takes an engine call as it starts, for the live line to show what the step waits on.
+func (l *Log) Calling(tool, kind, subject string) {
 	if !l.on("info") || len(l.steps) == 0 {
 		return
 	}
-	if n := len(l.calls); n > 0 && l.calls[n-1].tool == tool && l.calls[n-1].kind == kind {
-		l.calls[n-1].subjects = append(l.calls[n-1].subjects, subject)
-		l.calls[n-1].took += took
+	l.calling, l.headed = &call{tool: tool, kind: kind, subject: subject}, nil
+	now := time.Now()
+	l.living(func(lv *liveLine) { lv.call, lv.callSince = "↳ "+tool+" "+kind+" "+subject, now })
+}
+
+// Ended forgets the call that ran, which had nothing to report.
+func (l *Log) Ended() {
+	l.calling = nil
+	l.living(func(lv *liveLine) { lv.call = "" })
+}
+
+// Engine takes one call of the engine at info: tool docker, kind network connect, subject the network and what joins
+// it. Each call gets a line of its own, so grep finds every name: in the tree when the step ends, off a terminal before
+// the next line of the step.
+func (l *Log) Engine(tool, kind, subject string, took time.Duration) {
+	l.Ended()
+	// The line of a Compose call heads its output already, with its time.
+	if h := l.headed; h != nil && h.tool == tool && h.kind == kind && h.subject == subject {
+		l.headed = nil
 		return
 	}
-	l.calls = append(l.calls, call{tool: tool, kind: kind, subjects: []string{subject}, took: took})
+	l.call(call{tool: tool, kind: kind, subject: subject, took: took})
+}
+
+// Unchanged takes a call of the engine that changed nothing, with why in place of its time, as a network connect of a
+// container on the network already.
+func (l *Log) Unchanged(tool, kind, subject, why string) {
+	l.Ended()
+	l.call(call{tool: tool, kind: kind, subject: subject, why: why})
+}
+
+func (l *Log) call(c call) {
+	if !l.on("info") || len(l.steps) == 0 {
+		return
+	}
+	l.calls = append(l.calls, c)
 }
 
 // flush prints the engine calls not printed yet: under the step in the tree, as lines of the tool elsewhere.
@@ -323,23 +408,19 @@ func (l *Log) flush() {
 	calls := l.calls
 	l.calls = nil
 	for _, c := range calls {
-		subject := fold(c.subjects)
-		if l.tree {
-			// The step listed the subjects already. --verbose keeps them.
-			if len(c.subjects) > 1 && !l.on("debug") && !slices.ContainsFunc(c.subjects, func(s string) bool {
-				return !slices.Contains(l.listed, s)
-			}) {
-				subject = fmt.Sprintf("×%d", len(c.subjects))
-			}
-			// A call of 10s or more shows its time in yellow: that is where the command waited.
-			took := l.paint(l.out, gray, duration(c.took), "")
-			if c.took >= 10*time.Second {
-				took = l.paint(l.out, yellow, duration(c.took), "")
-			}
-			l.tell(l.paint(l.out, gray, "    ↳ "+c.tool+" "+c.kind+" "+subject+"  ", "") + took)
+		end := duration(c.took)
+		if c.why != "" {
+			end = c.why
+		}
+		if !l.tree {
+			l.Info(l.columns(c.tool, c.kind, c.subject+"  "+end))
 			continue
 		}
-		l.Info(l.columns(c.tool, c.kind, subject+"  "+duration(c.took)))
+		color := gray
+		if c.why == "" {
+			color = timeColor(c.took)
+		}
+		l.tell(l.paint(l.out, gray, "    ↳ "+c.tool+" "+c.kind+" "+c.subject+"  ", "") + l.paint(l.out, color, end, ""))
 	}
 }
 
@@ -351,37 +432,44 @@ func (l *Log) flushLines() {
 	}
 }
 
-// fold is the subjects of calls of one kind in a row: one subject, the subject and ×N when they are all the same, or
-// the first three and how many more.
-func fold(subjects []string) string {
-	uniq := slices.Compact(slices.Clone(subjects))
-	switch {
-	case len(subjects) == 1:
-		return subjects[0]
-	case len(uniq) == 1:
-		return fmt.Sprintf("%s ×%d", uniq[0], len(subjects))
-	case len(subjects) <= 3:
-		return strings.Join(subjects, ", ")
+// Hold ends the steps before the output that follows them, such as the URLs of bay start, with a blank line, and
+// keeps the line with the time for Close, so it is the last one the command prints.
+func (l *Log) Hold() {
+	l.stopLive()
+	l.flush()
+	if l.label != "" {
+		l.println(l.out, "")
+		l.held = true
 	}
-	return fmt.Sprintf("%s +%d", strings.Join(subjects[:3], ", "), len(subjects)-3)
+	l.label, l.phase, l.open, l.shown = "", "", "", false
 }
 
 // Close ends the steps: in the tree, a line with the time of the command and of each phase, unless --dry-run printed
-// a plan. Then a blank line between the steps and the output that follows them, such as the URLs of bay start.
+// a plan. Then a blank line between the steps and any output that follows them. After Hold, the line with the time
+// comes after that output instead, set apart by a blank line, and ends the command.
 func (l *Log) Close() {
+	l.stopLive()
 	l.flush()
-	if l.label != "" {
+	if l.label != "" || l.held {
 		if l.tree && !l.planned && l.on("info") {
 			parts := make([]string, len(l.took))
 			for i, p := range l.took {
 				parts[i] = p.phase + " " + duration(p.took)
 			}
-			l.gap = true
-			l.tell(l.paint(l.out, gray, "done in "+duration(l.now().Sub(l.start))+": "+strings.Join(parts, ", "), ""))
+			done := l.paint(l.out, gray, "done in "+duration(l.now().Sub(l.start))+": "+strings.Join(parts, ", "), "")
+			if l.held {
+				l.println(l.out, "")
+				l.println(l.out, done)
+			} else {
+				l.gap = true
+				l.tell(done)
+			}
 		}
-		l.println(l.out, "")
+		if !l.held {
+			l.println(l.out, "")
+		}
 	}
-	l.label, l.phase, l.open, l.took, l.shown = "", "", "", nil, false
+	l.label, l.phase, l.open, l.took, l.shown, l.held = "", "", "", nil, false, false
 }
 
 // tell prints a line of the tree and counts its rows.
@@ -501,9 +589,27 @@ func (l *Log) paint(w io.Writer, color, text, rest string) string {
 	return text + rest
 }
 
-// println writes one log line with bay.Puts. A write that fails, such as to a closed pipe, has nowhere to be reported.
+// println writes one log line with bay.Puts, without the marks of bay.Count and bay.Name that the tree did not paint.
+// A write that fails, such as to a closed pipe, has nowhere to be reported.
 func (l *Log) println(w io.Writer, line string) {
-	bay.Puts(w, line) //nolint:errcheck // a failed log line has nowhere to go
+	l.lv.mu.Lock()
+	defer l.lv.mu.Unlock()
+	l.clearLive()
+	bay.Puts(w, bay.Plain(line)) //nolint:errcheck // a failed log line has nowhere to go
+}
+
+// timeColor is the color of the time of a call: yellow from 10s, where the command waited, gray below.
+func timeColor(d time.Duration) string {
+	if d >= 10*time.Second {
+		return yellow
+	}
+	return gray
+}
+
+// marks paints the counts of a line of the tree bold and the names of resources cyan.
+func (l *Log) marks(line string) string {
+	return bay.Paint(line, func(s string) string { return l.paint(l.out, bold, s, "") },
+		func(s string) string { return l.paint(l.out, cyan, s, "") })
 }
 
 // isTerminal says whether w is attached to a terminal.

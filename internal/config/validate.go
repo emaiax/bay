@@ -372,8 +372,9 @@ func validateItem(kind *cargo.Kind, input *Map) []problem {
 	s.checkType("after", false, isMap, mustMap)
 	s.checkType("vars", false, isMap, mustMap)
 	s.checkType("dotenv", false, isBool, mustBool)
+	s.checkType("host", false, isBool, mustBool)
 
-	s.unknownKeys([]string{"name", "names", "mode", "ask", "before", "after", "vars", "dotenv"})
+	s.unknownKeys([]string{"name", "names", "mode", "ask", "before", "after", "vars", "dotenv", "host"})
 	s.itemNames(kind)
 	mode, _ := s.value("mode")
 	if s.ok("mode") {
@@ -407,6 +408,11 @@ func validateItem(kind *cargo.Kind, input *Map) []problem {
 	}
 	if v, ok := s.value("vars"); ok && s.ok("vars", "dotenv") {
 		s.checkVars(v.(*Map))
+	}
+	if host, _ := s.value("host"); host == true && s.ok("host", "dotenv") {
+		if dotenv, _ := s.value("dotenv"); dotenv != true {
+			s.add("is only for files with dotenv: true", "host")
+		}
 	}
 	return s.problems
 }

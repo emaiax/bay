@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -41,20 +40,20 @@ func (d Docker) Events(ctx context.Context, since, until string, fn func(Event) 
 	defer stop()
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Dir = d.cwd
-	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	cmd.WaitDelay = 10 * time.Second
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
 	}
-	if err := cmd.Start(); err != nil {
+	forget, err := d.groups.start(ctx, cmd)
+	if err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
 			return errors.New("docker not found in PATH")
 		}
 		return err
 	}
+	defer forget()
 	// A Reader, not a Scanner: a line past the buffer of a Scanner would stop the reads and leave docker blocked.
 	reader := bufio.NewReader(out)
 	var failed error

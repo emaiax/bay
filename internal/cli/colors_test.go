@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/emaiax/bay/internal/bay"
 	"github.com/emaiax/bay/internal/engine"
+	"github.com/emaiax/bay/internal/worktree"
 )
 
 // gallery is testdata/golden/colors.ansi: every kind of line the log prints on a terminal, in color. just colors
@@ -33,6 +36,15 @@ func TestColorGallery(t *testing.T) {
 	l.Begin("cargo bring files")
 	l.List("cargo bring files", "", "", []string{"kept idp-users.yaml in the worktree", "linked .tool-versions from develop"})
 	l.End("cargo bring files", 20*time.Millisecond, nil)
+	l.Begin("cargo connect services")
+	l.Step("cargo connect services", "connect dock "+bay.Name("orbit-feat-warp-drive_bay")+" to main")
+	l.Engine("docker", "network connect", "orbit-feat-warp-drive_bay terra", 60*time.Millisecond)
+	l.Unchanged("docker", "network connect", "orbit-feat-warp-drive_bay proxima", "already connected")
+	l.End("cargo connect services", 20*time.Millisecond, nil)
+	l.Begin("cargo drop volumes")
+	l.Engine("docker", "volume rm", "orbit-feat-warp-drive_terra_data", 12*time.Millisecond)
+	l.Step("cargo drop volumes", "drop "+bay.Counted(1, "volume")+" of the dock")
+	l.End("cargo drop volumes", 12*time.Millisecond, nil)
 	l.Begin("network create")
 	l.Step("network create", "orbit-feat-warp-drive_bay")
 	l.Engine("docker", "network create", "orbit-feat-warp-drive_bay", 35*time.Millisecond)
@@ -46,6 +58,7 @@ func TestColorGallery(t *testing.T) {
 	l.Warn("the worktrees lose terra of main until bay start in main dock")
 	l.Begin("containers start")
 	l.Step("containers start", "docker compose up -d --wait, this can take minutes")
+	l.Calling("docker", "compose up", "orbit-feat-warp-drive")
 	event, end := l.Progress("orbit-feat-warp-drive")
 	for _, e := range []engine.ComposeLine{
 		{ID: "Network orbit-feat-warp-drive_default", Status: "Done", Text: "Created"},
@@ -65,6 +78,15 @@ func TestColorGallery(t *testing.T) {
 	l.Begin("network remove")
 	l.End("network remove", 0, errors.New("boom"))
 	l.Error("sol exited with 1. The worktree stays for diagnosis. Clean up with: bay undock feat/warp-drive --worktree --force")
+	// What bay start prints after the steps, as bay print-urls, and the lines of bay env.
+	l.Hold()
+	ink := func(color, text string) string { return l.paint(&out, color, text, "") }
+	links := []bay.Link{{Service: "bridge", Target: 8081, URL: "http://feat-warp-drive.orbit.localhost:28069"},
+		{Service: "sol", Target: 3000, URL: "http://feat-warp-drive.orbit.localhost:22988"}}
+	out.WriteString(strings.Join(urlLines("feat/warp-drive", false, "dock 1", "feat-warp-drive.orbit.localhost",
+		links, ink), "\n") + "\n\n")
+	out.WriteString(EnvLines(worktree.Vars{{Name: "BAY_DOCK", Value: "1"}, {Name: "BAY_HOST",
+		Value: "feat-warp-drive.orbit.localhost"}}, ink))
 	l.Close()
 
 	if *update {

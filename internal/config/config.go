@@ -229,5 +229,8 @@ func item(kind *cargo.Kind, id string, body *Map) cargo.Item {
 	if v, ok := body.Get("dotenv"); ok {
 		i.Dotenv = v.(bool)
 	}
+	if v, ok := body.Get("host"); ok {
+		i.Host = v.(bool)
+	}
 	return i
 }

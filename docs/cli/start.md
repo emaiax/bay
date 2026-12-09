@@ -11,25 +11,25 @@ The sandbox of `docs/cli/README.md`, section "The orbit examples".
 ```console
 $ bay start feat/warp-drive
   0.1s  network    create             orbit-feat-warp-drive_bay already exists
-  0.1s  cargo      connect services   18 services already on orbit-feat-warp-drive_bay
-  0.1s  cargo      connect services   terra
-  0.1s  cargo      connect services   proxima
-  0.1s  cargo      connect services   barnard
-  0.1s  cargo      connect services   sirius
-  0.1s  cargo      connect services   gliese
-  0.1s  cargo      connect services   trappist
-  0.1s  cargo      connect services   proxima-outpost
-  0.1s  cargo      connect services   barnard-outpost
-  0.1s  cargo      connect services   sirius-outpost
-  0.1s  cargo      connect services   gliese-outpost
-  0.1s  cargo      connect services   trappist-outpost
-  0.1s  cargo      connect services   customs
-  0.1s  cargo      connect services   comms
-  0.1s  cargo      connect services   hangar
-  0.1s  cargo      connect services   cartographer
-  0.1s  cargo      connect services   archive
-  0.1s  cargo      connect services   survey-north
-  0.1s  cargo      connect services   survey-south
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay terra  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay proxima-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay barnard-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay sirius-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay gliese-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay trappist-outpost  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay customs  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay comms  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay hangar  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay cartographer  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay archive  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-north  already connected
+  0.1s  docker     network connect    orbit-feat-warp-drive_bay survey-south  already connected
+  0.1s  cargo      connect services   connect dock orbit-feat-warp-drive_bay to main
   0.1s  containers start              docker compose up -d --wait, this can take minutes
   0.1s  compose    volume barnard_data Created
   0.1s  compose    volume terra_data  Created
@@ -287,7 +287,7 @@ flowchart LR
 | 2 | `step.CargoCheckSharedServices` | `Run`    | Checks, before anything is made, that every service in mode `share` runs in main or in the dock the state file names as its source, or starts it. A source no longer docked, or no longer running the item `fresh`, exits 1: `db shares from feat/api, which is no longer docked. Run bay reset with another source for db`. Before it starts one, it takes the containers of that project off each `_bay` network that no longer exists. After it starts one, it puts that service back on the network of each other dock that shares it. | nothing            |
 | 3 | `step.NetworkCreate`            | `DryRun` | `<BAY_PROJECT>_bay` if it is gone, when a service is in mode `share`. Otherwise `[network create] skip: isolated`                                                                                                                                                                                                                                                                                                                                                                                                                          | Docker network     |
 | 4 | `step.CargoConnectServices`     | `DryRun` | Each container in mode `share`, of main or of the dock the state file names as its source, on the network. A service that is not running starts there. On main: `[cargo connect services] skip: main`. A service it starts first leaves each `_bay` network that no longer exists.                                                                                                                                                                                                                                                         | network membership |
-| 5 | `step.ContainersStart`          | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`. First takes its containers off each `_bay` network that no longer exists. After the up, puts its running containers back on the network of each other dock that shares them, with `reconnected <service> to <network>`.                                                                                                                                 | containers         |
+| 5 | `step.ContainersStart`          | `DryRun` | `docker compose -p <BAY_PROJECT> up -d --wait`, through `engine.Engine.ComposeUp`. With `--no-wait` or `containers.wait: false`: `up -d`, through `engine.Engine.ComposeUpNoWait`. First takes its containers off each `_bay` network that no longer exists. After the up, puts its running containers back on the network of each other dock that shares them, with `reconnect dock <network> to <source>` and a `docker network connect <network> <service>` line per service.                                                           | containers         |
 
 Once it is done, the stack looks as in `run.md`, section What runs where.
 

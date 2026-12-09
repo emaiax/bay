@@ -193,11 +193,12 @@ func TestBaysLinkReconnectsARecreatedSource(t *testing.T) {
 	if err := BaysLink().Run(t.Context(), st); err != nil {
 		t.Fatal(err)
 	}
-	if !l.has("[cargo connect services] connected db to shop-feat-mid_bay") {
+	if !l.has("[cargo connect services] connect dock shop-feat-mid_bay to feat/api") {
 		t.Errorf("first link:\n%s", strings.Join(l.lines, "\n"))
 	}
 	l.lines = nil
-	if err := BaysLink().Run(t.Context(), st); err != nil || !l.has("[cargo connect services] db already on shop-feat-mid_bay") {
+	if err := BaysLink().Run(t.Context(), st); err != nil || !l.has(
+		"[cargo connect services] connect dock shop-feat-mid_bay to feat/api") {
 		t.Errorf("second link = %v:\n%s", err, strings.Join(l.lines, "\n"))
 	}
 	// docker compose up --force-recreate in feat/api gives db a new container, on none of the networks of the docks.
@@ -289,6 +290,32 @@ func TestBaysDockReachesTheSourcePorts(t *testing.T) {
 	}
 }
 
+// With host: true, an http URL takes the host bay print-urls gives its port: the one of the worktree for web, of
+// feat/api for db. A database URL and a port shared from main keep localhost.
+func TestBaysDockMovesTheHostOfEachWebURL(t *testing.T) {
+	config := strings.Replace(portsConfig, "dotenv: true}", "dotenv: true, host: true}", 1)
+	st, fake, _ := shopWith(t, config, nil, map[string]string{".env": "WEB=http://localhost:13000\n" +
+		"ADMIN=http://localhost:15432\nDB=postgres://localhost:15432/shop\nCACHE=http://localhost:16379\n"})
+	st.Answers = modes{cargo: st.Workspace.Config.Cargo, named: map[string]string{"db": "feat/api"}}
+	docked(t, st, "feat/api", 2, `{"branch": "feat/api", "dock": 2, "offset": 20, "modes": {"db": "fresh", "cache": "share"}}`)
+	fake.Configs = map[string]string{"shop": portsCompose, "shop-feat-x": portsCompose, "shop-feat-api": portsCompose,
+		"": `{"name": "shop-feat-x", "services": {"web": {"ports": [{"target": 3000, "published": "13010", "protocol": "tcp"}],
+			"networks": {"default": null, "bay": null}}, "db": {"scale": 0}, "cache": {"scale": 0}}}`}
+	fake.RunningIDs = map[string][]string{"shop/cache": {"c0ffee"}, "shop-feat-api/db": {"a91"}}
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	env, err := os.ReadFile(filepath.Join(st.Stack.Path(), ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "WEB=http://feat-x.shop.localhost:13010\nADMIN=http://feat-api.shop.localhost:15452\n" +
+		"DB=postgres://localhost:15452/shop\nCACHE=http://localhost:16379\n# bay:begin\n"
+	if !strings.HasPrefix(string(env), want) {
+		t.Errorf(".env =\n%s\nwant prefix\n%s", env, want)
+	}
+}
+
 // The port comes from what the source publishes: a source whose files move db reaches it there, and a source that no
 // longer runs db fresh leaves main's port.
 func TestSourcePortsFollowTheSource(t *testing.T) {
@@ -318,5 +345,32 @@ func TestSourcePortsFollowTheSource(t *testing.T) {
 				t.Errorf(".env of feat/x = %v\n%s\nwant first line %s (feat/api at %s)", err, env, tc.want, api.Path)
 			}
 		})
+	}
+}
+
+// A dock that shares from main and from a dock says a line for each, after the network connect lines of that source.
+func TestCargoConnectServicesNamesEverySource(t *testing.T) {
+	st, fake, l := shopWith(t, `version: 1
+project: shop
+base: main
+ports: {offset: step, step: 10}
+cargo:
+  services:
+    db: {name: db, mode: share}
+    s3: {name: s3, mode: share}
+`, nil, nil)
+	docked(t, st, "feat/api", 2, `{"branch": "feat/api", "dock": 2, "offset": 20, "modes": {"db": "fresh", "s3": "fresh"}}`)
+	mid := docked(t, st, "feat/mid", 3, `{"branch": "feat/mid", "dock": 3, "offset": 30, "modes": {"db": "share", "s3": "share"},
+		"sources": {"db": {"from": "feat/api"}}}`)
+	st.Stack = st.Workspace.StackFor(mid, "")
+	fake.RunningIDs = map[string][]string{"shop/s3": {"5e3"}, "shop-feat-api/db": {"a91"}}
+	if err := (step.CargoConnectServices{}).Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"[cargo connect services] connect dock shop-feat-mid_bay to main",
+		"[cargo connect services] connect dock shop-feat-mid_bay to feat/api"} {
+		if !l.has(want) {
+			t.Errorf("log:\n%s\nwant %s", strings.Join(l.lines, "\n"), want)
+		}
 	}
 }

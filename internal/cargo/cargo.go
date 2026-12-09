@@ -71,6 +71,8 @@ type Item struct {
 	After   []Hook
 	Vars    []Var
 	Dotenv  bool
+	// Host moves the host of each http URL of a dotenv file too, with its port.
+	Host bool
 }
 
 // Paired says whether the name at index n reads a file of another name.

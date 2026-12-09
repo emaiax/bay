@@ -98,8 +98,9 @@ func runningIn(ctx context.Context, st *bay.State, step interface{ Label() strin
 	if err := ws.Engine.ComposeUp(ctx, p.project, p.dir, p.unset, stopped...); err != nil {
 		return nil, err
 	}
-	reconnectDocks(ctx, st, step, p.project)
 	st.List(step, "services", stopped, func(what string) string { return "started " + what + " in " + p.name })
+	// After the line of the start, which takes its compose up call, so each reconnect keeps its own calls.
+	reconnectDocks(ctx, st, step, p.project)
 	return containersOf(ctx, st, p)
 }
 

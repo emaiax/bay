@@ -135,7 +135,7 @@ Prints one row per container of the checkout (service, `<BAY_PROJECT>`, state, D
 
 ## `bay print-urls [<branch> | <dock>]`
 
-Prints `<branch>, dock <n>, <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`). Reads Compose files and dock directly, so containers can be down. `share` and `skip` services are omitted, but a service shared from a dock, printed with the URL of that dock: `http://<BAY_HOST of the source>:<its port>`.
+Prints `<branch>, dock <n>, <BAY_HOST>` (`<branch> (main)` on main), a blank line, and one row per published TCP port (service on its first port only, container port, `http://<BAY_HOST>:<port>`). Reads Compose files and dock directly, so containers can be down. `share` and `skip` services are omitted, but a service shared from a dock, printed with the URL of that dock: `http://<BAY_HOST of the source>:<its port>`. On a terminal without `NO_COLOR`, the branch is bold, ` (main)`, the dock, the host and each `:port` are gray, and each URL is cyan, as in the URLs that `bay dock`, `bay run`, `bay start` and `bay reset` print after their steps. Off a terminal the bytes carry no color.
 
 ## `bay link [<branch> | <dock>]`
 
@@ -143,7 +143,7 @@ Exit 1 on main. Starts main's `share` services that are down, and those an item 
 
 ## `bay env [<branch> | <dock>] [--export]`
 
-Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`.
+Prints `docs/spec/runtime.md` variables as `VAR=value`, or as `export` lines for `eval "$(bay env --export)"` with `--export`. On a terminal without `NO_COLOR`, each `VAR` of the `VAR=value` lines is cyan. The `--export` line never carries color, since `eval` reads it.
 
 ## `bay inspect [<branch> | <dock>] [--json]`
 

@@ -170,7 +170,7 @@ func (r *runner) pick(ctx context.Context, opts *options, ws *bay.Workspace, sel
 	if !opts.bools["yes"] && inputTerminal(r.deps.In) {
 		var docks []worktree.Checkout
 		read := false
-		return Question(r.deps.In, r.deps.Err, func(item cargo.Item) ([]Choice, string, error) {
+		return r.paused(Question(r.deps.In, r.deps.Err, func(item cargo.Item) ([]Choice, string, error) {
 			if !read && item.Kind == cargo.ServiceCargo && slices.Contains(item.Ask, "share") {
 				var err error
 				if docks, err = ws.Checkouts().All(ctx); err != nil {
@@ -180,7 +180,7 @@ func (r *runner) pick(ctx context.Context, opts *options, ws *bay.Workspace, sel
 			}
 			list, mode := ModeChoices(item, docks, self)
 			return list, mode, nil
-		})
+		}))
 	}
 	return func(item cargo.Item) (string, error) { return item.Mode, nil }
 }
@@ -191,7 +191,21 @@ func (r *runner) confirm(opts *options) func(string) (bool, error) {
 	case opts.bools["yes"]:
 		return func(string) (bool, error) { return true, nil }
 	case inputTerminal(r.deps.In):
-		return Confirm(r.deps.In, r.deps.Err)
+		ask := Confirm(r.deps.In, r.deps.Err)
+		return func(question string) (bool, error) {
+			r.log.Pause()
+			defer r.log.Resume()
+			return ask(question)
+		}
 	}
 	return func(string) (bool, error) { return false, nil }
+}
+
+// paused asks with the live line of the log off the screen, which would draw over the question.
+func (r *runner) paused(ask func(cargo.Item) (string, error)) func(cargo.Item) (string, error) {
+	return func(item cargo.Item) (string, error) {
+		r.log.Pause()
+		defer r.log.Resume()
+		return ask(item)
+	}
 }

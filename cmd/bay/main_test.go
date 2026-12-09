@@ -1,7 +1,11 @@
 package main
 
 import (
+	"os"
+	"syscall"
 	"testing"
+
+	"github.com/emaiax/bay/internal/engine"
 )
 
 func TestWidthReadsColumns(t *testing.T) {
@@ -30,5 +34,34 @@ func TestTagOfKeepsOnlyATag(t *testing.T) {
 		if got := tagOf(v); got != want {
 			t.Errorf("tagOf(%q) = %q, want %q", v, got, want)
 		}
+	}
+}
+
+// The first Ctrl-C cancels the steps, the second ends bay when no docker call runs, and a hang-up ends it at once.
+func TestEscalate(t *testing.T) {
+	cases := []struct {
+		name    string
+		signals []os.Signal
+		stopped bool
+		code    int
+	}{
+		{"one Ctrl-C", []os.Signal{os.Interrupt}, true, -1},
+		{"two Ctrl-C, no call", []os.Signal{os.Interrupt, os.Interrupt}, true, 130},
+		{"SIGTERM then Ctrl-C", []os.Signal{syscall.SIGTERM, os.Interrupt}, true, 130},
+		{"hang-up", []os.Signal{syscall.SIGHUP}, false, 129},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			signals := make(chan os.Signal, len(tc.signals))
+			for _, s := range tc.signals {
+				signals <- s
+			}
+			close(signals)
+			stopped, code := false, -1
+			escalate(signals, func() { stopped = true }, engine.NewGroups(), func(c int) { code = c })
+			if stopped != tc.stopped || code != tc.code {
+				t.Errorf("stopped %v, exit %d, want %v, %d", stopped, code, tc.stopped, tc.code)
+			}
+		})
 	}
 }

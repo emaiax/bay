@@ -74,6 +74,14 @@ type Engine interface {
 	Events(ctx context.Context, since, until string, fn func(Event) error) error
 }
 
+type quietKey struct{}
+
+// Quietly gives a ctx under which a call that changes nothing logs nothing, for a check that runs on every start, as
+// the reconnect of the docks after an up of main.
+func Quietly(ctx context.Context) context.Context { return context.WithValue(ctx, quietKey{}, true) }
+
+func quiet(ctx context.Context) bool { return ctx.Value(quietKey{}) != nil }
+
 // Container is one container of a project, as bay ls lists it.
 type Container struct {
 	Service string `json:"service"`
@@ -87,12 +95,17 @@ type ContainerState struct {
 	OOM                    bool
 }
 
-// Logger is where an engine logs its commands (Debug), the events of a Compose call that changes state (Progress, nil
-// under --quiet, done ends it), and what each call did with its time (Engine).
+// Logger is where an engine logs its commands (Debug), each call that changes state as it starts (Calling), the events
+// of a Compose call that changes state (Progress, nil under --quiet, done ends it), what each call did with its time
+// (Engine), and each call that found nothing to change, with why (Unchanged).
 type Logger interface {
 	Debug(message string)
+	Calling(tool, kind, subject string)
+	// Ended says the call that started ended with nothing to report: it failed, or it found nothing to change.
+	Ended()
 	Progress(project string) (event func(ComposeLine), done func())
 	Engine(tool, kind, subject string, took time.Duration)
+	Unchanged(tool, kind, subject, why string)
 }
 
 // ComposeLine is one line of a Compose call run with --progress json: a resource and its state, or a message.
@@ -114,11 +127,11 @@ func (e ComposeLine) String() string {
 	return strings.TrimSpace(e.ID + " " + e.Text + " " + e.Details)
 }
 
-// For gives the engine of a name the config accepts.
-func For(name string, log Logger, cwd string) (Engine, error) {
+// For gives the engine of a name the config accepts, which runs each call in a process group of groups.
+func For(name string, log Logger, cwd string, groups *Groups) (Engine, error) {
 	switch name {
 	case "docker":
-		return NewDocker(log, cwd), nil
+		return NewDocker(log, cwd).Grouped(groups), nil
 	case "podman":
 		return Podman{}, nil
 	}

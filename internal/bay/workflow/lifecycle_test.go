@@ -34,7 +34,7 @@ func (l *log) Step(label, m string) {
 	if _, ok := l.at[label]; !ok && l.calls != nil {
 		l.at[label] = len(*l.calls)
 	}
-	l.lines = append(l.lines, "["+label+"] "+m)
+	l.lines = append(l.lines, "["+label+"] "+bay.Plain(m))
 }
 func (l *log) List(label, summary, _ string, items []string) {
 	if summary == "" {
@@ -179,7 +179,7 @@ func TestBaysDockDryRunChangesNothing(t *testing.T) {
 		t.Errorf("the export %s is left", st.Export)
 	}
 	for _, line := range []string{"dry run: nothing created", "would add worktree " + path + " from origin/main",
-		"modes dotenv=copy db=share", "would write .env: the bay block", "  localhost:13000 -> localhost:13010",
+		"modes dotenv=copy db=share", "would write .env: bay block, 1 port moved, 1 var set", "  localhost:13000 -> localhost:13010",
 		"would create network shop-feat-x_bay", "would connect db of main to shop-feat-x_bay"} {
 		if !l.has(line) {
 			t.Errorf("plan lacks %q:\n%s", line, strings.Join(l.lines, "\n"))
@@ -220,7 +220,7 @@ func TestBaysDock(t *testing.T) {
 	if m := mutations(fake.Calls); !slices.Equal(m, wantCalls) {
 		t.Errorf("mutating calls = %v, want %v", m, wantCalls)
 	}
-	if !l.has("[cargo connect services] connected db to shop-feat-x_bay") {
+	if !l.has("[cargo connect services] connect dock shop-feat-x_bay to main") {
 		t.Errorf("log:\n%s", strings.Join(l.lines, "\n"))
 	}
 	wantDone := []string{"worktree create", "cargo run before", "cargo bring files", "cargo rewrite files",
@@ -271,7 +271,8 @@ cargo:
 	}
 	for _, line := range []string{"[cargo bring files] copied seed.local (from seed.example) from the worktree",
 		"[cargo bring files] linked tools.local (from tools.example) from main",
-		"[cargo rewrite files] web/.env.development.local (localhost:13000 -> localhost:13010)"} {
+		"[cargo rewrite files] web/.env.development.local: bay block, 1 port moved",
+		"[cargo rewrite files]   localhost:13000 -> localhost:13010"} {
 		if !l.has(line) {
 			t.Errorf("log lacks %q:\n%s", line, strings.Join(l.lines, "\n"))
 		}
@@ -363,7 +364,7 @@ func TestBaysStartOfMainReconnectsTheDocks(t *testing.T) {
 			t.Fatal(err)
 		}
 		connect := slices.Contains(fake.Calls, "Connect shop-feat-x_bay c0ffee db")
-		reconnected := l.has("[containers start] reconnected db to shop-feat-x_bay")
+		reconnected := l.has("[containers start] reconnect dock shop-feat-x_bay to main")
 		if connect == dryRun || reconnected == dryRun {
 			t.Errorf("dry run %v: calls = %v\nlog = %v", dryRun, fake.Calls, l.lines)
 		}
@@ -443,7 +444,7 @@ func TestBaysDockSkipsACopyVolumeMissingInMain(t *testing.T) {
 		if err := BaysDock().Run(t.Context(), st); err != nil {
 			t.Fatal(err)
 		}
-		line := "[cargo copy volumes] shop_data not in main, shop-feat-x_data starts empty"
+		line := "[cargo copy volumes] data, fresh: not in main"
 		var copies []string
 		for _, c := range mutations(fake.Calls) {
 			if strings.Contains(c, "Volume") || strings.HasPrefix(c, "Stop") || strings.HasPrefix(c, "Start") {
@@ -452,7 +453,7 @@ func TestBaysDockSkipsACopyVolumeMissingInMain(t *testing.T) {
 		}
 		want := []string{"CreateVolume shop-feat-x_cache shop-feat-x cache", "CopyVolume shop_cache shop-feat-x_cache"}
 		if dryRun {
-			line, want = "would skip volume shop_data: not in main, shop-feat-x_data starts empty", nil
+			line, want = "would leave data fresh: not in main", nil
 		}
 		if !slices.Equal(copies, want) || !l.has(line) {
 			t.Errorf("dry run %v: volume calls %v, want %v; log lacks %q:\n%s", dryRun, copies, want, line,
@@ -567,6 +568,117 @@ func TestBaysRunUpLeavesTheDotenvToCompose(t *testing.T) {
 	for _, name := range []string{"WEB", "API", "COMPOSE_PROJECT_NAME", "BAY_HOST"} {
 		if !slices.Contains(got, name) {
 			t.Errorf("unset = %q, want %s in it", got, name)
+		}
+	}
+}
+
+// The stop of the containers of main that use a volume in mode copy, and their start after it, get lines of their
+// own, so their calls are not taken for part of the copy of one volume.
+func TestBaysDockSaysTheStopAroundACopy(t *testing.T) {
+	cfg := strings.Replace(shopConfig, "  services:", "  volumes:\n    data: {mode: copy}\n  services:", 1)
+	volumes := func(project string) string {
+		return `{"name": "` + project + `", "services": {"web": {}, "db": {"volumes": [{"type": "volume", "source": "data"}]}},
+			"volumes": {"data": {"name": "` + project + `_data"}}}`
+	}
+	st, fake, l := shopWith(t, cfg, nil, nil)
+	fake.Configs["shop"], fake.Configs["shop-feat-x"] = volumes("shop"), volumes("shop-feat-x")
+	fake.VolumeList = []string{"shop_data"}
+	fake.RunningIDs = map[string][]string{"shop/db": {"c0ffee"}}
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"[cargo copy volumes] 1 copied from main",
+		"[cargo copy volumes] stop 1 container of main during the copy", "[cargo copy volumes] data from main",
+		"[cargo copy volumes] start 1 container of main again"}
+	var got []string
+	for _, line := range l.lines {
+		if strings.HasPrefix(line, "[cargo copy volumes]") {
+			got = append(got, line)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("copy volumes logged %q, want %q", got, want)
+	}
+}
+
+// cargo copy volumes says how many volumes it copied from main and how many fresh ones compose up creates, then names
+// each one on its own line. A volume in mode share is external, and one that Docker has already is not created.
+func TestCargoCopyVolumesNamesCopiedAndFresh(t *testing.T) {
+	cases := []struct {
+		name, modes string
+		have        []string
+		want        []string
+	}{
+		{"copied and fresh", "    data: {mode: copy}\n", []string{"shop_data"}, []string{"1 copied from main, 2 fresh that compose up creates",
+			"stop 1 container of main during the copy", "data from main", "start 1 container of main again", "cache, fresh",
+			"logs, fresh"}},
+		{"copied alone", "    data: {mode: copy}\n", []string{"shop_data", "shop-feat-x_cache", "shop-feat-x_logs"},
+			[]string{"1 copied from main", "stop 1 container of main during the copy", "data from main",
+				"start 1 container of main again"}},
+		{"fresh alone", "    data: {mode: share}\n", nil, []string{"2 fresh that compose up creates", "cache, fresh",
+			"logs, fresh"}},
+		{"none", "    data: {mode: share}\n", []string{"shop-feat-x_cache", "shop-feat-x_logs"}, []string{"skip: no volume"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := strings.Replace(shopConfig, "  services:", "  volumes:\n"+tc.modes+"  services:", 1)
+			volumes := func(project, data string) string {
+				return `{"name": "` + project + `", "services": {"web": {}, "db": {"volumes": [{"type": "volume", "source": "data"}]}},
+					"volumes": {"cache": {"name": "` + project + `_cache"}, "logs": {"name": "` + project + `_logs"}, ` + data + `}}`
+			}
+			// As Stack.Compose reads it, with no override: a volume in mode share is not external there.
+			worktreeData := `"data": {"name": "shop-feat-x_data"}`
+			st, fake, l := shopWith(t, cfg, nil, nil)
+			fake.Configs["shop"] = volumes("shop", `"data": {"name": "shop_data"}`)
+			fake.Configs["shop-feat-x"] = volumes("shop-feat-x", worktreeData)
+			fake.VolumeList = append([]string{"shop_data"}, tc.have...)
+			if err := BaysDock().Run(t.Context(), st); err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, line := range l.lines {
+				if after, ok := strings.CutPrefix(line, "[cargo copy volumes] "); ok {
+					got = append(got, after)
+				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("copy volumes logged %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// The fresh volumes only inform: when bay cannot list them, the dock goes on and the step skips.
+func TestCargoCopyVolumesGoesOnWithoutTheFreshOnes(t *testing.T) {
+	cfg := strings.Replace(shopConfig, "  services:", "  volumes:\n    data: {mode: fresh}\n  services:", 1)
+	st, fake, l := shopWith(t, cfg, nil, nil)
+	fake.Configs["shop"] = `{"name": "shop", "services": {"web": {}}, "volumes": {"data": {"name": "shop_data"}}}`
+	fake.Configs["shop-feat-x"] = `{"name": "shop-feat-x", "services": {"web": {}}, "volumes": {"data": {"name": "shop-feat-x_data"}}}`
+	fake.Fail = map[string]error{"Volumes": errors.New("docker volume ls: boom")}
+	if err := BaysDock().Run(t.Context(), st); err != nil {
+		t.Fatal(err)
+	}
+	if !l.has("[cargo copy volumes] skip: no volume") {
+		t.Errorf("log lacks the skip:\n%s", strings.Join(l.lines, "\n"))
+	}
+}
+
+// A volume list that cannot be read stops the dock when a volume is in mode copy: bay cannot tell whether main has it.
+func TestCargoCopyVolumesStopsWhenItCannotListTheCopies(t *testing.T) {
+	cfg := strings.Replace(shopConfig, "  services:", "  volumes:\n    data: {mode: copy}\n  services:", 1)
+	st, fake, _ := shopWith(t, cfg, nil, nil)
+	fake.Configs["shop"] = `{"name": "shop", "services": {"web": {}}, "volumes": {"data": {"name": "shop_data"}}}`
+	fake.Configs["shop-feat-x"] = `{"name": "shop-feat-x", "services": {"web": {}}, "volumes": {"data": {"name": "shop-feat-x_data"}}}`
+	boom := errors.New("docker volume ls: boom")
+	fake.Fail = map[string]error{"Volumes": boom}
+	err := BaysDock().Run(t.Context(), st)
+	// CleanupHint adds the cleanup command to the message.
+	if err == nil || !strings.Contains(err.Error(), boom.Error()) {
+		t.Fatalf("dock = %v, want %v", err, boom)
+	}
+	for _, c := range mutations(fake.Calls) {
+		if strings.HasPrefix(c, "Stop") || strings.HasPrefix(c, "CopyVolume") {
+			t.Errorf("dock ran %s after the volume list failed", c)
 		}
 	}
 }

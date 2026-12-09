@@ -158,6 +158,11 @@
                 "type": "boolean",
                 "default": false
               },
+              "host": {
+                "description": "In a dotenv file, also moves localhost to the host bay print-urls gives the port, in each http or websocket URL whose port bay moves. Needs dotenv.",
+                "type": "boolean",
+                "default": false
+              },
               "vars": {
                 "description": "Variables bay sets in a dotenv file, after it moves the ports. Each value goes through bash with the variables of bay.",
                 "type": "object",
@@ -354,6 +359,28 @@
                   "required": [
                     "vars"
                   ]
+                },
+                "then": {
+                  "required": [
+                    "dotenv"
+                  ],
+                  "properties": {
+                    "dotenv": {
+                      "const": true
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "host"
+                  ],
+                  "properties": {
+                    "host": {
+                      "const": true
+                    }
+                  }
                 },
                 "then": {
                   "required": [

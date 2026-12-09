@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "project": "shop",
+  "cargo": {
+    "volumes": {
+      "db": {
+        "name": "db",
+        "mode": "copy",
+        "host": true
+      }
+    }
+  }
+}
