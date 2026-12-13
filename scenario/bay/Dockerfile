@@ -2,7 +2,7 @@
 # with Compose, for the tests that run the real `docker compose config`, and buildx, for compose build.
 FROM docker:29.10.1-cli AS docker
 
-FROM golangci/golangci-lint:v2.15.0 AS lint
+FROM golangci/golangci-lint:v2.16.0 AS lint
 
 FROM golang:1.27.4-trixie
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
