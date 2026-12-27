@@ -4,7 +4,7 @@ FROM docker:29.10.1-cli AS docker
 
 FROM golangci/golangci-lint:v2.15.0 AS lint
 
-FROM golang:1.27.4-trixie
+FROM golang:1.27.5-trixie
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
 COPY --from=lint /usr/bin/golangci-lint /usr/local/bin/golangci-lint
